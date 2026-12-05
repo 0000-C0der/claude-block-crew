@@ -1,8 +1,8 @@
 {
- "updated": "2026-12-05T18:54:05+00:00",
+ "updated": "2026-12-05T18:58:07+00:00",
  "replay_of": "2026-12-04 11:30",
  "market": [
-  "New York 2026-12-05 13:54 (Saturday): NYSE closed, weekend.",
+  "New York 2026-12-05 13:58 (Saturday): NYSE closed, weekend.",
   "Next open: 2026-12-07 09:30 New York."
  ],
  "practice": true,
@@ -13,11 +13,11 @@
   "trades_per_day": 3
  },
  "crew": {
-  "SCOUT": "Checked 7 charts: 1 breakout (XOM), 6 waiting.",
-  "WIRE": "10 fresh headlines on the watchlist.",
-  "PLAN": "Planned 1 trade: stop at the range midpoint, target 2× the risk, flat by 15:55 New York.",
-  "ORACLE": "XOM: target first in 23% of 10,000 replays, stop first in 58%.",
-  "GUARD": "1 of 1 pass the limits: $5,000 practice account, max $50 loss a trade."
+  "SCOUT": "1 breakout · 6 waiting",
+  "WIRE": "5 headlines",
+  "PLAN": "1 plan · 2R target",
+  "ORACLE": "XOM 23% target · 58% stop",
+  "GUARD": "1/1 pass"
  },
  "watch": [
   {
@@ -143,6 +143,13 @@
  ],
  "headlines": [
   {
+   "sym": "JPM",
+   "time": "2026-12-05T18:47:00+00:00",
+   "title": "Jobs report shakes up 2027 Fed rate bets",
+   "url": "https://www.thestreet.com/fed/december-fed-rate-hike-2027-forecast-november-jobs?.tsrc=rss",
+   "source": "Yahoo Finance"
+  },
+  {
    "sym": "NVDA",
    "time": "2026-12-05T18:46:24+00:00",
    "title": "Dow Jones Futures: S&P 500 Breaks Support, Nvidia Delays 10-Q; Four Stocks In Buy Areas",
@@ -168,48 +175,6 @@
    "time": "2026-12-05T18:05:02+00:00",
    "title": "The Humanoid Robot Stock Nobody Is Talking About Could Be 2027's Biggest Winner",
    "url": "https://www.fool.com/investing/2026/12/05/the-humanoid-robot-stock-nobody-is-talking-about-could-be-2027s-biggest-winner/?.tsrc=rss",
-   "source": "Yahoo Finance"
-  },
-  {
-   "sym": "NVDA",
-   "time": "2026-12-05T17:50:02+00:00",
-   "title": "SpaceX and Anthropic Were the 2 Biggest IPOs This Year. Here’s the One I’d Buy Today",
-   "url": "https://www.fool.com/investing/2026/12/05/spacex-and-anthropic-were-the-2-biggest-ipos-this-year-here-s-the-one-i-d-buy-today/?.tsrc=rss",
-   "source": "Yahoo Finance"
-  },
-  {
-   "sym": "TSLA",
-   "time": "2026-12-05T17:37:36+00:00",
-   "title": "Priced for Perfection: 5 High-Flying Stocks That Can’t Risk an Earnings Miss",
-   "url": "https://finance.yahoo.com/markets/stocks/articles/priced-perfection-5-high-flying-173736321.html?.tsrc=rss",
-   "source": "Yahoo Finance"
-  },
-  {
-   "sym": "TSLA",
-   "time": "2026-12-05T17:35:18+00:00",
-   "title": "Musk Calls “a $2 Trillion Budget Deficit” Every Year “Pretty Significant.” Interest Now Tops Defense Spending",
-   "url": "https://www.tikr.com/blog/musk-calls-a-2-trillion-budget-deficit-every-year-pretty-significant-interest-now-tops-defense-spending?ref=yahoofinance&tlnk=yf-261205-hm35f4qh&.tsrc=rss",
-   "source": "Yahoo Finance"
-  },
-  {
-   "sym": "NVDA",
-   "time": "2026-12-05T17:20:02+00:00",
-   "title": "Prediction: This Consumer Stock Will Beat the S&P 500 Through 2030. Here's Why I'm Buying.",
-   "url": "https://www.fool.com/investing/2026/12/05/prediction-this-consumer-stock-will-beat-the-sp-500-through-2030-heres-why-im-buying/?.tsrc=rss",
-   "source": "Yahoo Finance"
-  },
-  {
-   "sym": "XOM",
-   "time": "2026-12-05T16:51:21+00:00",
-   "title": "How Many Shares of Chevron, Exxon or National Fuel Gas Pay $1,000 a Month in Dividends?",
-   "url": "https://www.tikr.com/blog/how-many-shares-of-chevron-exxon-or-national-fuel-gas-pay-1000-a-month-in-dividends?ref=yahoofinancedividend&tlnk=yf-261205-c6pgrw8x&.tsrc=rss",
-   "source": "Yahoo Finance"
-  },
-  {
-   "sym": "NVDA",
-   "time": "2026-12-05T16:50:01+00:00",
-   "title": "Is OpenAI's Pain Anthropic's Gain?",
-   "url": "https://www.fool.com/investing/2026/12/05/is-openai-s-pain-anthropic-s-gain/?.tsrc=rss",
    "source": "Yahoo Finance"
   }
  ]

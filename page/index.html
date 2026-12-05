@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#02070f">
+<meta name="theme-color" content="#02040a">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
@@ -15,265 +15,221 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
-/* VOICE a calm holographic trading deck: precise, quiet, honest about odds
-   IDEA a projected HUD: five hologram agents orbit a core, each running one step of a practice day trade
-   PICTURE the core with SCOUT, WIRE, PLAN, ORACLE, GUARD and what each found; the trade card with its odds bar
-   COLOUR deep night #02070f, glass #071526, holo cyan #5ee7ff, mint for target, coral for stop, amber for Germany
-   TYPE Orbitron for readouts and names, Rajdhani for text
-   LAYOUT laptop: core left, weather + briefing right; desk below with watchlist and trade left, headlines right; phone stacks */
-:root{color-scheme:dark;--bg:#02070f;--glass:#071526d9;--line:#5ee7ff59;--holo:#5ee7ff;--ink:#e4f8ff;--mute:#9cc3d6;--ok:#7dffb2;--bad:#ff7b7b;--amber:#ffc46b}
+/* VOICE a quiet trading console: numbers first, words only where they earn it
+   IDEA the desk orbits a black hole: five agents ride its accretion disk, the breakout count sits in the horizon
+   PICTURE a detailed black hole (lensed disk, photon ring, beamed glow) with the agents as orbiting probes
+   COLOUR space #02040a, disk white-gold to ember, HUD cyan #5ee7ff, mint target, coral stop
+   TYPE Orbitron for figures and names, Rajdhani for the few words
+   LAYOUT laptop: black hole left, chart + watchlist right, trade below; phone: hole, watchlist, chart, trade */
+:root{color-scheme:dark;--bg:#02040a;--glass:#060d1ad9;--line:#5ee7ff40;--holo:#5ee7ff;--ink:#e8f6ff;--mute:#8fb0c4;--ok:#7dffb2;--bad:#ff7b7b}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 html{overflow-x:clip}
-body{background:radial-gradient(ellipse at 30% 20%,#0b2a45 0%,transparent 55%),radial-gradient(ellipse at 80% 90%,#062038 0%,transparent 50%),var(--bg);color:var(--ink);font:17px/1.5 Rajdhani,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
-body::before{content:"";position:fixed;inset:0;pointer-events:none;background:linear-gradient(#5ee7ff08 1px,transparent 1px) 0 0/100% 4px,linear-gradient(90deg,#5ee7ff0a 1px,transparent 1px) 0 0/48px 48px,linear-gradient(#5ee7ff0a 1px,transparent 1px) 0 0/48px 48px}
-.band{position:relative;padding:clamp(16px,3vw,36px) max(4vw,16px,env(safe-area-inset-left,0px))}
+body{background:var(--bg);color:var(--ink);font:17px/1.45 Rajdhani,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.band{padding:clamp(14px,2.5vw,32px) max(3vw,14px,env(safe-area-inset-left,0px))}
 .wrap{max-width:1240px;margin:0 auto}
-.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:8px 24px;margin-bottom:18px}
-h1{font:700 clamp(28px,4.4vw,44px)/1.05 Orbitron,system-ui,sans-serif;margin:0;color:var(--holo);text-shadow:0 0 18px #5ee7ff66}
-.top p{margin:4px 0 0;color:var(--mute)}
-.clock{font:500 clamp(22px,3vw,30px) Orbitron,sans-serif;white-space:nowrap;text-align:right}
-.clock small{display:block;font:600 14px Rajdhani,sans-serif;color:var(--mute)}
-.deck,.desk{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px}
-.desk{margin-top:18px}
-.side{display:grid;gap:18px;align-content:start}
-.win{position:relative;background:var(--glass);border:1px solid var(--line);border-radius:4px;padding:16px 18px;box-shadow:0 0 24px #5ee7ff14 inset}
-.win::before,.win::after{content:"";position:absolute;width:18px;height:18px;border:2px solid var(--holo);pointer-events:none}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 18px;margin-bottom:14px}
+h1{font:700 clamp(24px,3.6vw,36px)/1 Orbitron,system-ui,sans-serif;margin:0;color:var(--holo)}
+.mkt{font:600 15px Rajdhani,sans-serif;color:var(--mute);text-align:right}
+.mkt b{font:500 20px Orbitron,sans-serif;color:var(--ink);margin-left:8px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;align-items:start}
+.win{position:relative;background:var(--glass);border:1px solid var(--line);border-radius:4px;padding:14px 16px}
+.win::before,.win::after{content:"";position:absolute;width:16px;height:16px;border:2px solid var(--holo);pointer-events:none}
 .win::before{top:-2px;left:-2px;border-right:0;border-bottom:0}
 .win::after{bottom:-2px;right:-2px;border-left:0;border-top:0}
-.wh{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin:0 0 10px;font:700 15px Orbitron,sans-serif;color:var(--holo)}
-.wh span{font:600 13px Rajdhani,sans-serif;color:var(--mute)}
-.core{display:block;width:100%;max-width:540px;margin:0 auto;height:auto}
-.core text{font-family:Orbitron,sans-serif}
-.roster{display:grid;gap:4px;margin-top:6px}
-.row{display:grid;grid-template-columns:5.4em minmax(0,1fr);gap:10px;align-items:baseline;padding:6px 4px;border-top:1px solid #5ee7ff1f}
-.row:first-child{border-top:0}
-.row b{font:700 15px Orbitron,sans-serif}
-.row span{color:var(--ink);font-size:16px;line-height:1.35}
-.row small{display:block;color:var(--mute);font-size:13px}
-.wx{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 18px;align-items:center}
-.wx svg{width:clamp(60px,18vw,86px);height:auto}
-.temp{font:700 clamp(32px,8vw,52px)/1 Orbitron,sans-serif;white-space:nowrap}
-.cond{color:var(--holo);font-weight:700;font-size:19px}
-.stats{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
-.stats div{border:1px solid #5ee7ff2e;border-radius:3px;padding:6px 10px}
-.stats small{display:block;color:var(--mute);font-size:13px}
-.stats b{font:600 18px Orbitron,sans-serif;white-space:nowrap}
-.wx .src,.note{grid-column:1/-1}
-.note{margin:8px 0 0;color:var(--mute);font-size:15px}
-.src{font-size:13px;color:var(--mute);margin:10px 0 0}
-a{color:var(--holo)}
-.news{list-style:none;margin:0;padding:0;max-height:430px;overflow:auto}
-.news li{padding:10px 0;border-top:1px solid #5ee7ff24}
-.news li:first-child{border-top:0;padding-top:2px}
-.tag{display:inline-block;font:700 12px Orbitron,sans-serif;color:#02070f;background:var(--holo);border-radius:2px;padding:1px 6px;margin-right:6px;vertical-align:2px}
-.tag.Germany,.tag.Bavaria{background:var(--amber)}
-.news h3{display:inline;font:700 17px/1.3 Rajdhani,sans-serif;margin:0}
-.news p{margin:3px 0 0;color:var(--mute);font-size:15px;line-height:1.4}
-.news a{font-size:13px}
-.status{display:flex;flex-wrap:wrap;gap:6px 14px;color:var(--mute);font-size:15px;margin:-2px 0 12px}
-.status b{color:var(--ink)}
-.scroll{overflow-x:auto}
+.hole{padding:0;overflow:hidden;background:#000}
+.hole svg{display:block;width:100%;height:auto}
+.hole text{font-family:Orbitron,sans-serif}
+.crew{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--line)}
+.crew div{padding:8px 6px;text-align:center;border-left:1px solid #5ee7ff1f}
+.crew div:first-child{border-left:0}
+.crew b{display:block;font:700 13px Orbitron,sans-serif}
+.crew span{display:block;font-size:14px;color:var(--mute);line-height:1.25;overflow-wrap:anywhere}
+.right{display:grid;gap:16px;align-content:start}
+.chart{position:relative;aspect-ratio:16/10;background:#060d1a;border:1px solid #5ee7ff26;border-radius:3px;overflow:hidden}
+.chart iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.chart p{position:absolute;inset:0;display:grid;place-items:center;margin:0;padding:16px;text-align:center;color:var(--mute);font-size:15px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 10px}
+.bar b{font:700 16px Orbitron,sans-serif}
+.tv{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:1px solid var(--holo);border-radius:3px;color:var(--holo);text-decoration:none;font:700 13px Orbitron,sans-serif;white-space:nowrap}
+.tv:hover{background:#5ee7ff1f}
 table{width:100%;border-collapse:collapse;font-size:16px}
-th{font:600 13px Rajdhani,sans-serif;color:var(--mute);text-align:left;padding:4px 6px;border-bottom:1px solid #5ee7ff33}
-td{padding:7px 6px;border-bottom:1px solid #5ee7ff1a}
-td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-td b{font:700 15px Orbitron,sans-serif}
+td{padding:0;border-bottom:1px solid #5ee7ff1a}
+tr:last-child td{border-bottom:0}
+td button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:4.2em minmax(0,1fr) 5.2em 6.2em;align-items:center;gap:8px;width:100%;min-height:44px;padding:0 8px;cursor:pointer}
+td button:hover,td button[aria-pressed=true]{background:#5ee7ff14}
+td button:focus-visible{outline:2px solid var(--holo);outline-offset:-2px}
+.s{font:700 15px Orbitron,sans-serif}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .up{color:var(--ok)}.down{color:var(--bad)}
-.pill{display:inline-block;font-size:14px;font-weight:700;padding:0 8px;border-radius:2px;border:1px solid #5ee7ff44;color:var(--mute);white-space:nowrap}
+.pill{justify-self:end;font-size:14px;font-weight:700;padding:0 8px;border-radius:2px;border:1px solid #5ee7ff38;color:var(--mute);white-space:nowrap}
 .pill.go{border-color:var(--ok);color:var(--ok)}
-.trade{margin-top:16px;border:1px solid var(--line);border-radius:3px;padding:14px}
-.trade h3{font:700 18px Orbitron,sans-serif;margin:0 0 4px;color:var(--ink)}
-.trade .sub{color:var(--mute);font-size:15px;margin:0 0 10px}
-.levels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.levels div{border:1px solid #5ee7ff2e;border-radius:3px;padding:6px 8px}
-.levels small{display:block;color:var(--mute);font-size:13px}
-.levels b{font:600 17px Orbitron,sans-serif;white-space:nowrap}
-.odds{display:flex;height:16px;border-radius:3px;overflow:hidden;margin:14px 0 6px;background:#5ee7ff22}
+.trade{margin-top:16px}
+.trade h2{font:700 18px Orbitron,sans-serif;margin:0 0 10px}
+.trade h2 span{font:600 15px Rajdhani,sans-serif;color:var(--mute);margin-left:8px}
+.lv{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.lv div{border:1px solid #5ee7ff26;border-radius:3px;padding:6px 8px}
+.lv small{display:block;color:var(--mute);font-size:13px}
+.lv b{font:600 17px Orbitron,sans-serif;white-space:nowrap}
+.odds{display:flex;height:14px;border-radius:3px;overflow:hidden;margin:14px 0 6px;background:#5ee7ff22}
 .odds i{display:block;height:100%}
-.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:15px}
-.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:var(--c)}
-.verdict{margin:10px 0 0;font-size:16px}
-.guard{margin:10px 0 0;font-weight:700}
-.guard.ok{color:var(--ok)}.guard.no{color:var(--bad)}
-.none{color:var(--mute);margin:14px 0 0}
-.heads{list-style:none;margin:0;padding:0}
-.heads li{padding:9px 0;border-top:1px solid #5ee7ff24;font-size:16px;line-height:1.35}
-.heads li:first-child{border-top:0;padding-top:0}
-.heads b{font:700 13px Orbitron,sans-serif;color:var(--holo);margin-right:6px}
-.heads small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
-.fine{font-size:13px;color:var(--mute);margin:14px 0 0;line-height:1.45}
-@keyframes spin{to{transform:rotate(360deg)}}
-@keyframes rspin{to{transform:rotate(-360deg)}}
-@keyframes pulse{0%,100%{opacity:1}50%{opacity:.55}}
-@keyframes blink{0%,93%,100%{opacity:1}96%{opacity:.15}}
-@keyframes rise{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
-.spin{transform-box:fill-box;transform-origin:center;animation:spin 40s linear infinite}
-.rspin{transform-box:fill-box;transform-origin:center;animation:rspin 60s linear infinite}
-.ag .ring{transform-box:fill-box;transform-origin:center;animation:spin 14s linear infinite}
-.ag .eye{animation:blink 5s infinite}
-.ag .unit{animation:rise 4s ease-in-out infinite}
-.ag .badge{animation:pulse 2s ease-in-out infinite}
-.readout{animation:pulse 4s ease-in-out infinite}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
-@media (max-width:900px){.deck,.desk{grid-template-columns:minmax(0,1fr)}.side{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}}
-@media (max-width:520px){.levels{grid-template-columns:repeat(2,minmax(0,1fr))}.stats b{font-size:15px}.clock{text-align:left}table{font-size:15px}td,th{padding:6px 4px}}
+.lg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:15px;color:var(--mute)}
+.lg span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:var(--c)}
+.lg b{color:var(--ink)}
+.gd{margin:10px 0 0;font-weight:700}
+.gd.ok{color:var(--ok)}.gd.no{color:var(--bad)}
+.none{color:var(--mute);margin:0}
+.fine{font-size:13px;color:var(--mute);margin:14px 0 0;text-align:center}
+@keyframes flow{to{stroke-dashoffset:-400}}
+@keyframes flowb{to{stroke-dashoffset:400}}
+@keyframes tw{0%,100%{opacity:.9}50%{opacity:.35}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+.fl1{animation:flow 26s linear infinite}
+.fl2{animation:flow 18s linear infinite}
+.fl3{animation:flowb 34s linear infinite}
+.tw{animation:tw 5s ease-in-out infinite}
+.probe .core{animation:pulse 3s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:560px){.lv{grid-template-columns:repeat(2,minmax(0,1fr))}.crew span{font-size:12px}.crew b{font-size:11px}td button{grid-template-columns:3.8em minmax(0,1fr) 4.6em auto;gap:6px;padding:0 4px}.mkt{text-align:left}}
 </style>
 </head>
 <body>
 <main class="band"><div class="wrap">
   <header class="top">
-    <div><h1>Crew Command</h1><p>Five hologram agents running a practice trading desk, with live readouts from Nuremberg.</p></div>
-    <div class="clock"><span id="clock">--:--:--</span><small id="date">Nuremberg local time</small></div>
+    <h1>Crew Command</h1>
+    <div class="mkt" id="mkt">New York<b id="ny">--:--</b></div>
   </header>
 
-  <div class="deck">
-    <section class="win" aria-labelledby="h-core">
-      <div class="wh" id="h-core">Agent core <span id="core-note">practice account</span></div>
-      <svg class="core" id="core" viewBox="0 -24 600 624" role="img" aria-label="Five trading agents around the command core"></svg>
-      <div class="roster" id="roster"></div>
+  <div class="grid">
+    <section class="win hole" aria-label="Agent core">
+      <svg id="bh" viewBox="0 0 600 560" role="img" aria-label="A black hole with five trading agents orbiting it"></svg>
+      <div class="crew" id="crew"></div>
     </section>
-    <div class="side">
-      <section class="win" aria-labelledby="h-wx">
-        <div class="wh" id="h-wx">Weather · Nuremberg <span id="wx-date"></span></div>
-        <div class="wx" id="wx"><p class="empty">Loading the weather readout…</p></div>
+
+    <div class="right">
+      <section class="win" aria-label="Chart">
+        <div class="bar"><b id="sym">–</b><a class="tv" id="tv" href="https://www.tradingview.com/" target="_blank" rel="noopener">Open in TradingView</a></div>
+        <div class="chart" id="chart"><p>Chart loads on GitHub Pages</p></div>
       </section>
-      <section class="win" aria-labelledby="h-news">
-        <div class="wh" id="h-news">Today's briefing <span id="news-count"></span></div>
-        <ul class="news" id="news"><li>Loading the briefing…</li></ul>
-        <p class="src" id="researched"></p>
+      <section class="win" aria-label="Watchlist">
+        <table><tbody id="watch"></tbody></table>
       </section>
     </div>
   </div>
 
-  <div class="desk">
-    <section class="win" aria-labelledby="h-desk">
-      <div class="wh" id="h-desk">Trading desk <span id="desk-time"></span></div>
-      <div class="status" id="market"></div>
-      <div class="scroll"><table>
-        <thead><tr><th>Stock</th><th class="n">Price</th><th class="n">Change</th><th>Setup</th></tr></thead>
-        <tbody id="watch"></tbody>
-      </table></div>
-      <div id="trades"></div>
-      <p class="fine">Practice only: nothing here is connected to a broker, so no real money can move. Prices are free and delayed. The odds come from a simulation of the stock's last 60 days, not a prediction. Most day traders lose money. Not financial advice.</p>
-    </section>
-    <section class="win" aria-labelledby="h-heads">
-      <div class="wh" id="h-heads">Market headlines <span>from WIRE</span></div>
-      <ul class="heads" id="heads"><li>Loading headlines…</li></ul>
-      <p class="fine">Headlines are leads, not facts: open the story before acting on it.</p>
-    </section>
-  </div>
+  <section class="win trade" id="trade" aria-label="Trade plan"></section>
+  <p class="fine" id="fine">Practice only · no broker · delayed data · not financial advice</p>
 </div></main>
 
-<script type="application/json" id="seed">{"researched":"Saturday 5 December 2026, 19:10 in Nuremberg","weather":{"place":"Nuremberg, Bavaria","date":"Saturday 5 December 2026","now":-0.7,"high":2.7,"low":-2.6,"condition":"Partly cloudy","rainChance":13,"note":"Dry, no precipitation expected. Frost overnight, down to about -3 °C.","source":"newsflash24.de, wetter.com","sourceUrl":"https://newsflash24.de/blaulicht/bayern/nuernberg-ueberwiegend-bewoelkt-mit-temperaturen-um-die-3c-heute/"},"news":[{"tag":"World","title":"OECD raises 2026 global growth forecast to 3.2%","text":"The upgrade comes despite the ongoing energy shock.","source":"Anadolu Agency","url":"https://aa.com.tr/en/world/morning-briefing-dec-5-2026/4148543"},{"tag":"World","title":"Qatar reports progress in US–Iran talks at Doha Forum","text":"Meanwhile a US F-16 went down near the coast of Oman; the pilot was rescued.","source":"Euronews","url":"https://www.euronews.com/video/2026/12/05/latest-news-bulletin-december-5th-2026-midday"},{"tag":"World","title":"26 dead in highway tunnel fire in Fujian, China","text":"A semi-trailer truck caught fire inside the tunnel; the driver has been detained.","source":"Euronews","url":"https://www.euronews.com/video/2026/12/05/latest-news-bulletin-december-5th-2026-evening"},{"tag":"Europe","title":"EU adopts new sanctions against Russia","text":"The measures respond to attacks on Ukrainian civilians. A munitions blast at a Russian nuclear research centre killed five.","source":"Euronews","url":"https://www.euronews.com/video/2026/12/05/latest-news-bulletin-december-5th-2026-morning"},{"tag":"Germany","title":"Mercedes-Benz and workers reach a compromise","text":"After months of dispute over labour costs, in which plant closures in Germany had been on the table.","source":"Yahoo Nachrichten","url":"https://de.nachrichten.yahoo.com/nachrichten-tages-5-dezem-2026-170011188.html"},{"tag":"Germany","title":"German gas storage falls below 50%","text":"Storage levels have dropped under half full as winter sets in.","source":"ZDFheute","url":"https://www.zdfheute.de/newsticker/schlagzeilen-100.html"},{"tag":"Germany","title":"Greens back growth policy and higher taxes on the super-rich","text":"Decided at the party's federal congress.","source":"Yahoo Nachrichten","url":"https://de.nachrichten.yahoo.com/nachrichten-tages-5-dezem-2026-110026157.html"},{"tag":"Germany","title":"New CDU leader in Saxony-Anhalt after election defeat","text":"Sepp Müller takes over the state party; outgoing premier Sven Schulze calls for unity.","source":"ZDFheute","url":"https://www.zdfheute.de/newsticker/schlagzeilen-100.html"}]}</script>
-<script type="application/json" id="seed-desk">{"updated":"2026-12-05T18:54:05+00:00","replay_of":"2026-12-04 11:30","market":["New York 2026-12-05 13:54 (Saturday): NYSE closed, weekend.","Next open: 2026-12-07 09:30 New York."],"practice":true,"rules":{"budget":5000,"max_loss":50,"flat_by":"15:55","trades_per_day":3},"crew":{"SCOUT":"Checked 7 charts: 1 breakout (XOM), 6 waiting.","WIRE":"10 fresh headlines on the watchlist.","PLAN":"Planned 1 trade: stop at the range midpoint, target 2× the risk, flat by 15:55 New York.","ORACLE":"XOM: target first in 23% of 10,000 replays, stop first in 58%.","GUARD":"1 of 1 pass the limits: $5,000 practice account, max $50 loss a trade."},"watch":[{"sym":"AAPL","status":"waiting","phase":"open","reason":"last close $347.47 (11:25 bar), $3.45 under the range high $350.92 (-0.98%)","price":347.01,"prev":346.85,"pct":0.05,"range":{"high":350.92,"low":348.1}},{"sym":"NVDA","status":"waiting","phase":"open","reason":"last close $138.45 (11:25 bar), $2.73 under the range high $141.18 (-1.93%)","price":138.4,"prev":150.57,"pct":-8.08,"range":{"high":141.18,"low":138.63}},{"sym":"TSLA","status":"waiting","phase":"open","reason":"last close $413.87 (11:25 bar), $10.70 under the range high $424.57 (-2.52%)","price":413.55,"prev":424.76,"pct":-2.64,"range":{"high":424.57,"low":417.54}},{"sym":"JPM","status":"waiting","phase":"open","reason":"last close $319.19 (11:25 bar), $3.32 under the range high $322.51 (-1.03%)","price":319.22,"prev":320.91,"pct":-0.53,"range":{"high":322.51,"low":320.09}},{"sym":"XOM","status":"triggered","phase":"open","reason":"the 10:55 bar closed above the range high","price":162.44,"prev":161.37,"pct":0.66,"range":{"high":162.16,"low":160.68},"trade":{"time":"11:00 AM","entry":162.18,"stop":161.42,"target":163.7,"risk":0.76,"flat_by":"15:55","stop_label":"opening-range midpoint","shares":"23 shares","value":3730.14,"max_loss":17.48,"verdict":"PASS","reasons":[],"odds":{"p_target":0.2281,"p_stop":0.5834,"p_neither":0.1885,"p_green":0.369},"replays":10000,"history":{"sessions":58,"triggered":36,"target":4,"stop":18,"close":14},"oracle":"Leans toward the stop: at 2R the target has to come first in 33 % of the replays that hit one side; it did in 28 % (target first 22.8 % vs stop first 58.3 %)."}},{"sym":"UNH","status":"waiting","phase":"open","reason":"last close $366.15 (11:25 bar), $4.68 under the range high $370.83 (-1.26%)","price":366.12,"prev":362.97,"pct":0.87,"range":{"high":370.83,"low":367.34}},{"sym":"SPY","status":"waiting","phase":"open","reason":"last close $731.40 (11:25 bar), $4.80 under the range high $736.20 (-0.65%)","price":730.84,"prev":739.18,"pct":-1.13,"range":{"high":736.2,"low":733.16}}],"headlines":[{"sym":"NVDA","time":"2026-12-05T18:46:24+00:00","title":"Dow Jones Futures: S&P 500 Breaks Support, Nvidia Delays 10-Q; Four Stocks In Buy Areas","url":"https://finance.yahoo.com/m/2a4af5f2-5e3e-3b8f-a403-909c0670157a/dow-jones-futures%3A-s%26p-500.html?.tsrc=rss","source":"Yahoo Finance"},{"sym":"NVDA","time":"2026-12-05T18:35:02+00:00","title":"Kraft Heinz Is Down Almost 75% From Its Peak. Here's How Much $10,000 Pays in Dividends Now.","url":"https://www.fool.com/investing/2026/12/05/kraft-heinz-is-down-almost-75-from-its-peak-here-s-how-much-usd10-000-pays-in-dividends-now/?.tsrc=rss","source":"Yahoo Finance"},{"sym":"NVDA","time":"2026-12-05T18:16:12+00:00","title":"Why Cerebras Systems Stock Surged This Week","url":"https://www.fool.com/coverage/market-movers/2026/12/05/why-cerebras-systems-stock-surged-this-week/?.tsrc=rss","source":"Yahoo Finance"},{"sym":"TSLA","time":"2026-12-05T18:05:02+00:00","title":"The Humanoid Robot Stock Nobody Is Talking About Could Be 2027's Biggest Winner","url":"https://www.fool.com/investing/2026/12/05/the-humanoid-robot-stock-nobody-is-talking-about-could-be-2027s-biggest-winner/?.tsrc=rss","source":"Yahoo Finance"},{"sym":"NVDA","time":"2026-12-05T17:50:02+00:00","title":"SpaceX and Anthropic Were the 2 Biggest IPOs This Year. Here’s the One I’d Buy Today","url":"https://www.fool.com/investing/2026/12/05/spacex-and-anthropic-were-the-2-biggest-ipos-this-year-here-s-the-one-i-d-buy-today/?.tsrc=rss","source":"Yahoo Finance"},{"sym":"TSLA","time":"2026-12-05T17:37:36+00:00","title":"Priced for Perfection: 5 High-Flying Stocks That Can’t Risk an Earnings Miss","url":"https://finance.yahoo.com/markets/stocks/articles/priced-perfection-5-high-flying-173736321.html?.tsrc=rss","source":"Yahoo Finance"},{"sym":"TSLA","time":"2026-12-05T17:35:18+00:00","title":"Musk Calls “a $2 Trillion Budget Deficit” Every Year “Pretty Significant.” Interest Now Tops Defense Spending","url":"https://www.tikr.com/blog/musk-calls-a-2-trillion-budget-deficit-every-year-pretty-significant-interest-now-tops-defense-spending?ref=yahoofinance&tlnk=yf-261205-hm35f4qh&.tsrc=rss","source":"Yahoo Finance"},{"sym":"NVDA","time":"2026-12-05T17:20:02+00:00","title":"Prediction: This Consumer Stock Will Beat the S&P 500 Through 2030. Here's Why I'm Buying.","url":"https://www.fool.com/investing/2026/12/05/prediction-this-consumer-stock-will-beat-the-sp-500-through-2030-heres-why-im-buying/?.tsrc=rss","source":"Yahoo Finance"},{"sym":"XOM","time":"2026-12-05T16:51:21+00:00","title":"How Many Shares of Chevron, Exxon or National Fuel Gas Pay $1,000 a Month in Dividends?","url":"https://www.tikr.com/blog/how-many-shares-of-chevron-exxon-or-national-fuel-gas-pay-1000-a-month-in-dividends?ref=yahoofinancedividend&tlnk=yf-261205-c6pgrw8x&.tsrc=rss","source":"Yahoo Finance"},{"sym":"NVDA","time":"2026-12-05T16:50:01+00:00","title":"Is OpenAI's Pain Anthropic's Gain?","url":"https://www.fool.com/investing/2026/12/05/is-openai-s-pain-anthropic-s-gain/?.tsrc=rss","source":"Yahoo Finance"}]}</script>
+<script type="application/json" id="seed-desk">{"updated":"2026-12-05T18:58:07+00:00","replay_of":"2026-12-04 11:30","market":["New York 2026-12-05 13:58 (Saturday): NYSE closed, weekend.","Next open: 2026-12-07 09:30 New York."],"practice":true,"rules":{"budget":5000,"max_loss":50,"flat_by":"15:55","trades_per_day":3},"crew":{"SCOUT":"1 breakout · 6 waiting","WIRE":"5 headlines","PLAN":"1 plan · 2R target","ORACLE":"XOM 23% target · 58% stop","GUARD":"1/1 pass"},"watch":[{"sym":"AAPL","status":"waiting","phase":"open","reason":"last close $347.47 (11:25 bar), $3.45 under the range high $350.92 (-0.98%)","price":347.01,"prev":346.85,"pct":0.05,"range":{"high":350.92,"low":348.1}},{"sym":"NVDA","status":"waiting","phase":"open","reason":"last close $138.45 (11:25 bar), $2.73 under the range high $141.18 (-1.93%)","price":138.4,"prev":150.57,"pct":-8.08,"range":{"high":141.18,"low":138.63}},{"sym":"TSLA","status":"waiting","phase":"open","reason":"last close $413.87 (11:25 bar), $10.70 under the range high $424.57 (-2.52%)","price":413.55,"prev":424.76,"pct":-2.64,"range":{"high":424.57,"low":417.54}},{"sym":"JPM","status":"waiting","phase":"open","reason":"last close $319.19 (11:25 bar), $3.32 under the range high $322.51 (-1.03%)","price":319.22,"prev":320.91,"pct":-0.53,"range":{"high":322.51,"low":320.09}},{"sym":"XOM","status":"triggered","phase":"open","reason":"the 10:55 bar closed above the range high","price":162.44,"prev":161.37,"pct":0.66,"range":{"high":162.16,"low":160.68},"trade":{"time":"11:00 AM","entry":162.18,"stop":161.42,"target":163.7,"risk":0.76,"flat_by":"15:55","stop_label":"opening-range midpoint","shares":"23 shares","value":3730.14,"max_loss":17.48,"verdict":"PASS","reasons":[],"odds":{"p_target":0.2281,"p_stop":0.5834,"p_neither":0.1885,"p_green":0.369},"replays":10000,"history":{"sessions":58,"triggered":36,"target":4,"stop":18,"close":14},"oracle":"Leans toward the stop: at 2R the target has to come first in 33 % of the replays that hit one side; it did in 28 % (target first 22.8 % vs stop first 58.3 %)."}},{"sym":"UNH","status":"waiting","phase":"open","reason":"last close $366.15 (11:25 bar), $4.68 under the range high $370.83 (-1.26%)","price":366.12,"prev":362.97,"pct":0.87,"range":{"high":370.83,"low":367.34}},{"sym":"SPY","status":"waiting","phase":"open","reason":"last close $731.40 (11:25 bar), $4.80 under the range high $736.20 (-0.65%)","price":730.84,"prev":739.18,"pct":-1.13,"range":{"high":736.2,"low":733.16}}],"headlines":[{"sym":"JPM","time":"2026-12-05T18:47:00+00:00","title":"Jobs report shakes up 2027 Fed rate bets","url":"https://www.thestreet.com/fed/december-fed-rate-hike-2027-forecast-november-jobs?.tsrc=rss","source":"Yahoo Finance"},{"sym":"NVDA","time":"2026-12-05T18:46:24+00:00","title":"Dow Jones Futures: S&P 500 Breaks Support, Nvidia Delays 10-Q; Four Stocks In Buy Areas","url":"https://finance.yahoo.com/m/2a4af5f2-5e3e-3b8f-a403-909c0670157a/dow-jones-futures%3A-s%26p-500.html?.tsrc=rss","source":"Yahoo Finance"},{"sym":"NVDA","time":"2026-12-05T18:35:02+00:00","title":"Kraft Heinz Is Down Almost 75% From Its Peak. Here's How Much $10,000 Pays in Dividends Now.","url":"https://www.fool.com/investing/2026/12/05/kraft-heinz-is-down-almost-75-from-its-peak-here-s-how-much-usd10-000-pays-in-dividends-now/?.tsrc=rss","source":"Yahoo Finance"},{"sym":"NVDA","time":"2026-12-05T18:16:12+00:00","title":"Why Cerebras Systems Stock Surged This Week","url":"https://www.fool.com/coverage/market-movers/2026/12/05/why-cerebras-systems-stock-surged-this-week/?.tsrc=rss","source":"Yahoo Finance"},{"sym":"TSLA","time":"2026-12-05T18:05:02+00:00","title":"The Humanoid Robot Stock Nobody Is Talking About Could Be 2027's Biggest Winner","url":"https://www.fool.com/investing/2026/12/05/the-humanoid-robot-stock-nobody-is-talking-about-could-be-2027s-biggest-winner/?.tsrc=rss","source":"Yahoo Finance"}]}</script>
 <script>
 {
-const AG=[['SCOUT','#5ee7ff','Finds breakouts on the charts'],['WIRE','#8fb8ff','Watches the headlines'],['PLAN','#7dffd0','Sets stop, target and exit time'],['ORACLE','#ffc46b','Replays the trade 10,000 times'],['GUARD','#c9a8ff','Sizes it and checks the limits']];
-const TZ='Europe/Berlin';
+const AG=[['SCOUT','#5ee7ff'],['WIRE','#8fb8ff'],['PLAN','#7dffd0'],['ORACLE','#ffc46b'],['GUARD','#c9a8ff']];
+const EX={AAPL:'NASDAQ',NVDA:'NASDAQ',TSLA:'NASDAQ',AMZN:'NASDAQ',MSFT:'NASDAQ',GOOGL:'NASDAQ',META:'NASDAQ',JPM:'NYSE',XOM:'NYSE',UNH:'NYSE',SPY:'AMEX'};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const safeUrl=u=>/^https:\/\//.test(u||'')?u:'';
 const usd=n=>n==null?'–':'$'+Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const pct=n=>n==null?'–':(n>0?'+':n<0?'−':'')+Math.abs(n).toFixed(2)+'%';
-const POS=AG.map((_,k)=>{const a=(-90+k*72)*Math.PI/180;return[300+215*Math.cos(a),300+215*Math.sin(a)]});
+const PROBES=[[300,58],[536,190],[470,452],[130,452],[64,190]];
+let D={},sel=null;
 
-function frame(){
-  let ticks='';
-  for(let i=0;i<72;i++){const a=i*5*Math.PI/180,r1=i%6?146:138;ticks+=`<line x1="${(300+r1*Math.cos(a)).toFixed(1)}" y1="${(300+r1*Math.sin(a)).toFixed(1)}" x2="${(300+154*Math.cos(a)).toFixed(1)}" y2="${(300+154*Math.sin(a)).toFixed(1)}"/>`;}
-  return `<g stroke="#5ee7ff" fill="none">
-   <circle cx="300" cy="300" r="215" stroke-opacity=".18" stroke-dasharray="2 8"/>
-   <g stroke-opacity=".12">${POS.map(([x,y])=>`<line x1="300" y1="300" x2="${x}" y2="${y}"/>`).join('')}</g>
-   <g class="spin" stroke-opacity=".5">${ticks}</g>
-   <circle cx="300" cy="300" r="122" stroke-opacity=".55" stroke-width="2"/>
-   <circle class="rspin" cx="300" cy="300" r="104" stroke-opacity=".45" stroke-width="6" stroke-dasharray="40 14 8 14"/>
-   <circle cx="300" cy="300" r="84" stroke-opacity=".25"/></g>
-  <circle cx="300" cy="300" r="82" fill="#5ee7ff" fill-opacity=".05"/>
-  <text id="big" class="readout" x="300" y="312" text-anchor="middle" font-size="56" font-weight="700" fill="#e4f8ff">–</text>
-  <text id="small" x="300" y="342" text-anchor="middle" font-size="15" fill="#9cc3d6">breakouts</text>
-  <g id="agents"></g>`;
+function hole(){
+  let s=11,stars='';
+  const rnd=()=>(s=s*16807%2147483647)/2147483647;
+  for(let i=0;i<170;i++){const x=rnd()*600,y=rnd()*560,r=rnd()<.9?.5+rnd()*.7:1.2+rnd()*.8;stars+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(2)}" fill="#fff" opacity="${(.25+rnd()*.6).toFixed(2)}"${i%9===0?' class="tw" style="animation-delay:-'+(rnd()*5).toFixed(1)+'s"':''}/>`;}
+  const rings=(cls,rx,ry,w,op,dash,grad)=>`<ellipse class="${cls}" cx="300" cy="280" rx="${rx}" ry="${ry}" fill="none" stroke="url(#${grad})" stroke-width="${w}" stroke-opacity="${op}" stroke-dasharray="${dash}"/>`;
+  let disk='',front='';
+  for(let k=0;k<14;k++){const rx=112+k*11,ry=rx*.2,w=k<4?5:3.5,op=(1-k/16).toFixed(2);
+    disk+=`<ellipse cx="300" cy="280" rx="${rx}" ry="${ry.toFixed(1)}" fill="none" stroke="url(#beam)" stroke-width="${w}" stroke-opacity="${op}"/>`;}
+  const streaks=rings('fl1',150,30,2,.55,'40 22 8 30','beam')+rings('fl2',128,25.6,1.6,.7,'22 18 4 26','beam')+rings('fl3',190,38,1.4,.4,'60 40 10 50','beam');
+  return `<defs>
+   <radialGradient id="neb1" cx=".2" cy=".25" r=".5"><stop offset="0" stop-color="#1b2b5c" stop-opacity=".55"/><stop offset="1" stop-color="#02040a" stop-opacity="0"/></radialGradient>
+   <radialGradient id="neb2" cx=".85" cy=".8" r=".45"><stop offset="0" stop-color="#3a1640" stop-opacity=".45"/><stop offset="1" stop-color="#02040a" stop-opacity="0"/></radialGradient>
+   <radialGradient id="halo" cx=".5" cy=".5" r=".5"><stop offset=".3" stop-color="#ff9a3c" stop-opacity=".35"/><stop offset=".6" stop-color="#ff5a1f" stop-opacity=".12"/><stop offset="1" stop-color="#ff5a1f" stop-opacity="0"/></radialGradient>
+   <linearGradient id="beam" x1="0" x2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset=".25" stop-color="#ffd27a"/><stop offset=".6" stop-color="#ff7a1a"/><stop offset="1" stop-color="#5a1400"/></linearGradient>
+   <linearGradient id="lens" x1="0" x2="1"><stop offset="0" stop-color="#fff3d6"/><stop offset=".5" stop-color="#ffb347"/><stop offset="1" stop-color="#7a2200"/></linearGradient>
+   <radialGradient id="ph" cx=".5" cy=".5" r=".5"><stop offset=".86" stop-color="#000"/><stop offset=".93" stop-color="#ffe2a8"/><stop offset="1" stop-color="#ff8a2a" stop-opacity="0"/></radialGradient>
+   <clipPath id="back"><rect x="0" y="0" width="600" height="280"/></clipPath>
+   <clipPath id="frontc"><rect x="0" y="280" width="600" height="280"/></clipPath>
+   <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter>
+  </defs>
+  <rect width="600" height="560" fill="#02040a"/>
+  <rect width="600" height="560" fill="url(#neb1)"/><rect width="600" height="560" fill="url(#neb2)"/>
+  ${stars}
+  <circle cx="300" cy="280" r="230" fill="url(#halo)"/>
+  <g transform="rotate(-8 300 280)">
+   <g clip-path="url(#back)">${disk}${streaks}</g>
+   <g filter="url(#glow)" opacity=".8"><path d="M190 280 A110 104 0 0 1 410 280" fill="none" stroke="url(#lens)" stroke-width="16"/></g>
+   <path d="M190 280 A110 104 0 0 1 410 280" fill="none" stroke="url(#lens)" stroke-width="7"/>
+   <path d="M206 284 A94 80 0 0 0 394 284" fill="none" stroke="url(#lens)" stroke-width="3" stroke-opacity=".7"/>
+   <circle cx="300" cy="280" r="96" fill="url(#ph)"/>
+   <circle cx="300" cy="280" r="84" fill="#000"/>
+   <circle cx="300" cy="280" r="86.5" fill="none" stroke="#fff1cf" stroke-width="1.6" stroke-opacity=".9"/>
+   <g clip-path="url(#frontc)">${disk}${streaks}</g>
+  </g>
+  <text id="big" x="300" y="250" text-anchor="middle" font-size="38" font-weight="700" fill="#e8f6ff">–</text>
+  <text id="small" x="300" y="270" text-anchor="middle" font-size="12" fill="#8fb0c4">breakouts</text>
+  <g id="probes"></g>`;
 }
-function agent(i,st){
-  const [x,y]=POS[i],c=AG[i][1],d=`style="animation-delay:-${i*.8}s"`;
-  const badge=st==='done'?`<g class="badge"><circle cx="40" cy="-40" r="14" fill="#7dffb2"/><path d="M33 -40 L38 -35 L47 -46" stroke="#02070f" stroke-width="4" fill="none"/></g>`
-    :st==='alert'?`<g class="badge"><circle cx="40" cy="-40" r="14" fill="#ff7b7b"/><path d="M40 -48 V-38 M40 -33 V-32" stroke="#02070f" stroke-width="4"/></g>`:'';
-  return `<g class="ag" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">
-   <circle r="62" fill="#02070f" fill-opacity=".75"/>
-   <circle r="62" fill="none" stroke="${c}" stroke-opacity="${st==='idle'?.2:.9}" stroke-width="4"/>
-   <circle class="ring" r="52" fill="none" stroke="${c}" stroke-opacity=".6" stroke-dasharray="6 7" ${d}/>
-   <g class="unit" ${d}>
-    <polygon points="0,-34 17,-24 17,-4 0,6 -17,-4 -17,-24" fill="${c}" fill-opacity=".1" stroke="${c}" stroke-width="2"/>
-    <rect class="eye" x="-11" y="-19" width="22" height="5" fill="${c}" ${d}/>
-    <path d="M-20 12 H20 L13 36 H-13 Z" fill="${c}" fill-opacity=".1" stroke="${c}" stroke-width="2"/>
-    <path d="M-8 20 H8 M-5 27 H5" stroke="${c}" stroke-opacity=".7" stroke-width="2"/>
-    <path d="M-26 14 L-30 30 M26 14 L30 30" stroke="${c}" stroke-opacity=".6" stroke-width="2"/>
-   </g>${badge}
-   <text y="${y>300?88:-74}" text-anchor="middle" font-size="19" font-weight="700" fill="${c}">${AG[i][0]}</text></g>`;
+function probe(i,st){
+  const [x,y]=PROBES[i],c=AG[i][1],on=st!=='idle';
+  const badge=st==='done'?`<circle cx="15" cy="-15" r="8" fill="#7dffb2"/><path d="M11 -15 L14 -12 L19 -18" stroke="#02040a" stroke-width="2.5" fill="none"/>`
+    :st==='alert'?`<circle cx="15" cy="-15" r="8" fill="#ff7b7b"/><path d="M15 -20 V-14 M15 -11 V-10" stroke="#02040a" stroke-width="2.5"/>`:'';
+  return `<g class="probe" transform="translate(${x} ${y})">
+   <line x1="0" y1="0" x2="${(300-x)*.18}" y2="${(280-y)*.18}" stroke="${c}" stroke-opacity=".35"/>
+   <circle r="20" fill="#02040a" stroke="${c}" stroke-opacity="${on?.95:.35}" stroke-width="2"/>
+   <circle r="13" fill="none" stroke="${c}" stroke-opacity=".4" stroke-dasharray="3 4"/>
+   <circle class="core" r="6" fill="${c}" opacity="${on?1:.45}"/>${badge}
+   <text y="${y>280?38:-28}" text-anchor="middle" font-size="14" font-weight="700" fill="${c}">${AG[i][0]}</text></g>`;
 }
-function drawCrew(D){
-  const crew=D.crew||{},watch=D.watch||[];
-  const trades=watch.filter(w=>w.trade),blocked=trades.some(w=>w.trade.verdict&&w.trade.verdict!=='PASS');
-  const st=[watch.length?'done':'idle',(D.headlines||[]).length?'done':'idle',trades.length?'done':'idle',trades.some(w=>w.trade.odds)?'done':'idle',trades.length?(blocked?'alert':'done'):'idle'];
-  $('agents').innerHTML=AG.map((_,i)=>agent(i,st[i])).join('');
-  $('big').textContent=watch.length?`${trades.length}/${watch.length}`:'–';
-  $('small').textContent=trades.length===1?'breakout':'breakouts';
-  $('roster').innerHTML=AG.map(([n,c,role])=>`<div class="row"><b style="color:${c}">${n}</b><span>${esc(crew[n]||'Waiting for the first desk run.')}<small>${role}</small></span></div>`).join('');
+const SETUP={waiting:'waiting',triggered:'breakout',expired:'no entry',closed:'closed',error:'no data'};
+function tvSym(s){return (EX[s]||'NASDAQ')+':'+s}
+function pick(s){
+  sel=s;$('sym').textContent=s||'–';
+  if(!s)return;
+  const t=tvSym(s);
+  $('tv').href='https://www.tradingview.com/chart/?symbol='+encodeURIComponent(t);
+  if(!/github\.io$|^localhost$|^127\./.test(location.hostname)){$('chart').innerHTML='<p>Live chart in the home-screen app · or tap Open in TradingView</p>';return finishPick(s);}
+  $('chart').innerHTML=`<p>Loading chart…</p><iframe title="${esc(s)} chart on TradingView" loading="lazy" src="https://s.tradingview.com/widgetembed/?symbol=${encodeURIComponent(t)}&interval=5&theme=dark&style=1&timezone=America%2FNew_York&hide_side_toolbar=1&hide_top_toolbar=0&saveimage=0&toolbarbg=02040a&locale=en"></iframe>`;
+  finishPick(s);
 }
-const SETUP={waiting:'Waiting for breakout',triggered:'Breakout',expired:'No entry today',closed:'Market closed',error:'No data'};
-function drawDesk(D){
-  drawCrew(D);
-  const watch=D.watch||[];
-  const t=D.updated?new Date(D.updated):null;
-  $('desk-time').textContent=D.replay_of?`Replay of ${D.replay_of} New York`:(t?'Updated '+t.toLocaleString('de-DE',{timeZone:TZ,weekday:'short',hour:'2-digit',minute:'2-digit'})+' Nuremberg':'');
-  const r=D.rules||{};
-  $('market').innerHTML=(D.market||[]).map(m=>`<span>${esc(m)}</span>`).join('')+(r.budget?`<span>Practice account <b>${usd(r.budget)}</b>, max loss <b>${usd(r.max_loss)}</b> a trade, flat by <b>${esc(r.flat_by)}</b> New York</span>`:'');
-  $('watch').innerHTML=watch.length?watch.map(w=>`<tr><td><b>${esc(w.sym)}</b></td><td class="n">${usd(w.price)}</td><td class="n ${w.pct>0?'up':w.pct<0?'down':''}">${pct(w.pct)}</td><td><span class="pill ${w.status==='triggered'?'go':''}">${esc(SETUP[w.status]||w.status)}</span></td></tr>`).join(''):'<tr><td colspan="4">No desk run yet.</td></tr>';
-  const trades=watch.filter(w=>w.trade);
-  $('trades').innerHTML=trades.length?trades.map(w=>{
-    const T=w.trade,o=T.odds||{},h=T.history||{};
+function finishPick(s){document.querySelectorAll('#watch button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===s));}
+function draw(d){
+  D=d||{};const W=D.watch||[],crew=D.crew||{};
+  const T=W.filter(w=>w.trade),blocked=T.some(w=>w.trade.verdict&&w.trade.verdict!=='PASS');
+  const st=[W.length?'done':'idle',(D.headlines||[]).length?'done':'idle',T.length?'done':'idle',T.some(w=>w.trade.odds)?'done':'idle',T.length?(blocked?'alert':'done'):'idle'];
+  $('probes').innerHTML=AG.map((_,i)=>probe(i,st[i])).join('');
+  $('big').textContent=W.length?`${T.length}/${W.length}`:'–';
+  $('small').textContent=T.length===1?'breakout':'breakouts';
+  $('crew').innerHTML=AG.map(([n,c])=>`<div><b style="color:${c}">${n}</b><span>${esc(crew[n]||'–')}</span></div>`).join('');
+  $('watch').innerHTML=W.length?W.map(w=>`<tr><td><button type="button" data-s="${esc(w.sym)}" aria-pressed="false"><span class="s">${esc(w.sym)}</span><span class="n">${usd(w.price)}</span><span class="n ${w.pct>0?'up':w.pct<0?'down':''}">${pct(w.pct)}</span><span class="pill ${w.status==='triggered'?'go':''}">${esc(SETUP[w.status]||w.status)}</span></button></td></tr>`).join(''):'<tr><td>No data yet</td></tr>';
+  const t=T[0];
+  if(t){
+    const x=t.trade,o=x.odds||{},h=x.history||{};
     const seg=(p,c)=>p?`<i style="width:${(p*100).toFixed(1)}%;background:${c}"></i>`:'';
-    return `<article class="trade">
-      <h3>${esc(w.sym)} · opening-range breakout</h3>
-      <p class="sub">SCOUT saw it break out at ${esc(T.time)}. PLAN: buy ${esc(T.shares)} at about ${usd(T.entry)}, out by ${esc(T.flat_by)} New York either way.</p>
-      <div class="levels"><div><small>Entry</small><b>${usd(T.entry)}</b></div><div><small>Stop (${esc(T.stop_label||'')})</small><b class="down">${usd(T.stop)}</b></div><div><small>Target (2× risk)</small><b class="up">${usd(T.target)}</b></div><div><small>Max loss</small><b>${usd(T.max_loss)}</b></div></div>
-      ${T.odds?`<div class="odds" role="img" aria-label="Target first ${(o.p_target*100).toFixed(0)}%, still open ${(o.p_neither*100).toFixed(0)}%, stop first ${(o.p_stop*100).toFixed(0)}%">${seg(o.p_target,'var(--ok)')}${seg(o.p_neither,'#5e7a8c')}${seg(o.p_stop,'var(--bad)')}</div>
-      <div class="legend"><span style="--c:var(--ok)">Target first ${(o.p_target*100).toFixed(0)}%</span><span style="--c:#5e7a8c">Still open at close ${(o.p_neither*100).toFixed(0)}%</span><span style="--c:var(--bad)">Stop first ${(o.p_stop*100).toFixed(0)}%</span></div>
-      <p class="verdict"><b style="color:var(--amber)">ORACLE:</b> ${esc(T.oracle||'')}${h.sessions?` In the last ${h.sessions} sessions this setup fired ${h.triggered} times: ${h.target} hit the target, ${h.stop} the stop, ${h.close} closed in between.`:''}</p>`:''}
-      <p class="guard ${T.verdict==='PASS'?'ok':'no'}">GUARD: ${T.verdict==='PASS'?`passes the limits (${usd(T.value)} position, ${usd(T.max_loss)} at risk).`:'blocked: '+esc((T.reasons||[]).join('; '))}</p>
-    </article>`}).join(''):`<p class="none">No breakout to plan right now. SCOUT checks again after the US open, 15:30 Nuremberg time.</p>`;
-  const H=D.headlines||[];
-  $('heads').innerHTML=H.length?H.map(x=>{const u=safeUrl(x.url),tm=x.time?new Date(x.time).toLocaleString('de-DE',{timeZone:TZ,weekday:'short',hour:'2-digit',minute:'2-digit'}):'';return `<li><b>${esc(x.sym)}</b>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(x.title)}</a>`:esc(x.title)}<small>${esc(x.source)} · ${esc(tm)}</small></li>`}).join(''):'<li>No fresh headlines.</li>';
+    $('trade').innerHTML=`<h2>${esc(t.sym)} breakout<span>${esc(x.time)} · ${esc(x.shares)} · out by ${esc(x.flat_by)} NY</span></h2>
+     <div class="lv"><div><small>Entry</small><b>${usd(x.entry)}</b></div><div><small>Stop</small><b class="down">${usd(x.stop)}</b></div><div><small>Target</small><b class="up">${usd(x.target)}</b></div><div><small>Max loss</small><b>${usd(x.max_loss)}</b></div><div><small>Past hits</small><b>${h.sessions?`${h.target} / ${h.triggered}`:'–'}</b></div></div>
+     ${x.odds?`<div class="odds" role="img" aria-label="Target first ${(o.p_target*100).toFixed(0)}%, open at close ${(o.p_neither*100).toFixed(0)}%, stop first ${(o.p_stop*100).toFixed(0)}%">${seg(o.p_target,'var(--ok)')}${seg(o.p_neither,'#4f6878')}${seg(o.p_stop,'var(--bad)')}</div>
+     <div class="lg"><span style="--c:var(--ok)">target <b>${(o.p_target*100).toFixed(0)}%</b></span><span style="--c:#4f6878">open <b>${(o.p_neither*100).toFixed(0)}%</b></span><span style="--c:var(--bad)">stop <b>${(o.p_stop*100).toFixed(0)}%</b></span><span style="--c:transparent">10,000 replays</span></div>`:''}
+     <p class="gd ${x.verdict==='PASS'?'ok':'no'}">GUARD ${x.verdict==='PASS'?'✓ pass':'✗ '+esc((x.reasons||[]).join('; '))}</p>`;
+  }else $('trade').innerHTML='<p class="none">No breakout · next scan after the US open</p>';
+  const m=(D.market||[])[0]||'';
+  $('fine').textContent=(D.replay_of?`Replay ${D.replay_of} NY · `:'')+'Practice only · no broker · delayed data · not financial advice';
+  if(!sel||!W.some(w=>w.sym===sel))pick((t&&t.sym)||(W[0]&&W[0].sym));else pick(sel);
+  $('mkt').title=m;
 }
-const deg=n=>(n<0?'−':'')+Math.abs(n).toFixed(Math.abs(n)%1?1:0)+' °C';
-function drawBrief(D){
-  const w=D.weather;
-  if(w){
-    $('wx-date').textContent=w.date||'';
-    const u=safeUrl(w.sourceUrl);
-    $('wx').innerHTML=`<svg viewBox="0 0 86 86" aria-hidden="true"><g fill="none" stroke="#ffc46b" stroke-width="3"><circle cx="34" cy="32" r="13"/><path d="M34 9v6M34 49v6M11 32h6M51 32h6M18 16l4 4M46 44l4 4M18 48l4-4M46 20l4-4"/></g><path d="M30 70h38a12 12 0 0 0 0-24 16 16 0 0 0-30-4 12 12 0 0 0-8 28z" fill="#071526" stroke="#5ee7ff" stroke-width="3"/></svg>
-      <div><div class="temp">${esc(deg(+w.now))}</div><div class="cond">${esc(w.condition)}</div></div>
-      <div class="stats"><div><small>High</small><b>${esc(deg(+w.high))}</b></div><div><small>Low</small><b>${esc(deg(+w.low))}</b></div><div><small>Rain chance</small><b>${esc(w.rainChance)}%</b></div></div>
-      <p class="note">${esc(w.note)}</p>
-      <p class="src">Readout for ${esc(w.date)}. Source: ${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(w.source)}</a>`:esc(w.source)}</p>`;
-  }
-  if(Array.isArray(D.news)&&D.news.length){
-    $('news-count').textContent=`${D.news.length} stories`;
-    $('news').innerHTML=D.news.map(n=>{const u=safeUrl(n.url);return `<li><span class="tag ${esc(n.tag)}">${esc(n.tag)}</span><h3>${esc(n.title)}</h3><p>${esc(n.text)}</p>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n.source)}</a>`:''}</li>`}).join('');
-  }
-  if(D.researched)$('researched').textContent='Researched live '+D.researched+'.';
+function nyClock(){
+  const d=new Date(),f=d.toLocaleTimeString('en-GB',{timeZone:'America/New_York',hour:'2-digit',minute:'2-digit'});
+  const wd=d.toLocaleDateString('en-US',{timeZone:'America/New_York',weekday:'short'}),[h,mm]=f.split(':').map(Number),mins=h*60+mm;
+  const open=!['Sat','Sun'].includes(wd)&&mins>=570&&mins<960;
+  $('mkt').innerHTML=`${open?'<span class="up">● open</span>':'○ closed'} · New York<b>${f}</b>`;
 }
-function clock(){
-  const d=new Date();
-  $('clock').textContent=d.toLocaleTimeString('de-DE',{timeZone:TZ,hour:'2-digit',minute:'2-digit',second:'2-digit'});
-  $('date').textContent='Nuremberg · '+d.toLocaleDateString('en-GB',{timeZone:TZ,weekday:'long',day:'numeric',month:'long'});
-}
-$('core').innerHTML=frame();
-drawCrew({});
-const seed=id=>{try{return JSON.parse($(id).textContent)}catch(e){return {}}};
-drawBrief(seed('seed'));drawDesk(seed('seed-desk'));
-const load=(f,fn)=>fetch(f,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d)fn(d)}).catch(()=>{});
-load('data.json',drawBrief);load('trading.json',drawDesk);
-clock();setInterval(clock,1000);
+$('bh').innerHTML=hole();
+$('watch').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(b)pick(b.dataset.s);});
+try{draw(JSON.parse($('seed-desk').textContent))}catch(e){draw({})}
+fetch('trading.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d)draw(d)}).catch(()=>{});
+nyClock();setInterval(nyClock,15000);
 }
 </script>
 </body>

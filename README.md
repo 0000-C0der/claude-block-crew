@@ -8,7 +8,7 @@ A Claude Code mod that gives a session a futuristic neon look and a **Block Crew
 
 ## Demo page
 
-`page/index.html` is **Crew Command**, a holographic command deck you can open in any browser, phone included, or add to your home screen. Its five hologram agents run a **practice** day-trading desk on a small US watchlist (AAPL, NVDA, TSLA, JPM, XOM, UNH, SPY):
+`page/index.html` is **Crew Command**, a black-hole trading console you can open in any browser, phone included, or add to your home screen. Its five agents orbit a black hole and run a **practice** day-trading desk on a small US watchlist (AAPL, NVDA, TSLA, JPM, XOM, UNH, SPY):
 
 - **SCOUT** checks each chart for an opening-range breakout.
 - **WIRE** collects the watchlist's headlines.
@@ -16,7 +16,9 @@ A Claude Code mod that gives a session a futuristic neon look and a **Block Crew
 - **ORACLE** replays each plan 10,000 times from the stock's last 60 days, plus every past time the setup fired.
 - **GUARD** sizes it to a $5,000 practice account (max $50 loss a trade) and checks the limits.
 
-`desk/desk.py` runs those steps with the tools in `vendor/day-trader-skill` (a reviewed, pinned copy of [Jakeschincariol/day-trader-skill](https://github.com/Jakeschincariol/day-trader-skill), MIT) and writes `page/trading.json`; `desk/embed.py` copies the data into the page. Side windows show the weather in Nuremberg and the day's news briefing (`page/data.json`).
+Tap a stock to see its live TradingView chart (on GitHub Pages), or open it in TradingView.
+
+`desk/desk.py` runs those steps with the tools in `vendor/day-trader-skill` (a reviewed, pinned copy of [Jakeschincariol/day-trader-skill](https://github.com/Jakeschincariol/day-trader-skill), MIT) and writes `page/trading.json`; `desk/embed.py` copies the data into the page.
 
 **Practice only.** Nothing here is connected to a broker, so no real money can move. Prices are free, delayed and unofficial. The odds are a simulation, not a prediction. Most day traders lose money. Not financial advice.
 

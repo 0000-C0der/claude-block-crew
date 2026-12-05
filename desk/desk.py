@@ -125,24 +125,21 @@ def main():
         if it.get("kind") == "headline" and str(it.get("link", "")).startswith("https://"):
             heads.append({"sym": it.get("ticker"), "time": it.get("time"), "title": it.get("title"),
                           "url": it.get("link"), "source": it.get("source")})
-        if len(heads) >= 10:
+        if len(heads) >= 5:
             break
 
     trades = [r for r in rows if r.get("trade")]
     waiting = [r for r in rows if r.get("status") == "waiting"]
     passed = [r for r in trades if r["trade"].get("verdict") == "PASS"]
     best = max(trades, key=lambda r: ((r["trade"].get("odds") or {}).get("p_target") or 0), default=None)
+    pl = lambda n, w: f"{n} {w}" + ("" if n == 1 else "s")
+    odds = (best or {}).get("trade", {}).get("odds") if best else None
     crew = {
-        "SCOUT": f"Checked {len(rows)} charts: {len(trades)} breakout{'s' if len(trades) != 1 else ''}"
-                 + (f" ({', '.join(r['sym'] for r in trades)})" if trades else "") + f", {len(waiting)} waiting.",
-        "WIRE": f"{len(heads)} fresh headline{'s' if len(heads) != 1 else ''} on the watchlist.",
-        "PLAN": (f"Planned {len(trades)} trade{'s' if len(trades) != 1 else ''}: stop at the range midpoint, "
-                 "target 2× the risk, flat by 15:55 New York.") if trades else "No breakout yet, so nothing to plan.",
-        "ORACLE": (f"{best['sym']}: target first in {best['trade']['odds']['p_target']*100:.0f}% of 10,000 replays, "
-                   f"stop first in {best['trade']['odds']['p_stop']*100:.0f}%.") if best and best["trade"].get("odds")
-                  else "No plan to replay yet.",
-        "GUARD": (f"{len(passed)} of {len(trades)} pass the limits: $5,000 practice account, max $50 loss a trade."
-                  if trades else "Standing guard: $5,000 practice account, max $50 loss a trade, 3 trades a day."),
+        "SCOUT": f"{pl(len(trades), 'breakout')} · {len(waiting)} waiting",
+        "WIRE": pl(len(heads), "headline"),
+        "PLAN": f"{pl(len(trades), 'plan')} · 2R target" if trades else "no plan",
+        "ORACLE": f"{best['sym']} {odds['p_target']*100:.0f}% target · {odds['p_stop']*100:.0f}% stop" if odds else "idle",
+        "GUARD": f"{len(passed)}/{len(trades)} pass" if trades else "$5k · $50 max loss",
     }
     out = {
         "updated": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
