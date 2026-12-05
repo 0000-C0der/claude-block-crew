@@ -8,22 +8,19 @@ A Claude Code mod that gives a session a futuristic neon look and a **Block Crew
 
 ## Demo page
 
-`page/index.html` is **Crew Command**, a black-hole trading console you can open in any browser, phone included, or add to your home screen. Six agent stars orbit the black hole and run a **practice** day-trading desk on a small US watchlist:
+`page/index.html` is **Crew Command**, a black-hole trading console. Six agent stars orbit the black hole; each one owns an asset:
 
-- **J** (scout) checks each chart for an opening-range breakout.
-- **A** (wire) collects the watchlist's headlines.
-- **R** (planner) sets entry, stop and target, and plans ahead for stocks still waiting to break out.
-- **V** (oracle) replays each plan 10,000 times from the stock's last 60 days, plus every past time the setup fired.
-- **I** (guard) sizes breakouts to the practice account and checks the limits.
-- **S** (sentry) watches where an open trade sits between its stop and target.
+| Desk | Agents | What they trade |
+|---|---|---|
+| **Gold** | J (scout), A (news), R (plan), V (odds) | GLD, a fund that tracks the gold price |
+| **Apple** | I | AAPL, the whole chain on its own |
+| **US Dollar** | S | UUP, a fund that tracks the dollar index |
 
-Tap a star to check in with that agent. The **Outcome** window shows how the selected trade most likely ends: a fan of the 10,000 replays with entry, stop and target, and the odds of each ending. In the Claude version of the page you can also talk to each agent and give orders (add or drop a stock, target 1–3R, stop rule, max loss, account size). Orders wait in a queue and `desk/apply_orders.py` applies them, within fixed limits, at the next desk run. Settings live in `desk/settings.json`.
+The **Desks** overview shows each asset's price, whether it's waiting or in a trade, the entry/stop/target, and the most likely ending. Tap a star or a desk to check in with that agent. The **Outcome** window shows the 10,000-replay fan chart for that asset. UUP trades thinly, so the dollar desk shows odds only once there are 20 full sessions of 5-minute data.
 
-**Live data.** The desk runs on weekdays at 6:37 Nuremberg time and every hour at :47 from 9:47 to 15:47 New York time. Each run pushes fresh prices, breakouts and odds into the page's database, so an open page updates by itself. In the Claude version, the **⟳ live** button (or asking an agent for fresh data) starts a run right away; results arrive in about 3 minutes. Prices are free Yahoo data, which can be up to 15 minutes delayed. When the market is closed, the last close is shown.
+**Chat in the app.** The Claude version (https://claude.ai/artifact/7xYiYZ7fSqirtJSxw3QqS7) is the app: talk with each agent, give orders (switch an agent to another ticker, target 1–3R, stop rule, max loss), and fetch live data. Add it to your home screen from Safari (Share → Add to Home Screen) or Chrome (⋮ → Add to Home screen). Orders wait in a queue and `desk/apply_orders.py` applies them, within fixed limits, at the next desk run. Settings live in `desk/settings.json`.
 
-**Home screen.** Open https://0000-c0der.github.io/claude-block-crew/page/ in Safari (iPhone) or Chrome (Android), not inside another app, and tap **Install app**.
-
-Tap a stock to see its live TradingView chart (on GitHub Pages), or open it in TradingView.
+The GitHub Pages version shows the same desks with a live TradingView chart, without chat.
 
 `desk/desk.py` runs those steps with the tools in `vendor/day-trader-skill` (a reviewed, pinned copy of [Jakeschincariol/day-trader-skill](https://github.com/Jakeschincariol/day-trader-skill), MIT) and writes `page/trading.json`; `desk/embed.py` copies the data into the page.
 

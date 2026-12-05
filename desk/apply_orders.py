@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Apply orders given to the agents (from the Crew Command page) to desk/settings.json.
 
-Reads a JSON list of {"id", "type", "value"} from a file and prints a JSON list of
+Reads a JSON list of {"id", "type", "value", "at"} from a file and prints a JSON list of
 {"id", "status": "applied" | "rejected", "why"} to stdout. Only these changes exist,
 each checked against fixed limits; anything else is rejected:
 
-  watch_add / watch_remove  ticker (letters, max 6; at most 12 on the list)
+  assign                    "<agent>:<ticker>", e.g. "I:MSFT" (agent J A R V I or S)
   target_r                  1, 1.5, 2 or 3
   stop_rule                 or-mid or or-low
   max_loss                  10-200 USD
@@ -21,29 +21,21 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from desk import SETTINGS, load_settings  # noqa: E402
+from desk import AGENTS, SETTINGS, load_settings  # noqa: E402
 
 TICKER = re.compile(r"^[A-Z][A-Z.\-]{0,5}$")
 
 
 def apply(st, o):
     t, v = o.get("type"), o.get("value")
-    if t in ("watch_add", "watch_remove"):
-        s = str(v or "").upper().strip()
+    if t == "assign":
+        k, _, s = str(v or "").upper().partition(":")
+        k, s = k.strip(), s.strip()
+        if k not in AGENTS:
+            return "unknown agent"
         if not TICKER.match(s):
             return "bad ticker"
-        if t == "watch_add":
-            if s in st["watch"]:
-                return "already on the list"
-            if len(st["watch"]) >= 12:
-                return "list is full (12)"
-            st["watch"].append(s)
-        else:
-            if s not in st["watch"]:
-                return "not on the list"
-            if len(st["watch"]) == 1:
-                return "list cannot be empty"
-            st["watch"].remove(s)
+        st["agents"][k] = s
         return None
     try:
         n = float(v)
@@ -75,9 +67,12 @@ def main():
         orders = json.load(fh)
     st = load_settings()
     out = []
-    for o in orders if isinstance(orders, list) else []:
+    orders = orders if isinstance(orders, list) else []
+    orders = sorted(orders, key=lambda o: str((o or {}).get("at") or "") if isinstance(o, dict) else "")  # oldest first; the latest wins
+    for o in orders:
         why = apply(st, o if isinstance(o, dict) else {})
         out.append({"id": (o or {}).get("id"), "status": "rejected" if why else "applied", "why": why})
+    st.pop("watch", None)  # derived from the agents
     with open(SETTINGS, "w") as fh:
         json.dump(st, fh, indent=1)
         fh.write("\n")

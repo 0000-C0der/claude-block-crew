@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 """Crew Command trading desk (practice only).
 
-Runs the vendored day-trader tools on a watchlist and writes page/trading.json
-for the Crew Command page. Six agents, one job each:
+Runs the vendored day-trader tools and writes page/trading.json for the
+Crew Command page. Each agent owns one asset (desk/settings.json "agents"):
 
-  J  scout    checks every chart for an opening-range breakout (trader-entry)
-  A  wire     collects the watchlist's headlines (trader-news)
-  R  planner  stop, target, flat-by for each breakout, and a plan-ahead
-              ("if it breaks out at the range high") for the rest (trader-exit)
-  V  oracle   replays each plan 10,000 times + its past sessions (trader-timemachine)
-  I  guard    sizes breakouts to the practice account, checks limits (budget, risk)
-  S  sentry   where each breakout's price sits between its stop and target
+  Gold team (GLD, a fund that tracks gold), one job each:
+    J  scout    opening-range breakout check (trader-entry)
+    A  wire     gold headlines (trader-news)
+    R  planner  entry, stop, target (trader-exit)
+    V  oracle   10,000 replays of the plan + past sessions (trader-timemachine)
+  Solo traders run the whole chain on their own asset, sized and risk-checked:
+    I  Apple (AAPL)
+    S  US Dollar (UUP, a fund that tracks the dollar index)
 
 Settings the user gives the agents live in desk/settings.json. Nothing here
 talks to a broker or places anything. Standard library only.
@@ -23,6 +24,7 @@ import argparse
 import datetime
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -31,8 +33,12 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 TOOLS = os.path.join(ROOT, "vendor", "day-trader-skill")
 SETTINGS = os.path.join(HERE, "settings.json")
-DEFAULTS = {"watch": ["AAPL", "NVDA", "TSLA", "JPM", "XOM", "UNH", "SPY"],
+AGENTS = ("J", "A", "R", "V", "I", "S")
+DEFAULTS = {"agents": {"J": "GLD", "A": "GLD", "R": "GLD", "V": "GLD", "I": "AAPL", "S": "UUP"},
             "target_r": 2.0, "stop_rule": "or-mid", "max_loss": 50, "budget": 5000}
+NAMES = {"GLD": "Gold", "AAPL": "Apple", "UUP": "US Dollar", "SPY": "S&P 500", "QQQ": "Nasdaq 100",
+         "SLV": "Silver", "USO": "Oil", "MSFT": "Microsoft", "NVDA": "Nvidia", "TSLA": "Tesla",
+         "AMZN": "Amazon", "GOOGL": "Google", "META": "Meta", "FXE": "Euro"}
 RULES = {
     "cash_buffer_pct": 10, "max_position_pct": 75, "max_order_usd": 4000, "min_order_usd": 5,
     "max_daily_loss_usd": 150, "max_trades_per_day": 3, "max_orders_per_day": 10,
@@ -50,7 +56,10 @@ def load_settings():
             s.update({k: v for k, v in json.load(fh).items() if k in DEFAULTS})
     except (OSError, ValueError):
         pass
-    s["watch"] = [str(x).upper() for x in s["watch"] if str(x).replace(".", "").replace("-", "").isalnum()][:12] or DEFAULTS["watch"]
+    ag = s["agents"] if isinstance(s.get("agents"), dict) else {}
+    ok = lambda v: bool(re.match(r"^[A-Z][A-Z.\-]{0,5}$", str(v or "").upper()))
+    s["agents"] = {k: str(ag.get(k)).upper() if ok(ag.get(k)) else DEFAULTS["agents"][k] for k in AGENTS}
+    s["watch"] = list(dict.fromkeys(s["agents"].values()))
     s["target_r"] = min(max(float(s["target_r"]), 1.0), 3.0)
     s["stop_rule"] = s["stop_rule"] if s["stop_rule"] in ("or-mid", "or-low") else "or-mid"
     s["max_loss"] = min(max(float(s["max_loss"]), 10), 200)
@@ -96,10 +105,14 @@ def ny_bar_time(now):
     return t.strftime("%I:%M %p").lstrip("0")
 
 
-def outcome(tm, plan):
+def outcome(tm, plan, err=None):
     mc, hist = (tm or {}).get("mc") or {}, (tm or {}).get("history") or {}
     if not mc:
-        return None
+        # a plan without odds (e.g. too little 5-minute history for the replays)
+        return {"p_target": None, "p_stop": None, "p_neither": None, "bands": [], "history": None,
+                "no_odds": " ".join(err or []).replace("timemachine.py: ", "")[:160] or "no odds",
+                "entry": r2(plan.get("entry")), "stop": r2(plan.get("stop")), "target": r2(plan.get("target")),
+                "time": plan.get("entry_time"), "until": "16:00"}
     bands = mc.get("bands") or []
     step = max(1, len(bands) // 24)
     picked = bands[::step] + ([bands[-1]] if bands and (len(bands) - 1) % step else [])
@@ -142,9 +155,9 @@ def check_symbol(sym, base, now, st, cfg):
     if not plan:
         row["note"] = "plan failed: " + " ".join(err or [])
         return row
-    tm, _ = tool("trader-timemachine/timemachine.py", "run", "--plan", "trader/plan.json",
+    tm, tm_err = tool("trader-timemachine/timemachine.py", "run", "--plan", "trader/plan.json",
                  "--seed", "7", "--write", "--json", *when, cwd=d, timeout=600)
-    row["outcome"] = outcome(tm, plan)
+    row["outcome"] = outcome(tm, plan, tm_err)
     if row["outcome"]:
         row["outcome"]["kind"] = "breakout" if triggered else "if it breaks out"
     if not triggered:
@@ -171,45 +184,85 @@ def main():
     cfg = dict(RULES, budget=st["budget"], max_loss_per_trade_usd=st["max_loss"])
     base = tempfile.mkdtemp(prefix="crew-desk-")
     rows = [check_symbol(s, base, a.now, st, cfg) for s in st["watch"]]
-    news, _ = tool("trader-news/news.py", "--tickers", *st["watch"], "--hours", "18", "--no-sec",
+    news, _ = tool("trader-news/news.py", "--tickers", *st["watch"], "--hours", "72", "--no-sec",
                    "--dry-run", "--json", cwd=workdir(base, "_news", cfg))
-    heads = []
+    heads, per = [], {}
     for it in sorted((news or {}).get("items") or [], key=lambda i: i.get("time") or "", reverse=True):
-        if it.get("kind") == "headline" and str(it.get("link", "")).startswith("https://"):
-            heads.append({"sym": it.get("ticker"), "time": it.get("time"), "title": it.get("title"),
+        t = it.get("ticker")
+        if it.get("kind") == "headline" and str(it.get("link", "")).startswith("https://") and per.get(t, 0) < 4:
+            per[t] = per.get(t, 0) + 1
+            heads.append({"sym": t, "time": it.get("time"), "title": it.get("title"),
                           "url": it.get("link"), "source": it.get("source")})
-        if len(heads) >= 5:
-            break
 
-    trades = [r for r in rows if r.get("trade")]
-    planned = [r for r in rows if r.get("outcome")]
-    waiting = [r for r in rows if r.get("status") == "waiting"]
-    passed = [r for r in trades if r["trade"].get("verdict") == "PASS"]
     pl = lambda n, w: f"{n} {w}" + ("" if n == 1 else "s")
-    best = max(planned, key=lambda r: r["outcome"].get("p_target") or 0, default=None)
-    sentry = []
-    for r in trades:
-        t, p = r["trade"], r.get("price")
-        if p is None:
-            continue
-        where = "at/under stop" if p <= t["stop"] else "at/over target" if p >= t["target"] else \
-            f"{(p - t['stop']) / (t['target'] - t['stop']) * 100:.0f}% of the way to target"
-        sentry.append(f"{r['sym']} {where}")
-    crew = {
-        "J": (f"{pl(len(trades), 'breakout')} · {len(waiting)} waiting" if any(r.get("phase") not in (None, "closed") for r in rows)
-              else "market closed · last close shown"),
-        "A": pl(len(heads), "headline"),
-        "R": f"{pl(len(planned), 'plan')} · {st['target_r']:g}R · {st['stop_rule']}" if planned else "no range yet",
-        "V": f"best {best['sym']} {best['outcome']['p_target']*100:.0f}% target" if best else "idle",
-        "I": (f"{len(passed)}/{len(trades)} pass" if trades else f"${st['budget']:,.0f} · ${st['max_loss']:,.0f} max loss"),
-        "S": " · ".join(sentry) if sentry else "nothing open",
-    }
+    by = {r["sym"]: r for r in rows}
+    P = lambda x: f"{(x or 0) * 100:.0f}%"
+    U = lambda x: "–" if x is None else f"${x:,.2f}"
+
+    def status_line(r):
+        if not r or r.get("status") == "error":
+            return "no data"
+        if r.get("last_close"):
+            return f"market closed · last {U(r.get('price'))}"
+        rg = r.get("range") or {}
+        if r.get("trade"):
+            return f"breakout · in at {U(r['trade']['entry'])}"
+        if r.get("status") == "waiting" and rg.get("high"):
+            return f"waiting · range {U(rg['low'])}–{U(rg['high'])}"
+        return {"waiting": "waiting for the range", "expired": "no entry today",
+                "closed": "session over"}.get(r.get("status"), r.get("status") or "–")
+
+    def odds_line(r):
+        o = (r or {}).get("outcome")
+        if o and o.get("no_odds"):
+            return "odds: not enough history yet"
+        return f"target {P(o['p_target'])} · stop {P(o['p_stop'])}" if o else "no odds yet"
+
+    def plan_line(r):
+        o = (r or {}).get("outcome")
+        return f"in {U(o['entry'])} · stop {U(o['stop'])} · target {U(o['target'])}" if o else "no plan yet"
+
+    def sentry_line(r):
+        t, p = (r or {}).get("trade"), (r or {}).get("price")
+        if not t or p is None:
+            return None
+        if p <= t["stop"]:
+            return "at/under stop"
+        if p >= t["target"]:
+            return "at/over target"
+        return f"{(p - t['stop']) / (t['target'] - t['stop']) * 100:.0f}% of the way to target"
+
+    def solo(r):
+        bits = [status_line(r)]
+        if (r or {}).get("outcome"):
+            bits.append(odds_line(r))
+        if sentry_line(r):
+            bits.append(sentry_line(r))
+        return " · ".join(bits)
+
+    crew, desk = {}, {}
+    for k in AGENTS:
+        sym = st["agents"][k]
+        r = by.get(sym)
+        hk = [h for h in heads if h["sym"] == sym]
+        if k == "J":
+            crew[k] = status_line(r)
+        elif k == "A":
+            crew[k] = pl(len(hk), "headline") + (f" · {hk[0]['title'][:70]}" if hk else "")
+        elif k == "R":
+            crew[k] = plan_line(r)
+        elif k == "V":
+            crew[k] = odds_line(r)
+        else:
+            crew[k] = solo(r)
+        desk[k] = {"sym": sym, "name": NAMES.get(sym, sym)}
     out = {
         "updated": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
         "replay_of": a.now, "practice": True, "settings": st,
         "rules": {"budget": st["budget"], "max_loss": st["max_loss"], "flat_by": RULES["flat_by"],
                   "trades_per_day": RULES["max_trades_per_day"]},
-        "crew": crew, "watch": rows, "headlines": heads,
+        "crew": crew, "desk": desk, "names": {r["sym"]: NAMES.get(r["sym"], r["sym"]) for r in rows},
+        "watch": rows, "headlines": heads,
         "market": {"phase": next((r.get("phase") for r in rows if r.get("phase")), None),
                    "data_time": max((r.get("data_time") or "" for r in rows), default="") or None,
                    "next_open": next((r.get("next_open") for r in rows if r.get("next_open")), None)},
