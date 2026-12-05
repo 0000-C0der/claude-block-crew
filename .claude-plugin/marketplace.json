@@ -1,0 +1,5 @@
+{
+  "name": "claude-block-crew",
+  "owner": { "name": "0000-C0der" },
+  "plugins": [{ "name": "block-crew", "source": "./" }]
+}

@@ -1,0 +1,1 @@
+{ "name": "block-crew", "version": "0.1.0", "description": "Futuristic neon theme with a pane of five blocky voxel worker agents awaiting tasks", "types": "./types/index.d.ts" }
