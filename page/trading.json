@@ -1,0 +1,216 @@
+{
+ "updated": "2026-12-05T18:54:05+00:00",
+ "replay_of": "2026-12-04 11:30",
+ "market": [
+  "New York 2026-12-05 13:54 (Saturday): NYSE closed, weekend.",
+  "Next open: 2026-12-07 09:30 New York."
+ ],
+ "practice": true,
+ "rules": {
+  "budget": 5000,
+  "max_loss": 50,
+  "flat_by": "15:55",
+  "trades_per_day": 3
+ },
+ "crew": {
+  "SCOUT": "Checked 7 charts: 1 breakout (XOM), 6 waiting.",
+  "WIRE": "10 fresh headlines on the watchlist.",
+  "PLAN": "Planned 1 trade: stop at the range midpoint, target 2× the risk, flat by 15:55 New York.",
+  "ORACLE": "XOM: target first in 23% of 10,000 replays, stop first in 58%.",
+  "GUARD": "1 of 1 pass the limits: $5,000 practice account, max $50 loss a trade."
+ },
+ "watch": [
+  {
+   "sym": "AAPL",
+   "status": "waiting",
+   "phase": "open",
+   "reason": "last close $347.47 (11:25 bar), $3.45 under the range high $350.92 (-0.98%)",
+   "price": 347.01,
+   "prev": 346.85,
+   "pct": 0.05,
+   "range": {
+    "high": 350.92,
+    "low": 348.1
+   }
+  },
+  {
+   "sym": "NVDA",
+   "status": "waiting",
+   "phase": "open",
+   "reason": "last close $138.45 (11:25 bar), $2.73 under the range high $141.18 (-1.93%)",
+   "price": 138.4,
+   "prev": 150.57,
+   "pct": -8.08,
+   "range": {
+    "high": 141.18,
+    "low": 138.63
+   }
+  },
+  {
+   "sym": "TSLA",
+   "status": "waiting",
+   "phase": "open",
+   "reason": "last close $413.87 (11:25 bar), $10.70 under the range high $424.57 (-2.52%)",
+   "price": 413.55,
+   "prev": 424.76,
+   "pct": -2.64,
+   "range": {
+    "high": 424.57,
+    "low": 417.54
+   }
+  },
+  {
+   "sym": "JPM",
+   "status": "waiting",
+   "phase": "open",
+   "reason": "last close $319.19 (11:25 bar), $3.32 under the range high $322.51 (-1.03%)",
+   "price": 319.22,
+   "prev": 320.91,
+   "pct": -0.53,
+   "range": {
+    "high": 322.51,
+    "low": 320.09
+   }
+  },
+  {
+   "sym": "XOM",
+   "status": "triggered",
+   "phase": "open",
+   "reason": "the 10:55 bar closed above the range high",
+   "price": 162.44,
+   "prev": 161.37,
+   "pct": 0.66,
+   "range": {
+    "high": 162.16,
+    "low": 160.68
+   },
+   "trade": {
+    "time": "11:00 AM",
+    "entry": 162.18,
+    "stop": 161.42,
+    "target": 163.7,
+    "risk": 0.76,
+    "flat_by": "15:55",
+    "stop_label": "opening-range midpoint",
+    "shares": "23 shares",
+    "value": 3730.14,
+    "max_loss": 17.48,
+    "verdict": "PASS",
+    "reasons": [],
+    "odds": {
+     "p_target": 0.2281,
+     "p_stop": 0.5834,
+     "p_neither": 0.1885,
+     "p_green": 0.369
+    },
+    "replays": 10000,
+    "history": {
+     "sessions": 58,
+     "triggered": 36,
+     "target": 4,
+     "stop": 18,
+     "close": 14
+    },
+    "oracle": "Leans toward the stop: at 2R the target has to come first in 33 % of the replays that hit one side; it did in 28 % (target first 22.8 % vs stop first 58.3 %)."
+   }
+  },
+  {
+   "sym": "UNH",
+   "status": "waiting",
+   "phase": "open",
+   "reason": "last close $366.15 (11:25 bar), $4.68 under the range high $370.83 (-1.26%)",
+   "price": 366.12,
+   "prev": 362.97,
+   "pct": 0.87,
+   "range": {
+    "high": 370.83,
+    "low": 367.34
+   }
+  },
+  {
+   "sym": "SPY",
+   "status": "waiting",
+   "phase": "open",
+   "reason": "last close $731.40 (11:25 bar), $4.80 under the range high $736.20 (-0.65%)",
+   "price": 730.84,
+   "prev": 739.18,
+   "pct": -1.13,
+   "range": {
+    "high": 736.2,
+    "low": 733.16
+   }
+  }
+ ],
+ "headlines": [
+  {
+   "sym": "NVDA",
+   "time": "2026-12-05T18:46:24+00:00",
+   "title": "Dow Jones Futures: S&P 500 Breaks Support, Nvidia Delays 10-Q; Four Stocks In Buy Areas",
+   "url": "https://finance.yahoo.com/m/2a4af5f2-5e3e-3b8f-a403-909c0670157a/dow-jones-futures%3A-s%26p-500.html?.tsrc=rss",
+   "source": "Yahoo Finance"
+  },
+  {
+   "sym": "NVDA",
+   "time": "2026-12-05T18:35:02+00:00",
+   "title": "Kraft Heinz Is Down Almost 75% From Its Peak. Here's How Much $10,000 Pays in Dividends Now.",
+   "url": "https://www.fool.com/investing/2026/12/05/kraft-heinz-is-down-almost-75-from-its-peak-here-s-how-much-usd10-000-pays-in-dividends-now/?.tsrc=rss",
+   "source": "Yahoo Finance"
+  },
+  {
+   "sym": "NVDA",
+   "time": "2026-12-05T18:16:12+00:00",
+   "title": "Why Cerebras Systems Stock Surged This Week",
+   "url": "https://www.fool.com/coverage/market-movers/2026/12/05/why-cerebras-systems-stock-surged-this-week/?.tsrc=rss",
+   "source": "Yahoo Finance"
+  },
+  {
+   "sym": "TSLA",
+   "time": "2026-12-05T18:05:02+00:00",
+   "title": "The Humanoid Robot Stock Nobody Is Talking About Could Be 2027's Biggest Winner",
+   "url": "https://www.fool.com/investing/2026/12/05/the-humanoid-robot-stock-nobody-is-talking-about-could-be-2027s-biggest-winner/?.tsrc=rss",
+   "source": "Yahoo Finance"
+  },
+  {
+   "sym": "NVDA",
+   "time": "2026-12-05T17:50:02+00:00",
+   "title": "SpaceX and Anthropic Were the 2 Biggest IPOs This Year. Here’s the One I’d Buy Today",
+   "url": "https://www.fool.com/investing/2026/12/05/spacex-and-anthropic-were-the-2-biggest-ipos-this-year-here-s-the-one-i-d-buy-today/?.tsrc=rss",
+   "source": "Yahoo Finance"
+  },
+  {
+   "sym": "TSLA",
+   "time": "2026-12-05T17:37:36+00:00",
+   "title": "Priced for Perfection: 5 High-Flying Stocks That Can’t Risk an Earnings Miss",
+   "url": "https://finance.yahoo.com/markets/stocks/articles/priced-perfection-5-high-flying-173736321.html?.tsrc=rss",
+   "source": "Yahoo Finance"
+  },
+  {
+   "sym": "TSLA",
+   "time": "2026-12-05T17:35:18+00:00",
+   "title": "Musk Calls “a $2 Trillion Budget Deficit” Every Year “Pretty Significant.” Interest Now Tops Defense Spending",
+   "url": "https://www.tikr.com/blog/musk-calls-a-2-trillion-budget-deficit-every-year-pretty-significant-interest-now-tops-defense-spending?ref=yahoofinance&tlnk=yf-261205-hm35f4qh&.tsrc=rss",
+   "source": "Yahoo Finance"
+  },
+  {
+   "sym": "NVDA",
+   "time": "2026-12-05T17:20:02+00:00",
+   "title": "Prediction: This Consumer Stock Will Beat the S&P 500 Through 2030. Here's Why I'm Buying.",
+   "url": "https://www.fool.com/investing/2026/12/05/prediction-this-consumer-stock-will-beat-the-sp-500-through-2030-heres-why-im-buying/?.tsrc=rss",
+   "source": "Yahoo Finance"
+  },
+  {
+   "sym": "XOM",
+   "time": "2026-12-05T16:51:21+00:00",
+   "title": "How Many Shares of Chevron, Exxon or National Fuel Gas Pay $1,000 a Month in Dividends?",
+   "url": "https://www.tikr.com/blog/how-many-shares-of-chevron-exxon-or-national-fuel-gas-pay-1000-a-month-in-dividends?ref=yahoofinancedividend&tlnk=yf-261205-c6pgrw8x&.tsrc=rss",
+   "source": "Yahoo Finance"
+  },
+  {
+   "sym": "NVDA",
+   "time": "2026-12-05T16:50:01+00:00",
+   "title": "Is OpenAI's Pain Anthropic's Gain?",
+   "url": "https://www.fool.com/investing/2026/12/05/is-openai-s-pain-anthropic-s-gain/?.tsrc=rss",
+   "source": "Yahoo Finance"
+  }
+ ]
+}

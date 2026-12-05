@@ -15,13 +15,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
-/* VOICE a calm holographic command deck: precise, quiet, glowing lines on deep night glass
-   IDEA a projected HUD: a central core with five hologram agents orbiting it, side windows floating beside
-   PICTURE the core ring with the five agents, each with a progress arc, ready count in the middle
-   COLOUR deep night #02070f, glass #071526, holo cyan #5ee7ff leads, ice blue and mint tints, amber for alerts
+/* VOICE a calm holographic trading deck: precise, quiet, honest about odds
+   IDEA a projected HUD: five hologram agents orbit a core, each running one step of a practice day trade
+   PICTURE the core with SCOUT, WIRE, PLAN, ORACLE, GUARD and what each found; the trade card with its odds bar
+   COLOUR deep night #02070f, glass #071526, holo cyan #5ee7ff, mint for target, coral for stop, amber for Germany
    TYPE Orbitron for readouts and names, Rajdhani for text
-   LAYOUT laptop: core + roster left, weather and news windows right, console below; phone: core, roster, weather, news, console */
-:root{color-scheme:dark;--bg:#02070f;--glass:#071526d9;--line:#5ee7ff59;--holo:#5ee7ff;--ink:#e4f8ff;--mute:#9cc3d6;--ok:#7dffb2;--bad:#ff6b6b;--amber:#ffc46b}
+   LAYOUT laptop: core left, weather + briefing right; desk below with watchlist and trade left, headlines right; phone stacks */
+:root{color-scheme:dark;--bg:#02070f;--glass:#071526d9;--line:#5ee7ff59;--holo:#5ee7ff;--ink:#e4f8ff;--mute:#9cc3d6;--ok:#7dffb2;--bad:#ff7b7b;--amber:#ffc46b}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 html{overflow-x:clip}
@@ -32,39 +32,35 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;background:li
 .top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:8px 24px;margin-bottom:18px}
 h1{font:700 clamp(28px,4.4vw,44px)/1.05 Orbitron,system-ui,sans-serif;margin:0;color:var(--holo);text-shadow:0 0 18px #5ee7ff66}
 .top p{margin:4px 0 0;color:var(--mute)}
-.clock{font:500 clamp(22px,3vw,30px) Orbitron,sans-serif;color:var(--ink);white-space:nowrap;text-align:right}
+.clock{font:500 clamp(22px,3vw,30px) Orbitron,sans-serif;white-space:nowrap;text-align:right}
 .clock small{display:block;font:600 14px Rajdhani,sans-serif;color:var(--mute)}
-.deck{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px}
+.deck,.desk{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px}
+.desk{margin-top:18px}
 .side{display:grid;gap:18px;align-content:start}
 .win{position:relative;background:var(--glass);border:1px solid var(--line);border-radius:4px;padding:16px 18px;box-shadow:0 0 24px #5ee7ff14 inset}
 .win::before,.win::after{content:"";position:absolute;width:18px;height:18px;border:2px solid var(--holo);pointer-events:none}
 .win::before{top:-2px;left:-2px;border-right:0;border-bottom:0}
 .win::after{bottom:-2px;right:-2px;border-left:0;border-top:0}
-.wh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 10px;font:700 15px Orbitron,sans-serif;color:var(--holo)}
+.wh{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin:0 0 10px;font:700 15px Orbitron,sans-serif;color:var(--holo)}
 .wh span{font:600 13px Rajdhani,sans-serif;color:var(--mute)}
-.core{display:block;width:100%;max-width:560px;margin:0 auto;height:auto}
+.core{display:block;width:100%;max-width:540px;margin:0 auto;height:auto}
 .core text{font-family:Orbitron,sans-serif}
-.roster{display:grid;gap:6px;margin-top:8px}
-.row{display:grid;grid-template-columns:5.2em minmax(0,1fr) 72px;gap:10px;align-items:center;width:100%;background:none;border:1px solid transparent;border-radius:3px;color:inherit;font:inherit;padding:6px 8px;text-align:left;cursor:pointer;min-height:44px}
-.row:hover{border-color:var(--line);background:#5ee7ff0d}
-.row:focus-visible{outline:2px solid var(--holo);outline-offset:1px}
+.roster{display:grid;gap:4px;margin-top:6px}
+.row{display:grid;grid-template-columns:5.4em minmax(0,1fr);gap:10px;align-items:baseline;padding:6px 4px;border-top:1px solid #5ee7ff1f}
+.row:first-child{border-top:0}
 .row b{font:700 15px Orbitron,sans-serif}
-.row .st{color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.row.work .st{color:var(--ink)}
-.row.done .st{color:var(--ok);font-weight:700}
-.row.fail .st{color:var(--bad);font-weight:700}
-.meter{height:4px;background:#5ee7ff22;border-radius:2px;overflow:hidden}
-.meter i{display:block;height:100%;width:0;background:var(--holo)}
+.row span{color:var(--ink);font-size:16px;line-height:1.35}
+.row small{display:block;color:var(--mute);font-size:13px}
 .wx{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 18px;align-items:center}
 .wx svg{width:clamp(60px,18vw,86px);height:auto}
-.temp{font:700 clamp(32px,8vw,52px)/1 Orbitron,sans-serif;color:var(--ink);white-space:nowrap}
+.temp{font:700 clamp(32px,8vw,52px)/1 Orbitron,sans-serif;white-space:nowrap}
 .cond{color:var(--holo);font-weight:700;font-size:19px}
 .stats{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
 .stats div{border:1px solid #5ee7ff2e;border-radius:3px;padding:6px 10px}
 .stats small{display:block;color:var(--mute);font-size:13px}
 .stats b{font:600 18px Orbitron,sans-serif;white-space:nowrap}
-.wx .src{grid-column:1/-1}
-.note{grid-column:1/-1;margin:8px 0 0;color:var(--mute);font-size:15px}
+.wx .src,.note{grid-column:1/-1}
+.note{margin:8px 0 0;color:var(--mute);font-size:15px}
 .src{font-size:13px;color:var(--mute);margin:10px 0 0}
 a{color:var(--holo)}
 .news{list-style:none;margin:0;padding:0;max-height:430px;overflow:auto}
@@ -75,28 +71,38 @@ a{color:var(--holo)}
 .news h3{display:inline;font:700 17px/1.3 Rajdhani,sans-serif;margin:0}
 .news p{margin:3px 0 0;color:var(--mute);font-size:15px;line-height:1.4}
 .news a{font-size:13px}
-.console{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;margin-top:18px}
-form{display:flex;gap:8px;flex-wrap:wrap}
-input,select{font:16px Rajdhani,sans-serif;font-weight:600;color:var(--ink);background:#02070fcc;border:1px solid var(--line);border-radius:3px;padding:9px 12px;min-height:44px}
-input{flex:1 1 200px}
-input:focus,select:focus,button:focus-visible{outline:2px solid var(--holo);outline-offset:1px}
-.btn{font:700 14px Orbitron,sans-serif;border-radius:3px;min-height:44px;padding:0 16px;cursor:pointer;border:1px solid var(--holo);background:#5ee7ff1f;color:var(--holo)}
-.btn:hover{background:#5ee7ff38}
-.btn.main{background:var(--holo);color:#02070f}
-.btn.small{font:600 14px Rajdhani,sans-serif;min-height:40px;padding:0 12px;border-color:var(--line);background:none;color:var(--mute)}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.opts{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:14px;color:var(--mute);font-size:15px}
-.opts label{display:flex;gap:8px;align-items:center;white-space:nowrap}
-.opts select{min-height:40px;padding:4px 8px}
-.hint{font-size:14px;color:var(--mute);margin:10px 0 0}
-.sub{margin-top:16px}
-.list{list-style:none;margin:0;padding:0}
-.list li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-top:1px solid #5ee7ff24;font-size:16px}
-.list li:first-child{border-top:0}
-.list .ok{color:var(--ok)}
-.list .bad{color:var(--bad)}
-.list time{color:var(--mute);font-size:14px;white-space:nowrap}
-.empty{color:var(--mute)}
+.status{display:flex;flex-wrap:wrap;gap:6px 14px;color:var(--mute);font-size:15px;margin:-2px 0 12px}
+.status b{color:var(--ink)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:16px}
+th{font:600 13px Rajdhani,sans-serif;color:var(--mute);text-align:left;padding:4px 6px;border-bottom:1px solid #5ee7ff33}
+td{padding:7px 6px;border-bottom:1px solid #5ee7ff1a}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td b{font:700 15px Orbitron,sans-serif}
+.up{color:var(--ok)}.down{color:var(--bad)}
+.pill{display:inline-block;font-size:14px;font-weight:700;padding:0 8px;border-radius:2px;border:1px solid #5ee7ff44;color:var(--mute);white-space:nowrap}
+.pill.go{border-color:var(--ok);color:var(--ok)}
+.trade{margin-top:16px;border:1px solid var(--line);border-radius:3px;padding:14px}
+.trade h3{font:700 18px Orbitron,sans-serif;margin:0 0 4px;color:var(--ink)}
+.trade .sub{color:var(--mute);font-size:15px;margin:0 0 10px}
+.levels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.levels div{border:1px solid #5ee7ff2e;border-radius:3px;padding:6px 8px}
+.levels small{display:block;color:var(--mute);font-size:13px}
+.levels b{font:600 17px Orbitron,sans-serif;white-space:nowrap}
+.odds{display:flex;height:16px;border-radius:3px;overflow:hidden;margin:14px 0 6px;background:#5ee7ff22}
+.odds i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:15px}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:var(--c)}
+.verdict{margin:10px 0 0;font-size:16px}
+.guard{margin:10px 0 0;font-weight:700}
+.guard.ok{color:var(--ok)}.guard.no{color:var(--bad)}
+.none{color:var(--mute);margin:14px 0 0}
+.heads{list-style:none;margin:0;padding:0}
+.heads li{padding:9px 0;border-top:1px solid #5ee7ff24;font-size:16px;line-height:1.35}
+.heads li:first-child{border-top:0;padding-top:0}
+.heads b{font:700 13px Orbitron,sans-serif;color:var(--holo);margin-right:6px}
+.heads small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+.fine{font-size:13px;color:var(--mute);margin:14px 0 0;line-height:1.45}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes rspin{to{transform:rotate(-360deg)}}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.55}}
@@ -105,31 +111,28 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--holo);outl
 .spin{transform-box:fill-box;transform-origin:center;animation:spin 40s linear infinite}
 .rspin{transform-box:fill-box;transform-origin:center;animation:rspin 60s linear infinite}
 .ag .ring{transform-box:fill-box;transform-origin:center;animation:spin 14s linear infinite}
-.ag.work .ring{animation-duration:3s}
 .ag .eye{animation:blink 5s infinite}
 .ag .unit{animation:rise 4s ease-in-out infinite}
-.ag.work .unit{animation-duration:1.2s}
-.ag.done .badge,.ag.fail .badge{animation:pulse 1.2s ease-in-out infinite}
+.ag .badge{animation:pulse 2s ease-in-out infinite}
 .readout{animation:pulse 4s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
-@media (max-width:900px){.deck,.console{grid-template-columns:minmax(0,1fr)}.side{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}}
-@media (max-width:480px){.row{grid-template-columns:4.6em minmax(0,1fr) 48px;gap:8px;padding:6px 4px}.stats b{font-size:15px}.clock{text-align:left}}
+@media (max-width:900px){.deck,.desk{grid-template-columns:minmax(0,1fr)}.side{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}}
+@media (max-width:520px){.levels{grid-template-columns:repeat(2,minmax(0,1fr))}.stats b{font-size:15px}.clock{text-align:left}table{font-size:15px}td,th{padding:6px 4px}}
 </style>
 </head>
 <body>
 <main class="band"><div class="wrap">
   <header class="top">
-    <div><h1>Crew Command</h1><p>Five hologram agents on standby, with live readouts from Nuremberg.</p></div>
-    <div class="clock" aria-live="off"><span id="clock">--:--:--</span><small id="date">Nuremberg local time</small></div>
+    <div><h1>Crew Command</h1><p>Five hologram agents running a practice trading desk, with live readouts from Nuremberg.</p></div>
+    <div class="clock"><span id="clock">--:--:--</span><small id="date">Nuremberg local time</small></div>
   </header>
 
   <div class="deck">
     <section class="win" aria-labelledby="h-core">
-      <div class="wh" id="h-core">Agent core <span id="count">5 of 5 ready</span></div>
-      <svg class="core" id="core" viewBox="0 -24 600 624" role="img" aria-label="Five agents around the command core"></svg>
+      <div class="wh" id="h-core">Agent core <span id="core-note">practice account</span></div>
+      <svg class="core" id="core" viewBox="0 -24 600 624" role="img" aria-label="Five trading agents around the command core"></svg>
       <div class="roster" id="roster"></div>
     </section>
-
     <div class="side">
       <section class="win" aria-labelledby="h-wx">
         <div class="wh" id="h-wx">Weather · Nuremberg <span id="wx-date"></span></div>
@@ -137,148 +140,112 @@ input:focus,select:focus,button:focus-visible{outline:2px solid var(--holo);outl
       </section>
       <section class="win" aria-labelledby="h-news">
         <div class="wh" id="h-news">Today's briefing <span id="news-count"></span></div>
-        <ul class="news" id="news"><li class="empty">Loading the briefing…</li></ul>
+        <ul class="news" id="news"><li>Loading the briefing…</li></ul>
         <p class="src" id="researched"></p>
       </section>
     </div>
   </div>
 
-  <div class="console">
-    <section class="win" aria-labelledby="h-cmd">
-      <div class="wh" id="h-cmd">Command console</div>
-      <form id="f">
-        <input id="task" maxlength="40" placeholder="Give a job, e.g. Scan the city grid" aria-label="Job name" autocomplete="off">
-        <button class="btn main" type="submit">Assign</button>
-      </form>
-      <p class="hint">The first free agent takes it. Tap an agent in the roster to hand it to that one.</p>
-      <div class="wh sub">Split a mission across all five</div>
-      <div class="chips" id="chips"></div>
-      <div class="opts">
-        <label for="speed">Job length <select id="speed"><option value="0.5">Quick</option><option value="1" selected>Normal</option><option value="2">Long</option></select></label>
-        <label for="glitch">Glitch chance <select id="glitch"><option value="0">None</option><option value="0.1" selected>10%</option><option value="0.3">30%</option></select></label>
-        <button class="btn small" type="button" id="reset">Stand everyone down</button>
-      </div>
+  <div class="desk">
+    <section class="win" aria-labelledby="h-desk">
+      <div class="wh" id="h-desk">Trading desk <span id="desk-time"></span></div>
+      <div class="status" id="market"></div>
+      <div class="scroll"><table>
+        <thead><tr><th>Stock</th><th class="n">Price</th><th class="n">Change</th><th>Setup</th></tr></thead>
+        <tbody id="watch"></tbody>
+      </table></div>
+      <div id="trades"></div>
+      <p class="fine">Practice only: nothing here is connected to a broker, so no real money can move. Prices are free and delayed. The odds come from a simulation of the stock's last 60 days, not a prediction. Most day traders lose money. Not financial advice.</p>
     </section>
-    <section class="win" aria-labelledby="h-q">
-      <div class="wh" id="h-q">Waiting jobs</div>
-      <ul class="list" id="queue"></ul>
-      <div class="wh sub">Mission log</div>
-      <ul class="list" id="log"></ul>
+    <section class="win" aria-labelledby="h-heads">
+      <div class="wh" id="h-heads">Market headlines <span>from WIRE</span></div>
+      <ul class="heads" id="heads"><li>Loading headlines…</li></ul>
+      <p class="fine">Headlines are leads, not facts: open the story before acting on it.</p>
     </section>
   </div>
 </div></main>
 
 <script type="application/json" id="seed">{"researched":"Saturday 5 December 2026, 19:10 in Nuremberg","weather":{"place":"Nuremberg, Bavaria","date":"Saturday 5 December 2026","now":-0.7,"high":2.7,"low":-2.6,"condition":"Partly cloudy","rainChance":13,"note":"Dry, no precipitation expected. Frost overnight, down to about -3 °C.","source":"newsflash24.de, wetter.com","sourceUrl":"https://newsflash24.de/blaulicht/bayern/nuernberg-ueberwiegend-bewoelkt-mit-temperaturen-um-die-3c-heute/"},"news":[{"tag":"World","title":"OECD raises 2026 global growth forecast to 3.2%","text":"The upgrade comes despite the ongoing energy shock.","source":"Anadolu Agency","url":"https://aa.com.tr/en/world/morning-briefing-dec-5-2026/4148543"},{"tag":"World","title":"Qatar reports progress in US–Iran talks at Doha Forum","text":"Meanwhile a US F-16 went down near the coast of Oman; the pilot was rescued.","source":"Euronews","url":"https://www.euronews.com/video/2026/12/05/latest-news-bulletin-december-5th-2026-midday"},{"tag":"World","title":"26 dead in highway tunnel fire in Fujian, China","text":"A semi-trailer truck caught fire inside the tunnel; the driver has been detained.","source":"Euronews","url":"https://www.euronews.com/video/2026/12/05/latest-news-bulletin-december-5th-2026-evening"},{"tag":"Europe","title":"EU adopts new sanctions against Russia","text":"The measures respond to attacks on Ukrainian civilians. A munitions blast at a Russian nuclear research centre killed five.","source":"Euronews","url":"https://www.euronews.com/video/2026/12/05/latest-news-bulletin-december-5th-2026-morning"},{"tag":"Germany","title":"Mercedes-Benz and workers reach a compromise","text":"After months of dispute over labour costs, in which plant closures in Germany had been on the table.","source":"Yahoo Nachrichten","url":"https://de.nachrichten.yahoo.com/nachrichten-tages-5-dezem-2026-170011188.html"},{"tag":"Germany","title":"German gas storage falls below 50%","text":"Storage levels have dropped under half full as winter sets in.","source":"ZDFheute","url":"https://www.zdfheute.de/newsticker/schlagzeilen-100.html"},{"tag":"Germany","title":"Greens back growth policy and higher taxes on the super-rich","text":"Decided at the party's federal congress.","source":"Yahoo Nachrichten","url":"https://de.nachrichten.yahoo.com/nachrichten-tages-5-dezem-2026-110026157.html"},{"tag":"Germany","title":"New CDU leader in Saxony-Anhalt after election defeat","text":"Sepp Müller takes over the state party; outgoing premier Sven Schulze calls for unity.","source":"ZDFheute","url":"https://www.zdfheute.de/newsticker/schlagzeilen-100.html"}]}</script>
+<script type="application/json" id="seed-desk">{"updated":"2026-12-05T18:54:05+00:00","replay_of":"2026-12-04 11:30","market":["New York 2026-12-05 13:54 (Saturday): NYSE closed, weekend.","Next open: 2026-12-07 09:30 New York."],"practice":true,"rules":{"budget":5000,"max_loss":50,"flat_by":"15:55","trades_per_day":3},"crew":{"SCOUT":"Checked 7 charts: 1 breakout (XOM), 6 waiting.","WIRE":"10 fresh headlines on the watchlist.","PLAN":"Planned 1 trade: stop at the range midpoint, target 2× the risk, flat by 15:55 New York.","ORACLE":"XOM: target first in 23% of 10,000 replays, stop first in 58%.","GUARD":"1 of 1 pass the limits: $5,000 practice account, max $50 loss a trade."},"watch":[{"sym":"AAPL","status":"waiting","phase":"open","reason":"last close $347.47 (11:25 bar), $3.45 under the range high $350.92 (-0.98%)","price":347.01,"prev":346.85,"pct":0.05,"range":{"high":350.92,"low":348.1}},{"sym":"NVDA","status":"waiting","phase":"open","reason":"last close $138.45 (11:25 bar), $2.73 under the range high $141.18 (-1.93%)","price":138.4,"prev":150.57,"pct":-8.08,"range":{"high":141.18,"low":138.63}},{"sym":"TSLA","status":"waiting","phase":"open","reason":"last close $413.87 (11:25 bar), $10.70 under the range high $424.57 (-2.52%)","price":413.55,"prev":424.76,"pct":-2.64,"range":{"high":424.57,"low":417.54}},{"sym":"JPM","status":"waiting","phase":"open","reason":"last close $319.19 (11:25 bar), $3.32 under the range high $322.51 (-1.03%)","price":319.22,"prev":320.91,"pct":-0.53,"range":{"high":322.51,"low":320.09}},{"sym":"XOM","status":"triggered","phase":"open","reason":"the 10:55 bar closed above the range high","price":162.44,"prev":161.37,"pct":0.66,"range":{"high":162.16,"low":160.68},"trade":{"time":"11:00 AM","entry":162.18,"stop":161.42,"target":163.7,"risk":0.76,"flat_by":"15:55","stop_label":"opening-range midpoint","shares":"23 shares","value":3730.14,"max_loss":17.48,"verdict":"PASS","reasons":[],"odds":{"p_target":0.2281,"p_stop":0.5834,"p_neither":0.1885,"p_green":0.369},"replays":10000,"history":{"sessions":58,"triggered":36,"target":4,"stop":18,"close":14},"oracle":"Leans toward the stop: at 2R the target has to come first in 33 % of the replays that hit one side; it did in 28 % (target first 22.8 % vs stop first 58.3 %)."}},{"sym":"UNH","status":"waiting","phase":"open","reason":"last close $366.15 (11:25 bar), $4.68 under the range high $370.83 (-1.26%)","price":366.12,"prev":362.97,"pct":0.87,"range":{"high":370.83,"low":367.34}},{"sym":"SPY","status":"waiting","phase":"open","reason":"last close $731.40 (11:25 bar), $4.80 under the range high $736.20 (-0.65%)","price":730.84,"prev":739.18,"pct":-1.13,"range":{"high":736.2,"low":733.16}}],"headlines":[{"sym":"NVDA","time":"2026-12-05T18:46:24+00:00","title":"Dow Jones Futures: S&P 500 Breaks Support, Nvidia Delays 10-Q; Four Stocks In Buy Areas","url":"https://finance.yahoo.com/m/2a4af5f2-5e3e-3b8f-a403-909c0670157a/dow-jones-futures%3A-s%26p-500.html?.tsrc=rss","source":"Yahoo Finance"},{"sym":"NVDA","time":"2026-12-05T18:35:02+00:00","title":"Kraft Heinz Is Down Almost 75% From Its Peak. Here's How Much $10,000 Pays in Dividends Now.","url":"https://www.fool.com/investing/2026/12/05/kraft-heinz-is-down-almost-75-from-its-peak-here-s-how-much-usd10-000-pays-in-dividends-now/?.tsrc=rss","source":"Yahoo Finance"},{"sym":"NVDA","time":"2026-12-05T18:16:12+00:00","title":"Why Cerebras Systems Stock Surged This Week","url":"https://www.fool.com/coverage/market-movers/2026/12/05/why-cerebras-systems-stock-surged-this-week/?.tsrc=rss","source":"Yahoo Finance"},{"sym":"TSLA","time":"2026-12-05T18:05:02+00:00","title":"The Humanoid Robot Stock Nobody Is Talking About Could Be 2027's Biggest Winner","url":"https://www.fool.com/investing/2026/12/05/the-humanoid-robot-stock-nobody-is-talking-about-could-be-2027s-biggest-winner/?.tsrc=rss","source":"Yahoo Finance"},{"sym":"NVDA","time":"2026-12-05T17:50:02+00:00","title":"SpaceX and Anthropic Were the 2 Biggest IPOs This Year. Here’s the One I’d Buy Today","url":"https://www.fool.com/investing/2026/12/05/spacex-and-anthropic-were-the-2-biggest-ipos-this-year-here-s-the-one-i-d-buy-today/?.tsrc=rss","source":"Yahoo Finance"},{"sym":"TSLA","time":"2026-12-05T17:37:36+00:00","title":"Priced for Perfection: 5 High-Flying Stocks That Can’t Risk an Earnings Miss","url":"https://finance.yahoo.com/markets/stocks/articles/priced-perfection-5-high-flying-173736321.html?.tsrc=rss","source":"Yahoo Finance"},{"sym":"TSLA","time":"2026-12-05T17:35:18+00:00","title":"Musk Calls “a $2 Trillion Budget Deficit” Every Year “Pretty Significant.” Interest Now Tops Defense Spending","url":"https://www.tikr.com/blog/musk-calls-a-2-trillion-budget-deficit-every-year-pretty-significant-interest-now-tops-defense-spending?ref=yahoofinance&tlnk=yf-261205-hm35f4qh&.tsrc=rss","source":"Yahoo Finance"},{"sym":"NVDA","time":"2026-12-05T17:20:02+00:00","title":"Prediction: This Consumer Stock Will Beat the S&P 500 Through 2030. Here's Why I'm Buying.","url":"https://www.fool.com/investing/2026/12/05/prediction-this-consumer-stock-will-beat-the-sp-500-through-2030-heres-why-im-buying/?.tsrc=rss","source":"Yahoo Finance"},{"sym":"XOM","time":"2026-12-05T16:51:21+00:00","title":"How Many Shares of Chevron, Exxon or National Fuel Gas Pay $1,000 a Month in Dividends?","url":"https://www.tikr.com/blog/how-many-shares-of-chevron-exxon-or-national-fuel-gas-pay-1000-a-month-in-dividends?ref=yahoofinancedividend&tlnk=yf-261205-c6pgrw8x&.tsrc=rss","source":"Yahoo Finance"},{"sym":"NVDA","time":"2026-12-05T16:50:01+00:00","title":"Is OpenAI's Pain Anthropic's Gain?","url":"https://www.fool.com/investing/2026/12/05/is-openai-s-pain-anthropic-s-gain/?.tsrc=rss","source":"Yahoo Finance"}]}</script>
 <script>
 {
-const AG=[['ORE','#5ee7ff'],['FLUX','#8fb8ff'],['BOLT','#7dffd0'],['NOVA','#ffc46b'],['GRIT','#c9a8ff']];
-const MISSIONS=[
-  ['Build a website',['Sketch layout','Write copy','Code pages','Test on phone','Go live']],
-  ['Plan a trip',['Pick dates','Find flights','Book hotel','Map the route','Pack the bags']],
-  ['Research a topic',['Search sources','Read papers','Take notes','Check facts','Write summary']],
-  ['Secure the perimeter',['Scan sector A','Scan sector B','Check cameras','Patch firewall','Report status']]
-];
-const DONE_MS=8000,TZ='Europe/Berlin';
+const AG=[['SCOUT','#5ee7ff','Finds breakouts on the charts'],['WIRE','#8fb8ff','Watches the headlines'],['PLAN','#7dffd0','Sets stop, target and exit time'],['ORACLE','#ffc46b','Replays the trade 10,000 times'],['GUARD','#c9a8ff','Sizes it and checks the limits']];
+const TZ='Europe/Berlin';
 const $=id=>document.getElementById(id);
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let S={bots:AG.map(([name])=>({name,state:'idle'})),queue:[],log:[]};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl=u=>/^https:\/\//.test(u||'')?u:'';
+const usd=n=>n==null?'–':'$'+Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const pct=n=>n==null?'–':(n>0?'+':n<0?'−':'')+Math.abs(n).toFixed(2)+'%';
 const POS=AG.map((_,k)=>{const a=(-90+k*72)*Math.PI/180;return[300+215*Math.cos(a),300+215*Math.sin(a)]});
 
 function frame(){
   let ticks='';
-  for(let i=0;i<72;i++){const a=i*5*Math.PI/180,r1=i%6?146:138;ticks+=`<line x1="${300+r1*Math.cos(a)}" y1="${300+r1*Math.sin(a)}" x2="${300+154*Math.cos(a)}" y2="${300+154*Math.sin(a)}"/>`;}
-  const spokes=POS.map(([x,y])=>`<line x1="300" y1="300" x2="${x}" y2="${y}"/>`).join('');
+  for(let i=0;i<72;i++){const a=i*5*Math.PI/180,r1=i%6?146:138;ticks+=`<line x1="${(300+r1*Math.cos(a)).toFixed(1)}" y1="${(300+r1*Math.sin(a)).toFixed(1)}" x2="${(300+154*Math.cos(a)).toFixed(1)}" y2="${(300+154*Math.sin(a)).toFixed(1)}"/>`;}
   return `<g stroke="#5ee7ff" fill="none">
    <circle cx="300" cy="300" r="215" stroke-opacity=".18" stroke-dasharray="2 8"/>
-   <g stroke-opacity=".12">${spokes}</g>
+   <g stroke-opacity=".12">${POS.map(([x,y])=>`<line x1="300" y1="300" x2="${x}" y2="${y}"/>`).join('')}</g>
    <g class="spin" stroke-opacity=".5">${ticks}</g>
    <circle cx="300" cy="300" r="122" stroke-opacity=".55" stroke-width="2"/>
    <circle class="rspin" cx="300" cy="300" r="104" stroke-opacity=".45" stroke-width="6" stroke-dasharray="40 14 8 14"/>
-   <circle cx="300" cy="300" r="84" stroke-opacity=".25"/>
-  </g>
+   <circle cx="300" cy="300" r="84" stroke-opacity=".25"/></g>
   <circle cx="300" cy="300" r="82" fill="#5ee7ff" fill-opacity=".05"/>
-  <text id="ready" class="readout" x="300" y="310" text-anchor="middle" font-size="56" font-weight="700" fill="#e4f8ff">5/5</text>
-  <text x="300" y="342" text-anchor="middle" font-size="15" fill="#9cc3d6">agents ready</text>
+  <text id="big" class="readout" x="300" y="312" text-anchor="middle" font-size="56" font-weight="700" fill="#e4f8ff">–</text>
+  <text id="small" x="300" y="342" text-anchor="middle" font-size="15" fill="#9cc3d6">breakouts</text>
   <g id="agents"></g>`;
 }
-function agent(b,i){
-  const [x,y]=POS[i],c=AG[i][1],st=b.state;
-  const col=st==='done'?'#7dffb2':st==='fail'?'#ff6b6b':c;
+function agent(i,st){
+  const [x,y]=POS[i],c=AG[i][1],d=`style="animation-delay:-${i*.8}s"`;
   const badge=st==='done'?`<g class="badge"><circle cx="40" cy="-40" r="14" fill="#7dffb2"/><path d="M33 -40 L38 -35 L47 -46" stroke="#02070f" stroke-width="4" fill="none"/></g>`
-    :st==='fail'?`<g class="badge"><circle cx="40" cy="-40" r="14" fill="#ff6b6b"/><path d="M34 -46 L46 -34 M46 -46 L34 -34" stroke="#02070f" stroke-width="4"/></g>`:'';
-  const d=`style="animation-delay:-${i*.8}s"`;
-  return `<g class="ag ${st}" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">
+    :st==='alert'?`<g class="badge"><circle cx="40" cy="-40" r="14" fill="#ff7b7b"/><path d="M40 -48 V-38 M40 -33 V-32" stroke="#02070f" stroke-width="4"/></g>`:'';
+  return `<g class="ag" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">
    <circle r="62" fill="#02070f" fill-opacity=".75"/>
-   <circle r="62" fill="none" stroke="${col}" stroke-opacity=".2" stroke-width="4"/>
-   <circle class="prog" r="62" fill="none" stroke="${col}" stroke-width="4" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90)" stroke-linecap="round"/>
-   <circle class="ring" r="52" fill="none" stroke="${col}" stroke-opacity=".6" stroke-dasharray="6 7" ${d}/>
+   <circle r="62" fill="none" stroke="${c}" stroke-opacity="${st==='idle'?.2:.9}" stroke-width="4"/>
+   <circle class="ring" r="52" fill="none" stroke="${c}" stroke-opacity=".6" stroke-dasharray="6 7" ${d}/>
    <g class="unit" ${d}>
-    <polygon points="0,-34 17,-24 17,-4 0,6 -17,-4 -17,-24" fill="${col}" fill-opacity=".1" stroke="${col}" stroke-width="2"/>
-    <rect class="eye" x="-11" y="-19" width="22" height="5" fill="${col}" ${d}/>
-    <path d="M-20 12 H20 L13 36 H-13 Z" fill="${col}" fill-opacity=".1" stroke="${col}" stroke-width="2"/>
-    <path d="M-8 20 H8 M-5 27 H5" stroke="${col}" stroke-opacity=".7" stroke-width="2"/>
-    <path d="M-26 14 L-30 30 M26 14 L30 30" stroke="${col}" stroke-opacity=".6" stroke-width="2"/>
+    <polygon points="0,-34 17,-24 17,-4 0,6 -17,-4 -17,-24" fill="${c}" fill-opacity=".1" stroke="${c}" stroke-width="2"/>
+    <rect class="eye" x="-11" y="-19" width="22" height="5" fill="${c}" ${d}/>
+    <path d="M-20 12 H20 L13 36 H-13 Z" fill="${c}" fill-opacity=".1" stroke="${c}" stroke-width="2"/>
+    <path d="M-8 20 H8 M-5 27 H5" stroke="${c}" stroke-opacity=".7" stroke-width="2"/>
+    <path d="M-26 14 L-30 30 M26 14 L30 30" stroke="${c}" stroke-opacity=".6" stroke-width="2"/>
    </g>${badge}
-   <text y="${y>300?88:-74}" text-anchor="middle" font-size="19" font-weight="700" fill="${col}">${b.name}</text>
-  </g>`;
+   <text y="${y>300?88:-74}" text-anchor="middle" font-size="19" font-weight="700" fill="${c}">${AG[i][0]}</text></g>`;
 }
-function statText(b){
-  if(b.state==='work')return b.task;
-  if(b.state==='done')return '✓ Done: '+b.task;
-  if(b.state==='fail')return '✗ Glitch: '+b.task;
-  return 'Standing by';
+function drawCrew(D){
+  const crew=D.crew||{},watch=D.watch||[];
+  const trades=watch.filter(w=>w.trade),blocked=trades.some(w=>w.trade.verdict&&w.trade.verdict!=='PASS');
+  const st=[watch.length?'done':'idle',(D.headlines||[]).length?'done':'idle',trades.length?'done':'idle',trades.some(w=>w.trade.odds)?'done':'idle',trades.length?(blocked?'alert':'done'):'idle'];
+  $('agents').innerHTML=AG.map((_,i)=>agent(i,st[i])).join('');
+  $('big').textContent=watch.length?`${trades.length}/${watch.length}`:'–';
+  $('small').textContent=trades.length===1?'breakout':'breakouts';
+  $('roster').innerHTML=AG.map(([n,c,role])=>`<div class="row"><b style="color:${c}">${n}</b><span>${esc(crew[n]||'Waiting for the first desk run.')}<small>${role}</small></span></div>`).join('');
 }
-function draw(){
-  $('agents').innerHTML=S.bots.map(agent).join('');
-  $('roster').innerHTML=S.bots.map((b,i)=>`<button class="row ${b.state}" data-i="${i}" aria-label="${esc(b.name+': '+statText(b))}"><b style="color:${AG[i][1]}">${b.name}</b><span class="st">${esc(statText(b))}</span><span class="meter"><i></i></span></button>`).join('');
-  const free=S.bots.filter(b=>b.state!=='work').length;
-  $('ready').textContent=`${free}/5`;
-  $('count').textContent=`${free} of 5 ready`;
-  meters();
-}
-function meters(){
-  const now=Date.now();
-  S.bots.forEach((b,i)=>{
-    const p=b.state==='work'?Math.min(100,(now-b.start)/b.dur*100):(b.state==='idle'?0:100);
-    const arc=document.querySelectorAll('#agents .prog')[i];if(arc)arc.setAttribute('stroke-dasharray',`${p.toFixed(1)} 100`);
-    const m=document.querySelectorAll('#roster .meter i')[i];
-    if(m){m.style.width=p+'%';m.style.background=b.state==='done'?'var(--ok)':b.state==='fail'?'var(--bad)':'';}
-  });
-}
-function lists(){
-  $('queue').innerHTML=S.queue.length?S.queue.map((t,i)=>`<li><span>${esc(t)}</span><button class="btn small" data-q="${i}" aria-label="Remove ${esc(t)}">Remove</button></li>`).join(''):'<li class="empty">Nothing waiting. Every job has an agent.</li>';
-  $('log').innerHTML=S.log.length?S.log.slice(0,12).map((l,i)=>`<li><span><b class="${l.ok?'ok':'bad'}">${l.ok?'✓':'✗'} ${esc(l.bot)}</b> ${esc(l.task)}</span>${l.ok?`<time>${esc(l.at)}</time>`:`<button class="btn small" data-r="${i}">Retry</button>`}</li>`).join(''):'<li class="empty">No finished missions yet.</li>';
-}
-const free=b=>b.state!=='work';
-const pick=()=>{let i=S.bots.findIndex(b=>b.state==='idle');if(i<0)i=S.bots.findIndex(free);return i};
-function start(i,task){S.bots[i]={name:S.bots[i].name,state:'work',task,start:Date.now(),dur:(3500+Math.random()*5000)*+$('speed').value};}
-function assign(task,i){
-  task=task.trim();if(!task)return;
-  if(i===undefined)i=pick();
-  if(i<0||!free(S.bots[i])){S.queue.push(task);lists();return;}
-  start(i,task);draw();
-}
-const stamp=()=>new Date().toLocaleTimeString('de-DE',{timeZone:TZ,hour:'2-digit',minute:'2-digit',second:'2-digit'});
-function tick(){
-  const now=Date.now();let ch=false;
-  S.bots.forEach((b,i)=>{
-    if(b.state==='work'&&now-b.start>=b.dur){
-      const ok=Math.random()>=+$('glitch').value;
-      S.bots[i]={name:b.name,state:ok?'done':'fail',task:b.task,until:now+DONE_MS};
-      S.log.unshift({bot:b.name,task:b.task,ok,at:stamp()});S.log=S.log.slice(0,40);ch=true;
-    }else if((b.state==='done'||b.state==='fail')&&now>=b.until){S.bots[i]={name:b.name,state:'idle'};ch=true;}
-  });
-  while(S.queue.length){const i=pick();if(i<0)break;start(i,S.queue.shift());ch=true;}
-  if(ch){draw();lists();}else meters();
-}
-function clock(){
-  const d=new Date();
-  $('clock').textContent=d.toLocaleTimeString('de-DE',{timeZone:TZ,hour:'2-digit',minute:'2-digit',second:'2-digit'});
-  $('date').textContent='Nuremberg · '+d.toLocaleDateString('en-GB',{timeZone:TZ,weekday:'long',day:'numeric',month:'long'});
+const SETUP={waiting:'Waiting for breakout',triggered:'Breakout',expired:'No entry today',closed:'Market closed',error:'No data'};
+function drawDesk(D){
+  drawCrew(D);
+  const watch=D.watch||[];
+  const t=D.updated?new Date(D.updated):null;
+  $('desk-time').textContent=D.replay_of?`Replay of ${D.replay_of} New York`:(t?'Updated '+t.toLocaleString('de-DE',{timeZone:TZ,weekday:'short',hour:'2-digit',minute:'2-digit'})+' Nuremberg':'');
+  const r=D.rules||{};
+  $('market').innerHTML=(D.market||[]).map(m=>`<span>${esc(m)}</span>`).join('')+(r.budget?`<span>Practice account <b>${usd(r.budget)}</b>, max loss <b>${usd(r.max_loss)}</b> a trade, flat by <b>${esc(r.flat_by)}</b> New York</span>`:'');
+  $('watch').innerHTML=watch.length?watch.map(w=>`<tr><td><b>${esc(w.sym)}</b></td><td class="n">${usd(w.price)}</td><td class="n ${w.pct>0?'up':w.pct<0?'down':''}">${pct(w.pct)}</td><td><span class="pill ${w.status==='triggered'?'go':''}">${esc(SETUP[w.status]||w.status)}</span></td></tr>`).join(''):'<tr><td colspan="4">No desk run yet.</td></tr>';
+  const trades=watch.filter(w=>w.trade);
+  $('trades').innerHTML=trades.length?trades.map(w=>{
+    const T=w.trade,o=T.odds||{},h=T.history||{};
+    const seg=(p,c)=>p?`<i style="width:${(p*100).toFixed(1)}%;background:${c}"></i>`:'';
+    return `<article class="trade">
+      <h3>${esc(w.sym)} · opening-range breakout</h3>
+      <p class="sub">SCOUT saw it break out at ${esc(T.time)}. PLAN: buy ${esc(T.shares)} at about ${usd(T.entry)}, out by ${esc(T.flat_by)} New York either way.</p>
+      <div class="levels"><div><small>Entry</small><b>${usd(T.entry)}</b></div><div><small>Stop (${esc(T.stop_label||'')})</small><b class="down">${usd(T.stop)}</b></div><div><small>Target (2× risk)</small><b class="up">${usd(T.target)}</b></div><div><small>Max loss</small><b>${usd(T.max_loss)}</b></div></div>
+      ${T.odds?`<div class="odds" role="img" aria-label="Target first ${(o.p_target*100).toFixed(0)}%, still open ${(o.p_neither*100).toFixed(0)}%, stop first ${(o.p_stop*100).toFixed(0)}%">${seg(o.p_target,'var(--ok)')}${seg(o.p_neither,'#5e7a8c')}${seg(o.p_stop,'var(--bad)')}</div>
+      <div class="legend"><span style="--c:var(--ok)">Target first ${(o.p_target*100).toFixed(0)}%</span><span style="--c:#5e7a8c">Still open at close ${(o.p_neither*100).toFixed(0)}%</span><span style="--c:var(--bad)">Stop first ${(o.p_stop*100).toFixed(0)}%</span></div>
+      <p class="verdict"><b style="color:var(--amber)">ORACLE:</b> ${esc(T.oracle||'')}${h.sessions?` In the last ${h.sessions} sessions this setup fired ${h.triggered} times: ${h.target} hit the target, ${h.stop} the stop, ${h.close} closed in between.`:''}</p>`:''}
+      <p class="guard ${T.verdict==='PASS'?'ok':'no'}">GUARD: ${T.verdict==='PASS'?`passes the limits (${usd(T.value)} position, ${usd(T.max_loss)} at risk).`:'blocked: '+esc((T.reasons||[]).join('; '))}</p>
+    </article>`}).join(''):`<p class="none">No breakout to plan right now. SCOUT checks again after the US open, 15:30 Nuremberg time.</p>`;
+  const H=D.headlines||[];
+  $('heads').innerHTML=H.length?H.map(x=>{const u=safeUrl(x.url),tm=x.time?new Date(x.time).toLocaleString('de-DE',{timeZone:TZ,weekday:'short',hour:'2-digit',minute:'2-digit'}):'';return `<li><b>${esc(x.sym)}</b>${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(x.title)}</a>`:esc(x.title)}<small>${esc(x.source)} · ${esc(tm)}</small></li>`}).join(''):'<li>No fresh headlines.</li>';
 }
 const deg=n=>(n<0?'−':'')+Math.abs(n).toFixed(Math.abs(n)%1?1:0)+' °C';
-const safeUrl=u=>/^https:\/\//.test(u||'')?u:'';
-function showData(D){
+function drawBrief(D){
   const w=D.weather;
   if(w){
     $('wx-date').textContent=w.date||'';
@@ -295,26 +262,18 @@ function showData(D){
   }
   if(D.researched)$('researched').textContent='Researched live '+D.researched+'.';
 }
-
-$('core').innerHTML=frame();
-$('chips').innerHTML=MISSIONS.map(([n],i)=>`<button class="btn" type="button" data-j="${i}">${esc(n)}</button>`).join('');
-$('chips').addEventListener('click',e=>{const b=e.target.closest('[data-j]');if(!b)return;MISSIONS[+b.dataset.j][1].forEach(t=>S.queue.push(t));tick();lists();});
-$('f').addEventListener('submit',e=>{e.preventDefault();assign($('task').value);$('task').value='';});
-$('roster').addEventListener('click',e=>{const r=e.target.closest('.row');if(!r)return;const i=+r.dataset.i;if(!free(S.bots[i]))return;start(i,$('task').value.trim()||['Scan the grid','Sync the core','Map the city','Run diagnostics','Index archives'][i]);$('task').value='';draw();});
-$('queue').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b){S.queue.splice(+b.dataset.q,1);lists();}});
-$('log').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b){const l=S.log[+b.dataset.r];S.log.splice(+b.dataset.r,1);assign(l.task);lists();}});
-$('reset').addEventListener('click',()=>{S.bots=AG.map(([name])=>({name,state:'idle'}));S.queue=[];draw();lists();});
-
-try{showData(JSON.parse($('seed').textContent));}catch(e){}
-fetch('data.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d)showData(d);}).catch(()=>{});
-
-function boot(d){
-  if(d&&Array.isArray(d.bots)&&d.bots.length===5)S=d;
-  else{start(1,'Sync the core');S.bots[1].start-=2500;S.bots[3]={name:'NOVA',state:'done',task:'Map the city',until:Date.now()+DONE_MS};S.log=[{bot:'NOVA',task:'Map the city',ok:true,at:stamp()}];}
-  draw();lists();clock();setInterval(tick,200);setInterval(clock,1000);
+function clock(){
+  const d=new Date();
+  $('clock').textContent=d.toLocaleTimeString('de-DE',{timeZone:TZ,hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  $('date').textContent='Nuremberg · '+d.toLocaleDateString('en-GB',{timeZone:TZ,weekday:'long',day:'numeric',month:'long'});
 }
-window.claude?.hot?.snapshot?.(()=>S);
-window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+$('core').innerHTML=frame();
+drawCrew({});
+const seed=id=>{try{return JSON.parse($(id).textContent)}catch(e){return {}}};
+drawBrief(seed('seed'));drawDesk(seed('seed-desk'));
+const load=(f,fn)=>fetch(f,{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d)fn(d)}).catch(()=>{});
+load('data.json',drawBrief);load('trading.json',drawDesk);
+clock();setInterval(clock,1000);
 }
 </script>
 </body>

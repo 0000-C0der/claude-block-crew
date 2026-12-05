@@ -8,7 +8,17 @@ A Claude Code mod that gives a session a futuristic neon look and a **Block Crew
 
 ## Demo page
 
-`page/index.html` is **Crew Command**, a standalone holographic command deck you can open in any browser, phone included. Five hologram agents orbit a central core; you assign pretend jobs, split missions across all five, and watch them work, finish (✓) or glitch (✗). Side windows show the weather in Nuremberg and a briefing of the day's top news, read from `page/data.json` (researched live when the page was last updated; it isn't fetched by the page itself). It isn't connected to a Claude session.
+`page/index.html` is **Crew Command**, a holographic command deck you can open in any browser, phone included, or add to your home screen. Its five hologram agents run a **practice** day-trading desk on a small US watchlist (AAPL, NVDA, TSLA, JPM, XOM, UNH, SPY):
+
+- **SCOUT** checks each chart for an opening-range breakout.
+- **WIRE** collects the watchlist's headlines.
+- **PLAN** sets the stop (range midpoint), the target (2× the risk) and flat-by 15:55 New York.
+- **ORACLE** replays each plan 10,000 times from the stock's last 60 days, plus every past time the setup fired.
+- **GUARD** sizes it to a $5,000 practice account (max $50 loss a trade) and checks the limits.
+
+`desk/desk.py` runs those steps with the tools in `vendor/day-trader-skill` (a reviewed, pinned copy of [Jakeschincariol/day-trader-skill](https://github.com/Jakeschincariol/day-trader-skill), MIT) and writes `page/trading.json`; `desk/embed.py` copies the data into the page. Side windows show the weather in Nuremberg and the day's news briefing (`page/data.json`).
+
+**Practice only.** Nothing here is connected to a broker, so no real money can move. Prices are free, delayed and unofficial. The odds are a simulation, not a prediction. Most day traders lose money. Not financial advice.
 
 ## Install
 
