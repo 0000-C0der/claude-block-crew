@@ -19,6 +19,10 @@ A Claude Code mod that gives a session a futuristic neon look and a **Block Crew
 
 Tap a star to check in with that agent. The **Outcome** window shows how the selected trade most likely ends: a fan of the 10,000 replays with entry, stop and target, and the odds of each ending. In the Claude version of the page you can also talk to each agent and give orders (add or drop a stock, target 1–3R, stop rule, max loss, account size). Orders wait in a queue and `desk/apply_orders.py` applies them, within fixed limits, at the next desk run. Settings live in `desk/settings.json`.
 
+**Live data.** The desk runs on weekdays at 6:37 Nuremberg time and every hour at :47 from 9:47 to 15:47 New York time. Each run pushes fresh prices, breakouts and odds into the page's database, so an open page updates by itself. In the Claude version, the **⟳ live** button (or asking an agent for fresh data) starts a run right away; results arrive in about 3 minutes. Prices are free Yahoo data, which can be up to 15 minutes delayed. When the market is closed, the last close is shown.
+
+**Home screen.** Open https://0000-c0der.github.io/claude-block-crew/page/ in Safari (iPhone) or Chrome (Android), not inside another app, and tap **Install app**.
+
 Tap a stock to see its live TradingView chart (on GitHub Pages), or open it in TradingView.
 
 `desk/desk.py` runs those steps with the tools in `vendor/day-trader-skill` (a reviewed, pinned copy of [Jakeschincariol/day-trader-skill](https://github.com/Jakeschincariol/day-trader-skill), MIT) and writes `page/trading.json`; `desk/embed.py` copies the data into the page.

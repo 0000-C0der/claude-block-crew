@@ -124,8 +124,12 @@ def check_symbol(sym, base, now, st, cfg):
     last = (e.get("forming") or {}).get("price") or (e.get("last") or {}).get("close")
     prev = e.get("prev_close")
     orr = e.get("opening_range") or {}
-    row = {"sym": sym, "status": e.get("status"), "reason": e.get("reason"), "price": r2(last), "prev": r2(prev),
+    closed = not last and prev  # no session yet today: show the last close
+    row = {"sym": sym, "status": e.get("status"), "reason": e.get("reason"),
+           "price": r2(last or prev), "prev": r2(prev),
            "pct": r2((last - prev) / prev * 100) if last and prev else None,
+           "phase": e.get("phase"), "data_time": e.get("data_time"), "next_open": e.get("next_open"),
+           "last_close": bool(closed),
            "range": {k: r2(orr.get(k)) for k in ("high", "low")}}
     triggered = e.get("status") == "triggered"
     if not triggered and not (e.get("status") == "waiting" and orr.get("complete")):
@@ -192,7 +196,8 @@ def main():
             f"{(p - t['stop']) / (t['target'] - t['stop']) * 100:.0f}% of the way to target"
         sentry.append(f"{r['sym']} {where}")
     crew = {
-        "J": f"{pl(len(trades), 'breakout')} · {len(waiting)} waiting",
+        "J": (f"{pl(len(trades), 'breakout')} · {len(waiting)} waiting" if any(r.get("phase") not in (None, "closed") for r in rows)
+              else "market closed · last close shown"),
         "A": pl(len(heads), "headline"),
         "R": f"{pl(len(planned), 'plan')} · {st['target_r']:g}R · {st['stop_rule']}" if planned else "no range yet",
         "V": f"best {best['sym']} {best['outcome']['p_target']*100:.0f}% target" if best else "idle",
@@ -205,6 +210,9 @@ def main():
         "rules": {"budget": st["budget"], "max_loss": st["max_loss"], "flat_by": RULES["flat_by"],
                   "trades_per_day": RULES["max_trades_per_day"]},
         "crew": crew, "watch": rows, "headlines": heads,
+        "market": {"phase": next((r.get("phase") for r in rows if r.get("phase")), None),
+                   "data_time": max((r.get("data_time") or "" for r in rows), default="") or None,
+                   "next_open": next((r.get("next_open") for r in rows if r.get("next_open")), None)},
     }
     os.makedirs(os.path.dirname(a.out), exist_ok=True)
     with open(a.out, "w") as fh:
