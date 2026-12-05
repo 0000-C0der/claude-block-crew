@@ -6,6 +6,10 @@ A Claude Code mod that gives a session a futuristic neon look and a **Block Crew
 - **Crew panel**: when Claude starts a subagent, the first idle bot picks up the job, shows its name and swings a glowing pickaxe. When the job finishes the bot hops and shows a green **✓ DONE** block (or a red **✗ FAILED**) for 8 seconds, then returns to **IDLE**.
 - **`/crew`** reopens the panel. In a plain terminal the panel shows as a text list.
 
+## Demo page
+
+`page/index.html` is a standalone page of the crew you can open in any browser, phone included: assign pretend jobs, split big jobs across all five bots, and watch them work, finish (✓ DONE) or glitch (✗). It isn't connected to a Claude session.
+
 ## Install
 
 At the prompt of a terminal Claude Code session:

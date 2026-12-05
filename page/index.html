@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Block Crew</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Chakra+Petch:wght@400;600&display=swap">
+<style>
+/* VOICE game: a toy crew you can boss around, playful but tidy
+   IDEA a night-shift voxel work yard where five block bots wait on glowing pads
+   PICTURE the yard itself: neon grid floor, five bots, each with its job and progress under it
+   COLOUR night #070b16, panel #10182b, ink #e6f6ff, cyan #22d3ee lead, bots in cyan magenta lime amber violet
+   TYPE Pixelify Sans for names and titles, Chakra Petch for text
+   LAYOUT title row, full-width yard, then job controls beside queue and log; phone stacks yard, controls, log */
+:root{color-scheme:dark;--bg:#070b16;--panel:#10182b;--edge:#1e2a45;--ink:#e6f6ff;--mute:#9fb3c8;--cyan:#22d3ee;--lime:#a3e635;--red:#f43f5e}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Chakra Petch",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px,env(safe-area-inset-left,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:700 clamp(32px,5vw,48px)/1.05 "Pixelify Sans",system-ui,sans-serif;margin:0;letter-spacing:-.01em}
+h2{font:700 22px/1.2 "Pixelify Sans",system-ui,sans-serif;margin:0 0 12px}
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 24px;margin-bottom:16px}
+.top p{margin:0;color:var(--mute)}
+.count{font:700 20px "Pixelify Sans",sans-serif;color:var(--cyan);white-space:nowrap}
+.yard{position:relative;border:1px solid var(--edge);border-radius:6px;overflow:hidden;background:radial-gradient(ellipse at 50% 75%,#132046 0%,#070b16 70%)}
+.yard>svg.floor{position:absolute;inset:0;width:100%;height:100%}
+.crew{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(4px,1.5vw,20px);padding:clamp(12px,2vw,28px) clamp(8px,2vw,28px) 18px}
+.bot{display:flex;flex-direction:column;align-items:center;text-align:center;background:none;border:0;color:inherit;font:inherit;padding:6px 2px;border-radius:6px;cursor:pointer}
+.bot:hover{background:#ffffff0a}
+.bot:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.bot svg{width:100%;max-width:110px;height:auto;overflow:visible}
+.name{font:700 clamp(14px,2vw,18px) "Pixelify Sans",sans-serif;margin-top:4px}
+.stat{font-size:13px;color:var(--mute);min-height:2.6em;line-height:1.3;overflow-wrap:anywhere}
+.bar{width:84%;height:6px;border-radius:3px;background:#1e2a45;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;width:0;background:var(--c)}
+.bot.done .stat{color:var(--lime);font-weight:600}
+.bot.fail .stat{color:var(--red);font-weight:600}
+.bot.work .stat{color:var(--ink)}
+.grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px;margin-top:20px}
+.card{background:var(--panel);border:1px solid var(--edge);border-radius:6px;padding:18px}
+form{display:flex;gap:8px;flex-wrap:wrap}
+input,select{font:16px "Chakra Petch",sans-serif;color:var(--ink);background:#0b1222;border:1px solid #2c3b5e;border-radius:4px;padding:10px 12px;min-height:44px}
+input{flex:1 1 200px}
+input:focus,select:focus,button:focus-visible{outline:2px solid var(--cyan);outline-offset:1px}
+button.go,button.chip,button.small{font:600 15px "Chakra Petch",sans-serif;border-radius:4px;min-height:44px;padding:0 16px;cursor:pointer;border:1px solid transparent}
+button.go{background:var(--cyan);color:#04121a}
+button.go:hover{background:#67e8f9}
+button.go:active{transform:translateY(1px)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+button.chip{background:#0b1222;color:var(--ink);border-color:#2c3b5e}
+button.chip:hover{border-color:var(--cyan)}
+.opts{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:14px;color:var(--mute);font-size:14px}
+.opts label{display:flex;gap:8px;align-items:center;white-space:nowrap}
+.opts select{min-height:40px;padding:6px 8px}
+button.small{background:none;color:var(--mute);border-color:#2c3b5e;min-height:40px;padding:0 12px;font-size:14px}
+button.small:hover{color:var(--ink)}
+.hint{font-size:13px;color:var(--mute);margin:12px 0 0}
+ul{list-style:none;margin:0;padding:0}
+.q li,.log li{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 0;border-top:1px solid var(--edge);font-size:15px}
+.q li:first-child,.log li:first-child{border-top:0}
+.log b{font-weight:600}
+.log .ok{color:var(--lime)}
+.log .bad{color:var(--red)}
+.log time{color:var(--mute);font-size:13px;white-space:nowrap}
+.empty{color:var(--mute);font-size:14px}
+.sub{margin-top:18px}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes wk{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}
+@keyframes hop{0%,100%{transform:translateY(0)}40%{transform:translateY(-14px)}}
+@keyframes sw{0%,100%{transform:rotate(-35deg)}50%{transform:rotate(15deg)}}
+@keyframes blink{0%,94%,100%{opacity:1}96%{opacity:.1}}
+@keyframes pl{0%,100%{opacity:1}50%{opacity:.45}}
+@keyframes pop{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes run{from{transform:translateY(0)}to{transform:translateY(24px)}}
+.idle .body{animation:bob 3s ease-in-out infinite}
+.work .body{animation:wk .7s ease-in-out infinite}
+.done .body{animation:hop .9s ease-out 3}
+.work .arm{transform-box:fill-box;transform-origin:50% 8%;animation:sw .7s ease-in-out infinite}
+.eye{animation:blink 5s infinite}
+.ant{animation:pl 2.4s ease-in-out infinite}
+.badge{animation:pop .5s ease-out}
+.floor .run{animation:run 6s linear infinite}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
+@media (max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:480px){.stat{font-size:12px}.crew{padding-inline:4px}}
+</style>
+</head>
+<body>
+<main class="band"><div class="wrap">
+  <div class="top">
+    <div><h1>Block Crew</h1><p>Five block bots on the night shift. Give them work and watch them build.</p></div>
+    <div class="count" id="count" aria-live="polite">5 of 5 idle</div>
+  </div>
+
+  <section class="yard" aria-label="The crew">
+    <svg class="floor" viewBox="0 0 1000 400" preserveAspectRatio="none" aria-hidden="true">
+      <defs><clipPath id="fl"><rect x="0" y="250" width="1000" height="150"/></clipPath></defs>
+      <line x1="0" y1="250" x2="1000" y2="250" stroke="#22d3ee" stroke-opacity=".45" stroke-width="2"/>
+      <g clip-path="url(#fl)" stroke="#22d3ee" stroke-opacity=".14" stroke-width="1.5" id="gridlines"></g>
+    </svg>
+    <div class="crew" id="crew"></div>
+  </section>
+
+  <div class="grid">
+    <section class="card" aria-labelledby="h-assign">
+      <h2 id="h-assign">Give the crew a job</h2>
+      <form id="f">
+        <input id="task" maxlength="40" placeholder="e.g. Mine 64 blocks of ore" aria-label="Job name" autocomplete="off">
+        <button class="go" type="submit">Assign</button>
+      </form>
+      <p class="hint">The first free bot takes it. Tap a bot to hand the job to that bot instead.</p>
+      <h2 class="sub">Split a big job across all five</h2>
+      <div class="chips" id="chips"></div>
+      <div class="opts">
+        <label for="speed">Job length
+          <select id="speed"><option value="0.5">Quick</option><option value="1" selected>Normal</option><option value="2">Long</option></select>
+        </label>
+        <label for="glitch">Glitch chance
+          <select id="glitch"><option value="0">None</option><option value="0.1" selected>10%</option><option value="0.3">30%</option></select>
+        </label>
+        <button class="small" type="button" id="reset">Send everyone home</button>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="h-q">
+      <h2 id="h-q">Waiting jobs</h2>
+      <ul class="q" id="queue"></ul>
+      <h2 class="sub">Shift log</h2>
+      <ul class="log" id="log"></ul>
+    </section>
+  </div>
+</div></main>
+
+<script>
+{
+const CREW=[['ORE','#22d3ee'],['FLUX','#e879f9'],['BOLT','#a3e635'],['NOVA','#fbbf24'],['GRIT','#818cf8']];
+const JOBS=[
+  ['Build a website',['Sketch layout','Write copy','Code pages','Test on phone','Go live']],
+  ['Plan a trip',['Pick dates','Find flights','Book hotel','Map the route','Pack the bags']],
+  ['Research a topic',['Search sources','Read papers','Take notes','Check facts','Write summary']],
+  ['Mine a mountain',['Dig tunnel','Collect ore','Smelt ingots','Craft tools','Build tower']]
+];
+const DONE_MS=8000;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let S={bots:CREW.map(([name])=>({name,state:'idle'})),queue:[],log:[]};
+
+const gl=$('gridlines');
+let g='<g class="run">';
+for(let i=0;i<=20;i++)g+=`<line x1="500" y1="250" x2="${-500+i*100}" y2="400"/>`;
+for(let i=0;i<8;i++)g+=`<line x1="0" y1="${254+i*24}" x2="1000" y2="${254+i*24}"/>`;
+gl.innerHTML=g+'</g>';
+
+function botSvg(c,st,i){
+  const d=`style="animation-delay:-${(i*.7).toFixed(1)}s"`;
+  const mark=st==='fail'?'#f43f5e':'#a3e635';
+  const col=st==='done'||st==='fail'?mark:c;
+  const badge=st==='done'||st==='fail'?`<g class="badge"><rect x="17" y="-22" width="22" height="20" fill="${mark}"/><rect x="17" y="-22" width="22" height="4" fill="#fff" opacity=".35"/>${st==='fail'?'<path d="M22 -17 L34 -5 M34 -17 L22 -5" stroke="#070b16" stroke-width="4"/>':'<path d="M21 -12 L26 -7 L35 -17" stroke="#070b16" stroke-width="4" fill="none"/>'}</g>`:'';
+  return `<svg viewBox="0 -26 60 186" aria-hidden="true">
+  <ellipse cx="28" cy="150" rx="26" ry="6" fill="${col}" opacity="${st==='idle'?.3:.6}"/>${badge}
+  <g class="body" ${st==='done'?'':d}>
+   <rect x="26" y="16" width="4" height="12" fill="#3a4560"/><rect class="ant" x="23" y="8" width="10" height="10" fill="${col}" ${d}/>
+   <polygon points="10,36 18,28 54,28 46,36" fill="#7d8aa8"/><polygon points="46,36 54,28 54,64 46,72" fill="#3a4560"/>
+   <rect x="10" y="36" width="36" height="36" fill="#56637f"/><rect x="14" y="47" width="28" height="11" fill="#0b1020"/>
+   <rect class="eye" x="16" y="49" width="10" height="7" fill="${col}" ${d}/><rect class="eye" x="30" y="49" width="10" height="7" fill="${col}" ${d}/>
+   <rect x="12" y="74" width="32" height="40" fill="#46526e"/><rect x="38" y="74" width="6" height="40" fill="#000" opacity=".25"/>
+   <rect x="20" y="82" width="14" height="10" fill="#0b1020"/><rect x="22" y="84" width="${st==='work'?10:4}" height="6" fill="${col}"/>
+   <rect x="12" y="104" width="32" height="4" fill="${col}" opacity=".5"/>
+   <rect x="2" y="76" width="10" height="30" fill="#5d6a88"/>
+   <g class="arm"><rect x="44" y="76" width="10" height="30" fill="#5d6a88"/>${st==='work'?`<rect x="51" y="70" width="4" height="40" fill="#8b6b3d"/><rect x="43" y="64" width="22" height="8" fill="${c}"/>`:''}</g>
+   <rect x="15" y="114" width="11" height="24" fill="#323c55"/><rect x="30" y="114" width="11" height="24" fill="#323c55"/>
+   <rect x="13" y="136" width="14" height="6" fill="#1b2130"/><rect x="29" y="136" width="14" height="6" fill="#1b2130"/>
+  </g></svg>`;
+}
+function statText(b){
+  if(b.state==='work')return b.task;
+  if(b.state==='done')return '✓ Done: '+b.task;
+  if(b.state==='fail')return '✗ Glitched: '+b.task;
+  return 'Idle, awaiting a job';
+}
+function drawCrew(){
+  $('crew').innerHTML=S.bots.map((b,i)=>`<button class="bot ${b.state}" data-i="${i}" style="--c:${CREW[i][1]}" aria-label="${esc(b.name+': '+statText(b))}">
+    ${botSvg(CREW[i][1],b.state,i)}<span class="name" style="color:${CREW[i][1]}">${b.name}</span>
+    <span class="stat">${esc(statText(b))}</span><span class="bar"><i></i></span></button>`).join('');
+  const free=S.bots.filter(b=>b.state!=='work').length;
+  $('count').textContent=`${free} of 5 free`;
+  bars();
+}
+function drawLists(){
+  $('queue').innerHTML=S.queue.length?S.queue.map((t,i)=>`<li><span>${esc(t)}</span><button class="small" data-q="${i}" aria-label="Remove ${esc(t)}">Remove</button></li>`).join(''):'<li class="empty">Nothing waiting. Every job has a bot.</li>';
+  $('log').innerHTML=S.log.length?S.log.slice(0,12).map((l,i)=>`<li><span><b class="${l.ok?'ok':'bad'}">${l.ok?'✓':'✗'} ${esc(l.bot)}</b> ${esc(l.task)}</span>${l.ok?`<time>${esc(l.at)}</time>`:`<button class="small" data-r="${i}">Retry</button>`}</li>`).join(''):'<li class="empty">No finished jobs yet this shift.</li>';
+}
+function bars(){
+  const now=Date.now();
+  document.querySelectorAll('.bot').forEach(el=>{
+    const b=S.bots[+el.dataset.i],bar=el.querySelector('.bar i');
+    bar.style.width=b.state==='work'?Math.min(100,(now-b.start)/b.dur*100)+'%':(b.state==='done'?'100%':'0');
+    bar.style.background=b.state==='done'?'var(--lime)':b.state==='fail'?'var(--red)':'';
+  });
+}
+const free=b=>b.state!=='work';
+function start(i,task){
+  const sp=+$('speed').value;
+  S.bots[i]={name:S.bots[i].name,state:'work',task,start:Date.now(),dur:(3500+Math.random()*5000)*sp};
+}
+function assign(task,i){
+  task=task.trim();if(!task)return;
+  if(i===undefined)i=S.bots.findIndex(b=>b.state==='idle');
+  if(i<0)i=S.bots.findIndex(free);
+  if(i<0||!free(S.bots[i])){S.queue.push(task);drawLists();return;}
+  start(i,task);drawCrew();
+}
+function tick(){
+  const now=Date.now();let changed=false;
+  S.bots.forEach((b,i)=>{
+    if(b.state==='work'&&now-b.start>=b.dur){
+      const ok=Math.random()>=+$('glitch').value;
+      S.bots[i]={name:b.name,state:ok?'done':'fail',task:b.task,until:now+DONE_MS};
+      const t=new Date();
+      S.log.unshift({bot:b.name,task:b.task,ok,at:t.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'})});
+      S.log=S.log.slice(0,40);changed=true;
+    }else if((b.state==='done'||b.state==='fail')&&now>=b.until){S.bots[i]={name:b.name,state:'idle'};changed=true;}
+  });
+  while(S.queue.length){
+    let i=S.bots.findIndex(b=>b.state==='idle');if(i<0)i=S.bots.findIndex(free);
+    if(i<0)break;start(i,S.queue.shift());changed=true;
+  }
+  if(changed){drawCrew();drawLists();}else bars();
+}
+
+$('chips').innerHTML=JOBS.map(([n],i)=>`<button class="chip" type="button" data-j="${i}">${esc(n)}</button>`).join('');
+$('chips').addEventListener('click',e=>{const b=e.target.closest('[data-j]');if(!b)return;JOBS[+b.dataset.j][1].forEach(t=>S.queue.push(t));tick();drawLists();});
+$('f').addEventListener('submit',e=>{e.preventDefault();assign($('task').value);$('task').value='';});
+$('crew').addEventListener('click',e=>{
+  const b=e.target.closest('.bot');if(!b)return;const i=+b.dataset.i;
+  const t=$('task').value.trim();
+  if(!free(S.bots[i]))return;
+  start(i,t||['Stack blocks','Polish visor','Scan the yard','Fix a cable','Sort crates'][i]);$('task').value='';drawCrew();
+});
+$('queue').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b){S.queue.splice(+b.dataset.q,1);drawLists();}});
+$('log').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b){const l=S.log[+b.dataset.r];S.log.splice(+b.dataset.r,1);assign(l.task);drawLists();}});
+$('reset').addEventListener('click',()=>{S.bots=CREW.map(([name])=>({name,state:'idle'}));S.queue=[];drawCrew();drawLists();});
+
+function boot(d){
+  if(d&&Array.isArray(d.bots)&&d.bots.length===5)S=d;
+  else{start(1,'Write copy');S.bots[1].start-=2500;S.bots[3]={name:'NOVA',state:'done',task:'Collect ore',until:Date.now()+DONE_MS};
+    S.log=[{bot:'NOVA',task:'Collect ore',ok:true,at:new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'})}];}
+  drawCrew();drawLists();setInterval(tick,200);
+}
+window.claude?.hot?.snapshot?.(()=>S);
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
