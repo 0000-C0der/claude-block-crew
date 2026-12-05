@@ -1,12 +1,12 @@
 {
   "name": "Crew Command",
   "short_name": "Crew",
-  "description": "Five hologram agents, Nuremberg weather and the day's news briefing.",
+  "description": "A black-hole trading desk with six agent stars: J, A, R, V, I, S. Practice only.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#02070f",
-  "theme_color": "#02070f",
+  "background_color": "#02040a",
+  "theme_color": "#02040a",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }

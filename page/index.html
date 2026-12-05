@@ -15,13 +15,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Rajdhani:wght@500;600;700&display=swap">
 <style>
-/* VOICE a quiet trading console: numbers first, words only where they earn it
-   IDEA the desk orbits a black hole: five agents ride its accretion disk, the breakout count sits in the horizon
-   PICTURE a detailed black hole (lensed disk, photon ring, beamed glow) with the agents as orbiting probes
+/* VOICE a quiet trading console: numbers first, few words
+   IDEA six stars orbit a black hole; tap a star to talk to that agent; the outcome window shows where a trade most likely ends
+   PICTURE the black hole with six named stars, and a fan chart of 10,000 replays for the selected stock
    COLOUR space #02040a, disk white-gold to ember, HUD cyan #5ee7ff, mint target, coral stop
-   TYPE Orbitron for figures and names, Rajdhani for the few words
-   LAYOUT laptop: black hole left, chart + watchlist right, trade below; phone: hole, watchlist, chart, trade */
-:root{color-scheme:dark;--bg:#02040a;--glass:#060d1ad9;--line:#5ee7ff40;--holo:#5ee7ff;--ink:#e8f6ff;--mute:#8fb0c4;--ok:#7dffb2;--bad:#ff7b7b}
+   TYPE Orbitron for figures and names, Rajdhani for words
+   LAYOUT laptop: hole + outcome left; agent, watchlist, chart right. phone: hole, agent, watchlist, outcome, chart */
+:root{color-scheme:dark;--bg:#02040a;--glass:#060d1ad9;--line:#5ee7ff40;--holo:#5ee7ff;--ink:#e8f6ff;--mute:#8fb0c4;--ok:#7dffb2;--bad:#ff7b7b;--gold:#ffc46b}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 html{overflow-x:clip}
@@ -30,9 +30,10 @@ body{background:var(--bg);color:var(--ink);font:17px/1.45 Rajdhani,system-ui,san
 .wrap{max-width:1240px;margin:0 auto}
 .top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 18px;margin-bottom:14px}
 h1{font:700 clamp(24px,3.6vw,36px)/1 Orbitron,system-ui,sans-serif;margin:0;color:var(--holo)}
-.mkt{font:600 15px Rajdhani,sans-serif;color:var(--mute);text-align:right}
+.mkt{font:600 15px Rajdhani,sans-serif;color:var(--mute)}
 .mkt b{font:500 20px Orbitron,sans-serif;color:var(--ink);margin-left:8px}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;align-items:start}
+.col{display:grid;gap:16px;align-content:start}
 .win{position:relative;background:var(--glass);border:1px solid var(--line);border-radius:4px;padding:14px 16px}
 .win::before,.win::after{content:"";position:absolute;width:16px;height:16px;border:2px solid var(--holo);pointer-events:none}
 .win::before{top:-2px;left:-2px;border-right:0;border-bottom:0}
@@ -40,23 +41,45 @@ h1{font:700 clamp(24px,3.6vw,36px)/1 Orbitron,system-ui,sans-serif;margin:0;colo
 .hole{padding:0;overflow:hidden;background:#000}
 .hole svg{display:block;width:100%;height:auto}
 .hole text{font-family:Orbitron,sans-serif}
-.crew{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--line)}
-.crew div{padding:8px 6px;text-align:center;border-left:1px solid #5ee7ff1f}
-.crew div:first-child{border-left:0}
-.crew b{display:block;font:700 13px Orbitron,sans-serif}
-.crew span{display:block;font-size:14px;color:var(--mute);line-height:1.25;overflow-wrap:anywhere}
-.right{display:grid;gap:16px;align-content:start}
+.star{cursor:pointer;outline:none}
+.star:focus-visible .sel,.star.on .sel{opacity:1}
+.star:hover .halo{opacity:.55}
+.wh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 10px}
+.wh h2{font:700 17px Orbitron,sans-serif;margin:0}
+.wh span{color:var(--mute);font-size:15px}
+.agent h2 b{font-size:26px;margin-right:8px}
+.say{margin:0 0 10px;font-size:18px}
+.rep{list-style:none;margin:0 0 12px;padding:0;font-size:16px}
+.rep li{padding:4px 0;border-top:1px solid #5ee7ff1a;display:flex;justify-content:space-between;gap:10px}
+.rep li:first-child{border-top:0}
+.rep a{color:var(--holo)}
+.rep small{color:var(--mute);white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.chip,.btn{font:700 13px Orbitron,sans-serif;min-height:40px;padding:0 12px;border-radius:3px;border:1px solid #5ee7ff55;background:#5ee7ff12;color:var(--ink);cursor:pointer}
+.chip:hover,.btn:hover{background:#5ee7ff2a}
+.chip[aria-pressed=true]{border-color:var(--holo);color:var(--holo)}
+.btn.main{background:var(--holo);color:#02040a;border-color:var(--holo)}
+.chat{display:grid;gap:6px;max-height:220px;overflow:auto;margin:0 0 8px}
+.msg{padding:6px 10px;border-radius:3px;font-size:16px;line-height:1.35}
+.msg.me{justify-self:end;background:#5ee7ff1c;max-width:85%}
+.msg.ag{border-left:3px solid var(--c);background:#ffffff08;max-width:92%}
+.msg .q{display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap;font-size:14px;color:var(--mute)}
+form{display:flex;gap:6px}
+input,select{font:600 16px Rajdhani,sans-serif;color:var(--ink);background:#02040acc;border:1px solid var(--line);border-radius:3px;padding:8px 10px;min-height:44px}
+input{flex:1}
+input:focus,button:focus-visible{outline:2px solid var(--holo);outline-offset:1px}
+.orders{list-style:none;margin:10px 0 0;padding:0;font-size:15px;color:var(--mute)}
+.orders li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0}
+.orders button{all:unset;cursor:pointer;color:var(--bad);font-weight:700;padding:4px 8px}
+.note{color:var(--mute);font-size:15px;margin:0}
 .chart{position:relative;aspect-ratio:16/10;background:#060d1a;border:1px solid #5ee7ff26;border-radius:3px;overflow:hidden}
 .chart iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .chart p{position:absolute;inset:0;display:grid;place-items:center;margin:0;padding:16px;text-align:center;color:var(--mute);font-size:15px}
-.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 10px}
-.bar b{font:700 16px Orbitron,sans-serif}
 .tv{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:1px solid var(--holo);border-radius:3px;color:var(--holo);text-decoration:none;font:700 13px Orbitron,sans-serif;white-space:nowrap}
-.tv:hover{background:#5ee7ff1f}
-table{width:100%;border-collapse:collapse;font-size:16px}
+table{width:100%;border-collapse:collapse}
 td{padding:0;border-bottom:1px solid #5ee7ff1a}
 tr:last-child td{border-bottom:0}
-td button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:4.2em minmax(0,1fr) 5.2em 6.2em;align-items:center;gap:8px;width:100%;min-height:44px;padding:0 8px;cursor:pointer}
+td button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:4.2em minmax(0,1fr) 5.2em 6.4em;align-items:center;gap:8px;width:100%;min-height:44px;padding:0 8px;cursor:pointer;font-size:16px}
 td button:hover,td button[aria-pressed=true]{background:#5ee7ff14}
 td button:focus-visible{outline:2px solid var(--holo);outline-offset:-2px}
 .s{font:700 15px Orbitron,sans-serif}
@@ -64,85 +87,91 @@ td button:focus-visible{outline:2px solid var(--holo);outline-offset:-2px}
 .up{color:var(--ok)}.down{color:var(--bad)}
 .pill{justify-self:end;font-size:14px;font-weight:700;padding:0 8px;border-radius:2px;border:1px solid #5ee7ff38;color:var(--mute);white-space:nowrap}
 .pill.go{border-color:var(--ok);color:var(--ok)}
-.trade{margin-top:16px}
-.trade h2{font:700 18px Orbitron,sans-serif;margin:0 0 10px}
-.trade h2 span{font:600 15px Rajdhani,sans-serif;color:var(--mute);margin-left:8px}
-.lv{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.likely{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:0 0 6px}
+.likely b{font:700 clamp(26px,4vw,34px)/1 Orbitron,sans-serif}
+.likely span{color:var(--mute)}
+.fig{position:relative;height:220px;margin:6px 0 10px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font:600 12px Rajdhani,sans-serif;paint-order:stroke;stroke:#060d1a;stroke-width:4px}
+.lv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .lv div{border:1px solid #5ee7ff26;border-radius:3px;padding:6px 8px}
 .lv small{display:block;color:var(--mute);font-size:13px}
-.lv b{font:600 17px Orbitron,sans-serif;white-space:nowrap}
-.odds{display:flex;height:14px;border-radius:3px;overflow:hidden;margin:14px 0 6px;background:#5ee7ff22}
+.lv b{font:600 16px Orbitron,sans-serif;white-space:nowrap}
+.odds{display:flex;height:12px;border-radius:3px;overflow:hidden;margin:12px 0 6px;background:#5ee7ff22}
 .odds i{display:block;height:100%}
-.lg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:15px;color:var(--mute)}
+.lg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:15px;color:var(--mute)}
 .lg span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;background:var(--c)}
 .lg b{color:var(--ink)}
 .gd{margin:10px 0 0;font-weight:700}
 .gd.ok{color:var(--ok)}.gd.no{color:var(--bad)}
-.none{color:var(--mute);margin:0}
 .fine{font-size:13px;color:var(--mute);margin:14px 0 0;text-align:center}
 @keyframes flow{to{stroke-dashoffset:-400}}
 @keyframes flowb{to{stroke-dashoffset:400}}
 @keyframes tw{0%,100%{opacity:.9}50%{opacity:.35}}
-@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
-.fl1{animation:flow 26s linear infinite}
-.fl2{animation:flow 18s linear infinite}
-.fl3{animation:flowb 34s linear infinite}
+@keyframes twinkle{0%,100%{transform:scale(1)}50%{transform:scale(.82)}}
+.fl1{animation:flow 26s linear infinite}.fl2{animation:flow 18s linear infinite}.fl3{animation:flowb 34s linear infinite}
 .tw{animation:tw 5s ease-in-out infinite}
-.probe .core{animation:pulse 3s ease-in-out infinite}
+.spark{transform-box:fill-box;transform-origin:center;animation:twinkle 3.2s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
-@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:560px){.lv{grid-template-columns:repeat(2,minmax(0,1fr))}.crew span{font-size:12px}.crew b{font-size:11px}td button{grid-template-columns:3.8em minmax(0,1fr) 4.6em auto;gap:6px;padding:0 4px}.mkt{text-align:left}}
+@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.col{display:contents}.hole{order:1}.agent{order:2}[aria-label=Watchlist]{order:3}#out{order:4}.chartwin{order:5}}
+@media (max-width:560px){.lv{grid-template-columns:repeat(2,minmax(0,1fr))}td button{grid-template-columns:3.8em minmax(0,1fr) 4.6em auto;gap:6px;padding:0 4px}}
 </style>
 </head>
 <body>
 <main class="band"><div class="wrap">
   <header class="top">
     <h1>Crew Command</h1>
-    <div class="mkt" id="mkt">New York<b id="ny">--:--</b></div>
+    <div class="mkt" id="mkt">New York<b>--:--</b></div>
   </header>
 
   <div class="grid">
-    <section class="win hole" aria-label="Agent core">
-      <svg id="bh" viewBox="0 0 600 560" role="img" aria-label="A black hole with five trading agents orbiting it"></svg>
-      <div class="crew" id="crew"></div>
-    </section>
-
-    <div class="right">
-      <section class="win" aria-label="Chart">
-        <div class="bar"><b id="sym">–</b><a class="tv" id="tv" href="https://www.tradingview.com/" target="_blank" rel="noopener">Open in TradingView</a></div>
-        <div class="chart" id="chart"><p>Chart loads on GitHub Pages</p></div>
+    <div class="col">
+      <section class="win hole" aria-label="Agents">
+        <svg id="bh" viewBox="0 0 600 540" role="group" aria-label="A black hole with six agent stars. Tap a star to talk to it."></svg>
       </section>
-      <section class="win" aria-label="Watchlist">
-        <table><tbody id="watch"></tbody></table>
+      <section class="win" id="out" aria-label="Most likely outcome"></section>
+    </div>
+    <div class="col">
+      <section class="win agent" id="agent" aria-live="polite"></section>
+      <section class="win" aria-label="Watchlist"><table><tbody id="watch"></tbody></table></section>
+      <section class="win chartwin" aria-label="Chart">
+        <div class="wh"><h2 id="sym">–</h2><a class="tv" id="tv" href="https://www.tradingview.com/" target="_blank" rel="noopener">Open in TradingView</a></div>
+        <div class="chart" id="chart"></div>
       </section>
     </div>
   </div>
-
-  <section class="win trade" id="trade" aria-label="Trade plan"></section>
   <p class="fine" id="fine">Practice only · no broker · delayed data · not financial advice</p>
 </div></main>
 
-<script type="application/json" id="seed-desk">{"updated":"2026-12-05T18:58:07+00:00","replay_of":"2026-12-04 11:30","market":["New York 2026-12-05 13:58 (Saturday): NYSE closed, weekend.","Next open: 2026-12-07 09:30 New York."],"practice":true,"rules":{"budget":5000,"max_loss":50,"flat_by":"15:55","trades_per_day":3},"crew":{"SCOUT":"1 breakout · 6 waiting","WIRE":"5 headlines","PLAN":"1 plan · 2R target","ORACLE":"XOM 23% target · 58% stop","GUARD":"1/1 pass"},"watch":[{"sym":"AAPL","status":"waiting","phase":"open","reason":"last close $347.47 (11:25 bar), $3.45 under the range high $350.92 (-0.98%)","price":347.01,"prev":346.85,"pct":0.05,"range":{"high":350.92,"low":348.1}},{"sym":"NVDA","status":"waiting","phase":"open","reason":"last close $138.45 (11:25 bar), $2.73 under the range high $141.18 (-1.93%)","price":138.4,"prev":150.57,"pct":-8.08,"range":{"high":141.18,"low":138.63}},{"sym":"TSLA","status":"waiting","phase":"open","reason":"last close $413.87 (11:25 bar), $10.70 under the range high $424.57 (-2.52%)","price":413.55,"prev":424.76,"pct":-2.64,"range":{"high":424.57,"low":417.54}},{"sym":"JPM","status":"waiting","phase":"open","reason":"last close $319.19 (11:25 bar), $3.32 under the range high $322.51 (-1.03%)","price":319.22,"prev":320.91,"pct":-0.53,"range":{"high":322.51,"low":320.09}},{"sym":"XOM","status":"triggered","phase":"open","reason":"the 10:55 bar closed above the range high","price":162.44,"prev":161.37,"pct":0.66,"range":{"high":162.16,"low":160.68},"trade":{"time":"11:00 AM","entry":162.18,"stop":161.42,"target":163.7,"risk":0.76,"flat_by":"15:55","stop_label":"opening-range midpoint","shares":"23 shares","value":3730.14,"max_loss":17.48,"verdict":"PASS","reasons":[],"odds":{"p_target":0.2281,"p_stop":0.5834,"p_neither":0.1885,"p_green":0.369},"replays":10000,"history":{"sessions":58,"triggered":36,"target":4,"stop":18,"close":14},"oracle":"Leans toward the stop: at 2R the target has to come first in 33 % of the replays that hit one side; it did in 28 % (target first 22.8 % vs stop first 58.3 %)."}},{"sym":"UNH","status":"waiting","phase":"open","reason":"last close $366.15 (11:25 bar), $4.68 under the range high $370.83 (-1.26%)","price":366.12,"prev":362.97,"pct":0.87,"range":{"high":370.83,"low":367.34}},{"sym":"SPY","status":"waiting","phase":"open","reason":"last close $731.40 (11:25 bar), $4.80 under the range high $736.20 (-0.65%)","price":730.84,"prev":739.18,"pct":-1.13,"range":{"high":736.2,"low":733.16}}],"headlines":[{"sym":"JPM","time":"2026-12-05T18:47:00+00:00","title":"Jobs report shakes up 2027 Fed rate bets","url":"https://www.thestreet.com/fed/december-fed-rate-hike-2027-forecast-november-jobs?.tsrc=rss","source":"Yahoo Finance"},{"sym":"NVDA","time":"2026-12-05T18:46:24+00:00","title":"Dow Jones Futures: S&P 500 Breaks Support, Nvidia Delays 10-Q; Four Stocks In Buy Areas","url":"https://finance.yahoo.com/m/2a4af5f2-5e3e-3b8f-a403-909c0670157a/dow-jones-futures%3A-s%26p-500.html?.tsrc=rss","source":"Yahoo Finance"},{"sym":"NVDA","time":"2026-12-05T18:35:02+00:00","title":"Kraft Heinz Is Down Almost 75% From Its Peak. Here's How Much $10,000 Pays in Dividends Now.","url":"https://www.fool.com/investing/2026/12/05/kraft-heinz-is-down-almost-75-from-its-peak-here-s-how-much-usd10-000-pays-in-dividends-now/?.tsrc=rss","source":"Yahoo Finance"},{"sym":"NVDA","time":"2026-12-05T18:16:12+00:00","title":"Why Cerebras Systems Stock Surged This Week","url":"https://www.fool.com/coverage/market-movers/2026/12/05/why-cerebras-systems-stock-surged-this-week/?.tsrc=rss","source":"Yahoo Finance"},{"sym":"TSLA","time":"2026-12-05T18:05:02+00:00","title":"The Humanoid Robot Stock Nobody Is Talking About Could Be 2027's Biggest Winner","url":"https://www.fool.com/investing/2026/12/05/the-humanoid-robot-stock-nobody-is-talking-about-could-be-2027s-biggest-winner/?.tsrc=rss","source":"Yahoo Finance"}]}</script>
+<script type="application/json" id="seed-desk">{"updated":"2026-12-05T19:09:21+00:00","replay_of":"2026-12-04 11:30","practice":true,"settings":{"watch":["AAPL","NVDA","TSLA","JPM","XOM","UNH","SPY"],"target_r":2.0,"stop_rule":"or-mid","max_loss":50.0,"budget":5000.0},"rules":{"budget":5000.0,"max_loss":50.0,"flat_by":"15:55","trades_per_day":3},"crew":{"J":"1 breakout · 6 waiting","A":"5 headlines","R":"7 plans · 2R · or-mid","V":"best SPY 32% target","I":"1/1 pass","S":"XOM 45% of the way to target"},"watch":[{"sym":"AAPL","status":"waiting","reason":"last close $347.47 (11:25 bar), $3.45 under the range high $350.92 (-0.98%)","price":347.01,"prev":346.85,"pct":0.05,"range":{"high":350.92,"low":348.1},"outcome":{"p_target":0.2187,"p_stop":0.6171,"p_neither":0.1642,"p_green":0.3403,"median_close":350.67,"p5_close":346.43,"p95_close":354.84,"avg_R":-0.1,"replays":10000,"bands":[[350.92,350.92,350.92,350.92,350.92],[350.0,350.49,350.84,351.18,351.68],[349.55,350.28,350.76,351.24,352.0],[349.22,350.1,350.73,351.35,352.29],[348.9,350.07,350.77,351.45,352.55],[348.83,350.06,350.84,351.58,352.86],[348.76,350.05,350.88,351.69,353.06],[348.68,350.0,350.91,351.78,353.17],[348.55,349.89,350.91,351.8,353.24],[348.47,349.87,350.87,351.85,353.34],[348.27,349.8,350.81,351.82,353.38],[348.16,349.73,350.84,351.88,353.53],[348.1,349.67,350.8,351.93,353.59],[347.9,349.63,350.76,351.95,353.77],[347.71,349.52,350.74,351.96,353.8],[347.68,349.51,350.76,351.95,353.93],[347.59,349.51,350.78,352.04,353.97],[347.58,349.47,350.8,352.12,354.09],[347.51,349.45,350.79,352.15,354.16],[347.41,349.43,350.82,352.18,354.18],[347.33,349.38,350.78,352.18,354.28],[347.3,349.32,350.78,352.2,354.37],[347.19,349.32,350.81,352.23,354.44],[347.06,349.33,350.82,352.29,354.55],[347.07,349.29,350.83,352.28,354.5],[346.98,349.31,350.8,352.33,354.6],[346.76,349.25,350.81,352.37,354.64],[346.37,349.08,350.74,352.38,354.78]],"history":{"sessions":57,"triggered":28,"target":5,"stop":11,"close":12,"avg_R":0.131},"verdict":"Leans toward the stop: at 2R the target has to come first in 33 % of the replays that hit one side; it did in 26 % (target first 21.9 % vs stop first 61.7 %).","entry":350.92,"stop":349.51,"target":353.74,"time":"11:30 AM","until":"16:00","kind":"if it breaks out"}},{"sym":"NVDA","status":"waiting","reason":"last close $138.45 (11:25 bar), $2.73 under the range high $141.18 (-1.93%)","price":138.4,"prev":150.57,"pct":-8.08,"range":{"high":141.18,"low":138.63},"outcome":{"p_target":0.1639,"p_stop":0.5668,"p_neither":0.2693,"p_green":0.3579,"median_close":140.83,"p5_close":137.49,"p95_close":144.25,"avg_R":-0.118,"replays":10000,"bands":[[141.18,141.18,141.18,141.18,141.18],[140.37,140.9,141.16,141.36,141.72],[140.08,140.78,141.15,141.49,142.03],[139.85,140.72,141.18,141.64,142.35],[139.66,140.68,141.21,141.72,142.58],[139.56,140.61,141.21,141.82,142.8],[139.41,140.53,141.19,141.83,142.87],[139.3,140.43,141.13,141.87,142.91],[139.14,140.33,141.09,141.87,143.01],[139.06,140.3,141.04,141.89,143.05],[139.0,140.24,141.08,141.93,143.06],[138.95,140.22,141.09,141.95,143.16],[138.83,140.13,141.08,141.97,143.29],[138.75,140.13,141.08,142.01,143.38],[138.65,140.08,141.05,141.99,143.4],[138.61,140.01,141.0,141.98,143.43],[138.45,139.95,140.97,141.93,143.41],[138.29,139.91,140.89,141.97,143.37],[138.07,139.85,140.83,141.9,143.48],[137.98,139.75,140.78,141.85,143.56],[137.84,139.68,140.72,141.84,143.55],[137.7,139.6,140.71,141.85,143.58],[137.73,139.59,140.71,141.9,143.68],[137.72,139.57,140.74,141.94,143.74],[137.55,139.57,140.75,142.01,143.77],[137.59,139.57,140.75,142.05,143.79],[137.6,139.51,140.8,142.14,144.02],[137.5,139.49,140.8,142.23,144.23]],"history":{"sessions":57,"triggered":31,"target":1,"stop":15,"close":15,"avg_R":-0.288},"verdict":"Leans toward the stop: at 2R the target has to come first in 33 % of the replays that hit one side; it did in 22 % (target first 16.4 % vs stop first 56.7 %).","entry":141.18,"stop":139.9,"target":143.74,"time":"11:30 AM","until":"16:00","kind":"if it breaks out"}},{"sym":"TSLA","status":"waiting","reason":"last close $413.87 (11:25 bar), $10.70 under the range high $424.57 (-2.52%)","price":413.55,"prev":424.76,"pct":-2.64,"range":{"high":424.57,"low":417.54},"outcome":{"p_target":0.1686,"p_stop":0.4993,"p_neither":0.3321,"p_green":0.4089,"median_close":424.39,"p5_close":415.83,"p95_close":433.06,"avg_R":-0.014,"replays":10000,"bands":[[424.57,424.57,424.57,424.57,424.57],[422.38,423.71,424.39,425.06,426.47],[421.93,423.42,424.49,425.42,427.1],[421.21,423.32,424.5,425.76,427.78],[420.58,423.1,424.52,425.95,428.18],[420.2,422.78,424.43,426.04,428.86],[420.0,422.64,424.41,426.18,429.17],[419.84,422.66,424.5,426.4,429.34],[419.59,422.51,424.56,426.45,429.64],[419.26,422.28,424.44,426.47,429.88],[418.98,422.25,424.44,426.53,430.31],[418.74,422.24,424.44,426.69,430.23],[418.61,422.17,424.49,426.88,430.44],[418.29,422.18,424.66,427.03,430.83],[418.18,422.22,424.65,427.11,430.85],[417.86,422.02,424.52,427.13,430.91],[417.77,421.8,424.5,427.13,431.17],[417.52,421.75,424.52,427.12,431.12],[417.36,421.48,424.36,427.04,431.11],[417.11,421.41,424.31,426.98,431.22],[416.9,421.38,424.25,427.11,431.35],[416.82,421.35,424.3,427.1,431.7],[416.78,421.32,424.27,427.12,431.8],[416.67,421.21,424.22,427.22,432.23],[416.58,421.29,424.41,427.4,432.52],[416.54,421.26,424.42,427.52,432.44],[416.25,421.19,424.38,427.6,432.69],[415.77,421.02,424.32,427.94,433.08]],"history":{"sessions":57,"triggered":35,"target":3,"stop":17,"close":15,"avg_R":-0.18},"verdict":"Leans toward the stop: at 2R the target has to come first in 33 % of the replays that hit one side; it did in 25 % (target first 16.9 % vs stop first 49.9 %).","entry":424.57,"stop":421.05,"target":431.61,"time":"11:30 AM","until":"16:00","kind":"if it breaks out"}},{"sym":"JPM","status":"waiting","reason":"last close $319.19 (11:25 bar), $3.32 under the range high $322.51 (-1.03%)","price":319.22,"prev":320.91,"pct":-0.53,"range":{"high":322.51,"low":320.09},"outcome":{"p_target":0.249,"p_stop":0.606,"p_neither":0.145,"p_green":0.3564,"median_close":322.35,"p5_close":318.46,"p95_close":326.37,"avg_R":-0.038,"replays":10000,"bands":[[322.51,322.51,322.51,322.51,322.51],[321.64,322.1,322.44,322.8,323.32],[321.29,321.97,322.41,322.91,323.58],[321.05,321.85,322.45,323.01,323.87],[320.9,321.86,322.5,323.15,324.14],[320.87,321.84,322.58,323.31,324.32],[320.72,321.82,322.62,323.41,324.5],[320.67,321.8,322.6,323.49,324.62],[320.56,321.75,322.63,323.5,324.72],[320.41,321.66,322.6,323.5,324.8],[320.22,321.58,322.57,323.54,324.83],[320.17,321.47,322.6,323.55,324.95],[320.04,321.46,322.55,323.61,325.0],[319.85,321.47,322.55,323.57,325.1],[319.77,321.41,322.52,323.63,325.14],[319.63,321.32,322.51,323.6,325.22],[319.49,321.27,322.45,323.55,325.24],[319.38,321.2,322.41,323.57,325.32],[319.3,321.09,322.37,323.59,325.35],[319.17,321.05,322.31,323.61,325.36],[319.15,320.99,322.36,323.68,325.51],[319.07,320.98,322.34,323.7,325.71],[319.02,320.92,322.38,323.73,325.83],[318.92,320.88,322.34,323.72,325.92],[318.82,320.79,322.28,323.74,326.02],[318.68,320.74,322.26,323.76,326.08],[318.58,320.76,322.29,323.8,326.18],[318.39,320.77,322.31,323.93,326.44]],"history":{"sessions":58,"triggered":28,"target":2,"stop":16,"close":10,"avg_R":-0.289},"verdict":"Close to break-even: at 2R the target has to come first in 33 % of the replays that hit one side; it did in 29 % (target first 24.9 % vs stop first 60.6 %).","entry":322.51,"stop":321.3,"target":324.93,"time":"11:30 AM","until":"16:00","kind":"if it breaks out"}},{"sym":"XOM","status":"triggered","reason":"the 10:55 bar closed above the range high","price":162.44,"prev":161.37,"pct":0.66,"range":{"high":162.16,"low":160.68},"outcome":{"p_target":0.2413,"p_stop":0.5603,"p_neither":0.1984,"p_green":0.39,"median_close":162.17,"p5_close":159.82,"p95_close":164.39,"avg_R":0.022,"replays":10000,"bands":[[162.18,162.18,162.18,162.18,162.18],[161.61,161.98,162.19,162.4,162.69],[161.37,161.92,162.22,162.52,162.95],[161.3,161.88,162.24,162.6,163.11],[161.18,161.79,162.22,162.66,163.22],[161.1,161.79,162.23,162.67,163.33],[160.98,161.73,162.22,162.71,163.42],[160.85,161.69,162.19,162.73,163.49],[160.81,161.67,162.21,162.76,163.52],[160.68,161.64,162.21,162.78,163.59],[160.62,161.62,162.21,162.79,163.6],[160.57,161.56,162.18,162.78,163.65],[160.51,161.53,162.18,162.79,163.66],[160.45,161.49,162.17,162.81,163.72],[160.4,161.48,162.19,162.85,163.79],[160.4,161.5,162.21,162.88,163.82],[160.42,161.5,162.21,162.91,163.86],[160.39,161.49,162.22,162.92,163.89],[160.39,161.49,162.24,162.95,163.96],[160.35,161.51,162.27,162.97,164.03],[160.33,161.45,162.24,162.95,164.01],[160.23,161.36,162.2,162.88,163.97],[160.11,161.32,162.13,162.87,163.98],[160.13,161.33,162.11,162.88,164.04],[160.07,161.31,162.11,162.9,164.03],[160.06,161.3,162.09,162.93,164.1],[160.01,161.27,162.06,162.95,164.13],[159.95,161.23,162.02,162.9,164.2],[159.9,161.22,162.04,162.94,164.24],[159.88,161.22,162.08,162.97,164.35],[159.74,161.19,162.12,163.01,164.35]],"history":{"sessions":57,"triggered":35,"target":4,"stop":17,"close":14,"avg_R":-0.069},"verdict":"Close to break-even: at 2R the target has to come first in 33 % of the replays that hit one side; it did in 30 % (target first 24.1 % vs stop first 56.0 %).","entry":162.18,"stop":161.42,"target":163.7,"time":"11:00 AM","until":"16:00","kind":"breakout"},"trade":{"time":"11:00 AM","entry":162.18,"stop":161.42,"target":163.7,"flat_by":"15:55","stop_label":"opening-range midpoint","shares":"23 shares","value":3730.14,"max_loss":17.48,"verdict":"PASS","reasons":[]}},{"sym":"UNH","status":"waiting","reason":"last close $366.15 (11:25 bar), $4.68 under the range high $370.83 (-1.26%)","price":366.12,"prev":362.97,"pct":0.87,"range":{"high":370.83,"low":367.34},"outcome":{"p_target":0.3162,"p_stop":0.6042,"p_neither":0.0796,"p_green":0.3796,"median_close":371.18,"p5_close":364.83,"p95_close":377.44,"avg_R":0.075,"replays":10000,"bands":[[370.83,370.83,370.83,370.83,370.83],[369.46,370.37,370.83,371.35,372.23],[369.08,370.15,370.9,371.6,372.82],[368.74,370.03,370.94,371.83,373.43],[368.39,369.9,370.95,372.01,373.76],[368.17,369.83,370.91,372.17,373.94],[367.69,369.7,370.99,372.31,374.28],[367.6,369.63,370.98,372.42,374.59],[367.37,369.53,370.96,372.52,374.71],[367.09,369.38,370.99,372.53,374.8],[366.9,369.35,371.07,372.57,374.91],[366.98,369.35,371.05,372.69,375.11],[366.93,369.32,371.13,372.86,375.25],[366.92,369.3,371.12,372.89,375.44],[366.77,369.25,371.08,372.8,375.5],[366.58,369.19,371.04,372.9,375.56],[366.53,369.19,371.14,373.07,375.81],[366.3,369.13,371.1,373.12,376.02],[366.32,369.05,371.04,373.08,376.0],[366.07,368.9,371.03,373.2,376.05],[365.95,368.84,371.03,373.26,376.22],[365.84,368.82,371.1,373.36,376.32],[365.74,368.86,371.09,373.41,376.62],[365.66,368.77,371.08,373.54,376.66],[365.61,368.74,371.06,373.47,376.82],[365.31,368.79,371.09,373.56,376.91],[365.15,368.74,371.09,373.63,377.11],[365.2,368.76,371.24,373.83,377.35]],"history":{"sessions":58,"triggered":32,"target":4,"stop":16,"close":12,"avg_R":-0.217},"verdict":"Close to break-even: at 2R the target has to come first in 33 % of the replays that hit one side; it did in 34 % (target first 31.6 % vs stop first 60.4 %).","entry":370.83,"stop":369.08,"target":374.33,"time":"11:30 AM","until":"16:00","kind":"if it breaks out"}},{"sym":"SPY","status":"waiting","reason":"last close $731.40 (11:25 bar), $4.80 under the range high $736.20 (-0.65%)","price":730.84,"prev":739.18,"pct":-1.13,"range":{"high":736.2,"low":733.16},"outcome":{"p_target":0.3168,"p_stop":0.6545,"p_neither":0.0287,"p_green":0.338,"median_close":735.58,"p5_close":728.92,"p95_close":742.48,"avg_R":-0.008,"replays":10000,"bands":[[736.2,736.2,736.2,736.2,736.2],[734.75,735.66,736.14,736.57,737.46],[734.23,735.43,736.16,736.86,738.11],[733.54,735.29,736.21,737.08,738.65],[733.38,735.19,736.31,737.46,739.36],[733.03,735.12,736.39,737.64,739.86],[732.86,735.04,736.41,737.88,740.18],[732.67,734.85,736.34,737.81,740.44],[732.29,734.72,736.25,737.89,740.55],[732.06,734.57,736.15,737.89,740.55],[731.84,734.4,736.17,737.97,740.8],[731.66,734.36,736.08,738.04,740.8],[731.51,734.23,736.15,738.12,741.06],[731.23,734.28,736.16,738.21,741.12],[731.23,734.23,736.18,738.31,741.3],[730.97,734.12,736.1,738.39,741.44],[730.74,733.98,736.14,738.32,741.68],[730.6,733.88,736.05,738.29,741.72],[730.38,733.69,735.89,738.2,741.59],[730.03,733.51,735.86,738.21,741.63],[729.91,733.44,735.8,738.09,741.57],[729.68,733.22,735.8,738.1,741.47],[729.61,733.13,735.76,738.13,741.64],[729.47,733.08,735.76,738.14,741.79],[729.47,733.08,735.75,738.2,741.93],[729.36,732.99,735.71,738.2,742.1],[729.15,732.88,735.73,738.3,742.43],[728.77,732.69,735.61,738.29,742.49]],"history":{"sessions":58,"triggered":40,"target":16,"stop":23,"close":1,"avg_R":0.233},"verdict":"Close to break-even: at 2R the target has to come first in 33 % of the replays that hit one side; it did in 33 % (target first 31.7 % vs stop first 65.5 %).","entry":736.2,"stop":734.68,"target":739.24,"time":"11:30 AM","until":"16:00","kind":"if it breaks out"}}],"headlines":[{"sym":"JPM","time":"2026-12-05T18:47:00+00:00","title":"Jobs report shakes up 2027 Fed rate bets","url":"https://www.thestreet.com/fed/december-fed-rate-hike-2027-forecast-november-jobs?.tsrc=rss","source":"Yahoo Finance"},{"sym":"NVDA","time":"2026-12-05T18:46:24+00:00","title":"Dow Jones Futures: S&P 500 Breaks Support, Nvidia Delays 10-Q; Four Stocks In Buy Areas","url":"https://finance.yahoo.com/m/2a4af5f2-5e3e-3b8f-a403-909c0670157a/dow-jones-futures%3A-s%26p-500.html?.tsrc=rss","source":"Yahoo Finance"},{"sym":"NVDA","time":"2026-12-05T18:35:02+00:00","title":"Kraft Heinz Is Down Almost 75% From Its Peak. Here's How Much $10,000 Pays in Dividends Now.","url":"https://www.fool.com/investing/2026/12/05/kraft-heinz-is-down-almost-75-from-its-peak-here-s-how-much-usd10-000-pays-in-dividends-now/?.tsrc=rss","source":"Yahoo Finance"},{"sym":"NVDA","time":"2026-12-05T18:16:12+00:00","title":"Why Cerebras Systems Stock Surged This Week","url":"https://www.fool.com/coverage/market-movers/2026/12/05/why-cerebras-systems-stock-surged-this-week/?.tsrc=rss","source":"Yahoo Finance"},{"sym":"TSLA","time":"2026-12-05T18:05:02+00:00","title":"The Humanoid Robot Stock Nobody Is Talking About Could Be 2027's Biggest Winner","url":"https://www.fool.com/investing/2026/12/05/the-humanoid-robot-stock-nobody-is-talking-about-could-be-2027s-biggest-winner/?.tsrc=rss","source":"Yahoo Finance"}]}</script>
 <script>
 {
-const AG=[['SCOUT','#5ee7ff'],['WIRE','#8fb8ff'],['PLAN','#7dffd0'],['ORACLE','#ffc46b'],['GUARD','#c9a8ff']];
-const EX={AAPL:'NASDAQ',NVDA:'NASDAQ',TSLA:'NASDAQ',AMZN:'NASDAQ',MSFT:'NASDAQ',GOOGL:'NASDAQ',META:'NASDAQ',JPM:'NYSE',XOM:'NYSE',UNH:'NYSE',SPY:'AMEX'};
+const ART='https://claude.ai/artifact/7xYiYZ7fSqirtJSxw3QqS7';
+const AG=[
+ {k:'J',c:'#5ee7ff',role:'Scout',job:'finds breakouts'},
+ {k:'A',c:'#8fb8ff',role:'Wire',job:'reads the headlines'},
+ {k:'R',c:'#7dffd0',role:'Planner',job:'sets entry, stop, target'},
+ {k:'V',c:'#ffc46b',role:'Oracle',job:'replays trades 10,000 times'},
+ {k:'I',c:'#c9a8ff',role:'Guard',job:'sizes trades, checks limits'},
+ {k:'S',c:'#ff9ecf',role:'Sentry',job:'watches open trades'}];
+const EX={AAPL:'NASDAQ',NVDA:'NASDAQ',TSLA:'NASDAQ',AMZN:'NASDAQ',MSFT:'NASDAQ',GOOGL:'NASDAQ',META:'NASDAQ',AMD:'NASDAQ',NFLX:'NASDAQ',JPM:'NYSE',XOM:'NYSE',UNH:'NYSE',KO:'NYSE',BAC:'NYSE',SPY:'AMEX',QQQ:'NASDAQ'};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const usd=n=>n==null?'–':'$'+Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const pct=n=>n==null?'–':(n>0?'+':n<0?'−':'')+Math.abs(n).toFixed(2)+'%';
-const PROBES=[[300,58],[536,190],[470,452],[130,452],[64,190]];
-let D={},sel=null;
+const P=n=>n==null?'–':Math.round(n*100)+'%';
+const STARS=[[300,52],[528,150],[548,372],[300,488],[52,372],[72,150]];
+let D={},sel=null,who=0,db=null,ask=null,orders=[],chats={};
 
+/* ---------- black hole ---------- */
 function hole(){
   let s=11,stars='';
   const rnd=()=>(s=s*16807%2147483647)/2147483647;
-  for(let i=0;i<170;i++){const x=rnd()*600,y=rnd()*560,r=rnd()<.9?.5+rnd()*.7:1.2+rnd()*.8;stars+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(2)}" fill="#fff" opacity="${(.25+rnd()*.6).toFixed(2)}"${i%9===0?' class="tw" style="animation-delay:-'+(rnd()*5).toFixed(1)+'s"':''}/>`;}
-  const rings=(cls,rx,ry,w,op,dash,grad)=>`<ellipse class="${cls}" cx="300" cy="280" rx="${rx}" ry="${ry}" fill="none" stroke="url(#${grad})" stroke-width="${w}" stroke-opacity="${op}" stroke-dasharray="${dash}"/>`;
-  let disk='',front='';
-  for(let k=0;k<14;k++){const rx=112+k*11,ry=rx*.2,w=k<4?5:3.5,op=(1-k/16).toFixed(2);
-    disk+=`<ellipse cx="300" cy="280" rx="${rx}" ry="${ry.toFixed(1)}" fill="none" stroke="url(#beam)" stroke-width="${w}" stroke-opacity="${op}"/>`;}
-  const streaks=rings('fl1',150,30,2,.55,'40 22 8 30','beam')+rings('fl2',128,25.6,1.6,.7,'22 18 4 26','beam')+rings('fl3',190,38,1.4,.4,'60 40 10 50','beam');
+  for(let i=0;i<170;i++){const x=rnd()*600,y=rnd()*540,r=rnd()<.9?.5+rnd()*.7:1.2+rnd()*.8;stars+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(2)}" fill="#fff" opacity="${(.25+rnd()*.6).toFixed(2)}"${i%9===0?' class="tw" style="animation-delay:-'+(rnd()*5).toFixed(1)+'s"':''}/>`;}
+  let disk='';
+  for(let k=0;k<14;k++){const rx=112+k*11;disk+=`<ellipse cx="300" cy="270" rx="${rx}" ry="${(rx*.2).toFixed(1)}" fill="none" stroke="url(#beam)" stroke-width="${k<4?5:3.5}" stroke-opacity="${(1-k/16).toFixed(2)}"/>`;}
+  const st=(c,rx,w,o,d)=>`<ellipse class="${c}" cx="300" cy="270" rx="${rx}" ry="${(rx*.2).toFixed(1)}" fill="none" stroke="url(#beam)" stroke-width="${w}" stroke-opacity="${o}" stroke-dasharray="${d}"/>`;
+  const streaks=st('fl1',150,2,.55,'40 22 8 30')+st('fl2',128,1.6,.7,'22 18 4 26')+st('fl3',190,1.4,.4,'60 40 10 50');
   return `<defs>
    <radialGradient id="neb1" cx=".2" cy=".25" r=".5"><stop offset="0" stop-color="#1b2b5c" stop-opacity=".55"/><stop offset="1" stop-color="#02040a" stop-opacity="0"/></radialGradient>
    <radialGradient id="neb2" cx=".85" cy=".8" r=".45"><stop offset="0" stop-color="#3a1640" stop-opacity=".45"/><stop offset="1" stop-color="#02040a" stop-opacity="0"/></radialGradient>
@@ -150,86 +179,204 @@ function hole(){
    <linearGradient id="beam" x1="0" x2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset=".25" stop-color="#ffd27a"/><stop offset=".6" stop-color="#ff7a1a"/><stop offset="1" stop-color="#5a1400"/></linearGradient>
    <linearGradient id="lens" x1="0" x2="1"><stop offset="0" stop-color="#fff3d6"/><stop offset=".5" stop-color="#ffb347"/><stop offset="1" stop-color="#7a2200"/></linearGradient>
    <radialGradient id="ph" cx=".5" cy=".5" r=".5"><stop offset=".86" stop-color="#000"/><stop offset=".93" stop-color="#ffe2a8"/><stop offset="1" stop-color="#ff8a2a" stop-opacity="0"/></radialGradient>
-   <clipPath id="back"><rect x="0" y="0" width="600" height="280"/></clipPath>
-   <clipPath id="frontc"><rect x="0" y="280" width="600" height="280"/></clipPath>
+   <radialGradient id="sglow" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".25" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+   <clipPath id="back"><rect x="0" y="0" width="600" height="270"/></clipPath>
+   <clipPath id="frontc"><rect x="0" y="270" width="600" height="270"/></clipPath>
    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter>
   </defs>
-  <rect width="600" height="560" fill="#02040a"/>
-  <rect width="600" height="560" fill="url(#neb1)"/><rect width="600" height="560" fill="url(#neb2)"/>
+  <rect width="600" height="540" fill="#02040a"/><rect width="600" height="540" fill="url(#neb1)"/><rect width="600" height="540" fill="url(#neb2)"/>
   ${stars}
-  <circle cx="300" cy="280" r="230" fill="url(#halo)"/>
-  <g transform="rotate(-8 300 280)">
+  <circle cx="300" cy="270" r="230" fill="url(#halo)"/>
+  <g transform="rotate(-8 300 270)">
    <g clip-path="url(#back)">${disk}${streaks}</g>
-   <g filter="url(#glow)" opacity=".8"><path d="M190 280 A110 104 0 0 1 410 280" fill="none" stroke="url(#lens)" stroke-width="16"/></g>
-   <path d="M190 280 A110 104 0 0 1 410 280" fill="none" stroke="url(#lens)" stroke-width="7"/>
-   <path d="M206 284 A94 80 0 0 0 394 284" fill="none" stroke="url(#lens)" stroke-width="3" stroke-opacity=".7"/>
-   <circle cx="300" cy="280" r="96" fill="url(#ph)"/>
-   <circle cx="300" cy="280" r="84" fill="#000"/>
-   <circle cx="300" cy="280" r="86.5" fill="none" stroke="#fff1cf" stroke-width="1.6" stroke-opacity=".9"/>
+   <g filter="url(#glow)" opacity=".8"><path d="M190 270 A110 104 0 0 1 410 270" fill="none" stroke="url(#lens)" stroke-width="16"/></g>
+   <path d="M190 270 A110 104 0 0 1 410 270" fill="none" stroke="url(#lens)" stroke-width="7"/>
+   <path d="M206 274 A94 80 0 0 0 394 274" fill="none" stroke="url(#lens)" stroke-width="3" stroke-opacity=".7"/>
+   <circle cx="300" cy="270" r="96" fill="url(#ph)"/>
+   <circle cx="300" cy="270" r="84" fill="#000"/>
+   <circle cx="300" cy="270" r="86.5" fill="none" stroke="#fff1cf" stroke-width="1.6" stroke-opacity=".9"/>
    <g clip-path="url(#frontc)">${disk}${streaks}</g>
   </g>
-  <text id="big" x="300" y="250" text-anchor="middle" font-size="38" font-weight="700" fill="#e8f6ff">–</text>
-  <text id="small" x="300" y="270" text-anchor="middle" font-size="12" fill="#8fb0c4">breakouts</text>
-  <g id="probes"></g>`;
+  <text id="big" x="300" y="240" text-anchor="middle" font-size="36" font-weight="700" fill="#e8f6ff">–</text>
+  <text id="small" x="300" y="262" text-anchor="middle" font-size="12" fill="#8fb0c4">breakouts</text>
+  <g id="stars"></g>`;
 }
-function probe(i,st){
-  const [x,y]=PROBES[i],c=AG[i][1],on=st!=='idle';
-  const badge=st==='done'?`<circle cx="15" cy="-15" r="8" fill="#7dffb2"/><path d="M11 -15 L14 -12 L19 -18" stroke="#02040a" stroke-width="2.5" fill="none"/>`
-    :st==='alert'?`<circle cx="15" cy="-15" r="8" fill="#ff7b7b"/><path d="M15 -20 V-14 M15 -11 V-10" stroke="#02040a" stroke-width="2.5"/>`:'';
-  return `<g class="probe" transform="translate(${x} ${y})">
-   <line x1="0" y1="0" x2="${(300-x)*.18}" y2="${(280-y)*.18}" stroke="${c}" stroke-opacity=".35"/>
-   <circle r="20" fill="#02040a" stroke="${c}" stroke-opacity="${on?.95:.35}" stroke-width="2"/>
-   <circle r="13" fill="none" stroke="${c}" stroke-opacity=".4" stroke-dasharray="3 4"/>
-   <circle class="core" r="6" fill="${c}" opacity="${on?1:.45}"/>${badge}
-   <text y="${y>280?38:-28}" text-anchor="middle" font-size="14" font-weight="700" fill="${c}">${AG[i][0]}</text></g>`;
+function star(i){
+  const [x,y]=STARS[i],a=AG[i],d=`style="animation-delay:-${(i*.55).toFixed(2)}s"`;
+  const below=y>270;
+  return `<g class="star${i===who?' on':''}" data-i="${i}" tabindex="0" role="button" aria-label="${a.k}, ${a.role}" transform="translate(${x} ${y})">
+   <circle r="34" fill="transparent"/>
+   <circle class="sel" r="30" fill="none" stroke="${a.c}" stroke-width="2" stroke-dasharray="4 5" opacity="0"/>
+   <circle class="halo" r="26" fill="${a.c}" opacity=".28"/>
+   <circle r="16" fill="url(#sglow)"/>
+   <g class="spark" ${d}><path d="M0 -24 C2 -6 6 -2 24 0 C6 2 2 6 0 24 C-2 6 -6 2 -24 0 C-6 -2 -2 -6 0 -24Z" fill="${a.c}"/><path d="M0 -12 C1 -3 3 -1 12 0 C3 1 1 3 0 12 C-1 3 -3 1 -12 0 C-3 -1 -1 -3 0 -12Z" fill="#fff"/></g>
+   <text y="${below?48:-36}" text-anchor="middle" font-size="18" font-weight="700" fill="${a.c}">${a.k}</text></g>`;
 }
-const SETUP={waiting:'waiting',triggered:'breakout',expired:'no entry',closed:'closed',error:'no data'};
-function tvSym(s){return (EX[s]||'NASDAQ')+':'+s}
+function drawStars(){$('stars').innerHTML=AG.map((_,i)=>star(i)).join('');}
+
+/* ---------- agent panel ---------- */
+const W=()=>D.watch||[];
+const row=s=>W().find(w=>w.sym===s);
+const STAT={waiting:'waiting',triggered:'breakout',expired:'no entry',closed:'closed',error:'no data'};
+function report(i){
+  const w=W(),r=row(sel)||{},o=r.outcome,t=r.trade,set=D.settings||{};
+  const li=(a,b)=>`<li><span>${a}</span><small>${b}</small></li>`;
+  switch(AG[i].k){
+   case 'J':return w.map(x=>li(`<b>${esc(x.sym)}</b> ${esc(STAT[x.status]||x.status)}`,x.range&&x.range.high?`range ${usd(x.range.low)}–${usd(x.range.high)}`:'')).join('');
+   case 'A':return (D.headlines||[]).map(h=>li(`<b>${esc(h.sym)}</b> ${/^https:\/\//.test(h.url||'')?`<a href="${esc(h.url)}" target="_blank" rel="noopener">${esc(h.title)}</a>`:esc(h.title)}`,h.time?new Date(h.time).toLocaleTimeString('de-DE',{timeZone:'Europe/Berlin',hour:'2-digit',minute:'2-digit'}):'')).join('')||li('No fresh headlines','');
+   case 'R':return (o?li(`<b>${esc(sel)}</b> entry ${usd(o.entry)} · stop ${usd(o.stop)} · target ${usd(o.target)}`,esc(o.kind)):li(`${esc(sel||'')} no opening range yet`,''))+li(`Target ${esc(set.target_r??2)}R · stop ${esc(set.stop_rule||'or-mid')}`,'rules');
+   case 'V':return o?li(`<b>${esc(sel)}</b> target ${P(o.p_target)} · stop ${P(o.p_stop)} · open ${P(o.p_neither)}`,(o.replays||10000).toLocaleString('en-US')+' replays')+(o.history&&o.history.triggered?li(`Past ${o.history.triggered} fires: ${o.history.target} target · ${o.history.stop} stop`,`${o.history.sessions} days`):''):li('Nothing to replay yet','');
+   case 'I':return (t?li(`<b>${esc(sel)}</b> ${esc(t.shares)} · ${usd(t.value)} · max loss ${usd(t.max_loss)}`,t.verdict==='PASS'?'<span class="up">pass</span>':'<span class="down">blocked</span>'):'')+li(`Account ${usd(set.budget??5000)} · max loss ${usd(set.max_loss??50)}`,'practice');
+   case 'S':return w.filter(x=>x.trade).map(x=>li(`<b>${esc(x.sym)}</b> ${usd(x.price)} · stop ${usd(x.trade.stop)} · target ${usd(x.trade.target)}`,`out by ${esc(x.trade.flat_by)}`)).join('')||li('No open trade','');
+  }
+}
+const ORDERS={
+ J:()=>`<form id="addf"><input id="addsym" maxlength="6" placeholder="Add ticker" aria-label="Add a ticker" autocapitalize="characters"><button class="btn" type="submit">Add</button></form>`+(sel?`<button class="chip" data-o="watch_remove" data-v="${esc(sel)}" style="margin-top:6px">Drop ${esc(sel)}</button>`:''),
+ R:()=>[1,1.5,2,3].map(v=>`<button class="chip" data-o="target_r" data-v="${v}" aria-pressed="${(D.settings||{}).target_r==v}">${v}R</button>`).join('')+['or-mid','or-low'].map(v=>`<button class="chip" data-o="stop_rule" data-v="${v}" aria-pressed="${(D.settings||{}).stop_rule===v}">stop ${v.slice(3)}</button>`).join(''),
+ I:()=>[25,50,100].map(v=>`<button class="chip" data-o="max_loss" data-v="${v}" aria-pressed="${(D.settings||{}).max_loss==v}">max $${v}</button>`).join('')+[2500,5000,10000].map(v=>`<button class="chip" data-o="budget" data-v="${v}" aria-pressed="${(D.settings||{}).budget==v}">$${v/1000}k</button>`).join('')
+};
+const LABEL={watch_add:v=>'add '+v,watch_remove:v=>'drop '+v,target_r:v=>'target '+v+'R',stop_rule:v=>'stop '+v,max_loss:v=>'max loss $'+v,budget:v=>'account $'+v,focus:v=>'focus '+v};
+function valid(o){
+  if(!o||!LABEL[o.type])return null;
+  const v=o.value;
+  if(o.type==='watch_add'||o.type==='watch_remove'||o.type==='focus'){const s=String(v||'').toUpperCase().trim();return /^[A-Z][A-Z.\-]{0,5}$/.test(s)?{type:o.type,value:s}:null;}
+  if(o.type==='target_r'){const n=+v;return [1,1.5,2,3].includes(n)?{type:o.type,value:n}:null;}
+  if(o.type==='stop_rule')return ['or-mid','or-low'].includes(v)?{type:o.type,value:v}:null;
+  if(o.type==='max_loss'){const n=+v;return n>=10&&n<=200?{type:o.type,value:Math.round(n)}:null;}
+  if(o.type==='budget'){const n=+v;return n>=500&&n<=50000?{type:o.type,value:Math.round(n)}:null;}
+  return null;
+}
+function drawAgent(){
+  const a=AG[who],c=D.crew||{},log=chats[a.k]||[];
+  const live=!!(ask&&db);
+  $('agent').innerHTML=`<div class="wh"><h2><b style="color:${a.c}">${a.k}</b>${a.role}</h2><span>${a.job}</span></div>
+   <p class="say">${esc(c[a.k]||'Waiting for the first desk run.')}</p>
+   <ul class="rep">${report(who)}</ul>
+   ${ORDERS[a.k]?`<div class="chips">${ORDERS[a.k]()}</div>`:''}
+   <div class="chat" id="chat">${log.map(m=>`<div class="msg ${m.me?'me':'ag'}" style="--c:${a.c}">${esc(m.t)}${m.o?`<div class="q">Order: ${esc(LABEL[m.o.type](m.o.value))} <button class="chip" data-queue='${esc(JSON.stringify(m.o))}'>${m.o.type==='focus'?'Show':'Queue'}</button></div>`:''}</div>`).join('')}</div>
+   ${live?`<form id="askf"><input id="askq" maxlength="300" placeholder="Talk to ${a.k}…" aria-label="Message to ${a.k}" autocomplete="off"><button class="btn main" type="submit">Send</button></form>`
+     :`<p class="note">${ask===false?'Talking needs the Claude version: ':'Talk and give orders in the Claude version: '}<a href="${ART}" target="_blank" rel="noopener">open it</a></p>`}
+   ${orders.length?`<ul class="orders">${orders.map(o=>`<li><span>${esc(o.by||'')} · ${esc(LABEL[o.type]?LABEL[o.type](o.value):o.type)} · <i>${esc(o.status)}</i></span>${o.status==='pending'?`<button data-del="${esc(o.id)}" aria-label="Cancel order">✕</button>`:''}</li>`).join('')}</ul>`:''}`;
+  const ch=$('chat');if(ch)ch.scrollTop=ch.scrollHeight;
+  document.querySelectorAll('.star').forEach((g,i)=>g.classList.toggle('on',i===who));
+}
+async function queue(o,by){
+  o=valid(o);if(!o)return;
+  if(o.type==='focus'){pick(o.value);return;}
+  if(!db){alert0('Orders need the Claude version.');return;}
+  try{await db.collection('orders').add({type:o.type,value:o.value,by,status:'pending',at:new Date().toISOString()});}
+  catch(e){alert0('Could not save the order.');}
+}
+function alert0(t){const ch=$('chat');if(ch){const d=document.createElement('div');d.className='msg ag';d.style.setProperty('--c','#ff7b7b');d.textContent=t;ch.appendChild(d);}}
+async function talk(q){
+  const a=AG[who];(chats[a.k]=chats[a.k]||[]).push({me:1,t:q});drawAgent();
+  const ctx={agent:a.k,role:a.role,job:a.job,selected:sel,crew:D.crew,settings:D.settings,updated:D.updated,replay_of:D.replay_of,
+    watch:W().map(w=>({sym:w.sym,status:w.status,price:w.price,pct:w.pct,range:w.range,trade:w.trade,outcome:w.outcome&&Object.fromEntries(Object.entries(w.outcome).filter(([k])=>k!=='bands'))})),
+    headlines:(D.headlines||[]).map(h=>({sym:h.sym,title:h.title})),pending_orders:orders.filter(o=>o.status==='pending').map(o=>({type:o.type,value:o.value}))};
+  const hist=(chats[a.k]||[]).slice(-8).map(m=>(m.me?'User: ':a.k+': ')+m.t).join('\n');
+  const prompt=`You are ${a.k}, the ${a.role} on Crew Command, a PRACTICE day-trading desk (no broker, no real money). Your job: ${a.job}. Six agents: J scout, A wire, R planner, V oracle (10,000-replay simulation), I guard (sizing, limits), S sentry.
+Answer only from the desk data below; if it is not there, say so. Be brief (under 60 words), plain, in the user's language. Never promise profits or give personal financial advice; odds are a simulation from the last 60 days, not a prediction.
+If, and only if, the user clearly asks for a change, return one order: watch_add / watch_remove (ticker), target_r (1, 1.5, 2 or 3), stop_rule ("or-mid" or "or-low"), max_loss (10-200 USD), budget (500-50000 USD), or focus (ticker, to show it on screen). Orders apply at the next desk run (weekdays 6:37 Nuremberg and 10:20 New York).
+Desk data (JSON): ${JSON.stringify(ctx)}
+Conversation so far:
+${hist}
+Reply as JSON: {"reply": string, "order": null or {"type": string, "value": string or number}}`;
+  try{
+    const r=await ask.json(prompt,{modelTier:'quick',cache:false});
+    const o=valid(r&&r.order);
+    chats[a.k].push({t:String((r&&r.reply)||'…').slice(0,600),o});
+  }catch(e){chats[a.k].push({t:e&&e.code==='rate_limited'?'Busy right now. Try again in a minute.':e&&e.code==='not_granted'?'Talking was not allowed in this view.':'No answer this time.'});}
+  drawAgent();
+}
+
+/* ---------- watchlist, outcome, chart ---------- */
+function drawWatch(){
+  $('watch').innerHTML=W().length?W().map(w=>`<tr><td><button type="button" data-s="${esc(w.sym)}" aria-pressed="${w.sym===sel}"><span class="s">${esc(w.sym)}</span><span class="n">${usd(w.price)}</span><span class="n ${w.pct>0?'up':w.pct<0?'down':''}">${pct(w.pct)}</span><span class="pill ${w.status==='triggered'?'go':''}">${esc(STAT[w.status]||w.status)}</span></button></td></tr>`).join(''):'<tr><td style="padding:10px">No data yet</td></tr>';
+}
+function drawOut(){
+  const r=row(sel),o=r&&r.outcome;
+  if(!o){$('out').innerHTML=`<div class="wh"><h2>Outcome · ${esc(sel||'–')}</h2></div><p class="note">No opening range yet. V runs the odds after the US open.</p>`;return;}
+  const opts=[['target first',o.p_target,'var(--ok)'],['stop first',o.p_stop,'var(--bad)'],['open at the close',o.p_neither,'#7f97a6']].sort((a,b)=>(b[1]||0)-(a[1]||0));
+  const top=opts[0],t=r.trade,h=o.history||{};
+  const seg=(p,c)=>p?`<i style="width:${(p*100).toFixed(1)}%;background:${c}"></i>`:'';
+  $('out').innerHTML=`<div class="wh"><h2>Outcome · ${esc(sel)}</h2><span>${esc(o.kind)}${o.kind!=='breakout'?' at '+usd(o.entry):''}</span></div>
+   <div class="likely"><b style="color:${top[2]}">${esc(top[0])}</b><span>most likely · ${P(top[1])}</span></div>
+   <div class="fig"><svg id="fan" aria-label="Price fan of 10,000 replays"></svg></div>
+   <div class="lv"><div><small>Entry</small><b>${usd(o.entry)}</b></div><div><small>Stop</small><b class="down">${usd(o.stop)}</b></div><div><small>Target</small><b class="up">${usd(o.target)}</b></div><div><small>Median close</small><b>${usd(o.median_close)}</b></div></div>
+   <div class="odds">${seg(o.p_target,'var(--ok)')}${seg(o.p_neither,'#4f6878')}${seg(o.p_stop,'var(--bad)')}</div>
+   <div class="lg"><span style="--c:var(--ok)">target <b>${P(o.p_target)}</b></span><span style="--c:#4f6878">open <b>${P(o.p_neither)}</b></span><span style="--c:var(--bad)">stop <b>${P(o.p_stop)}</b></span>${h.triggered?`<span style="--c:transparent">past: ${h.target}/${h.triggered} hit target</span>`:''}</div>
+   ${t?`<p class="gd ${t.verdict==='PASS'?'ok':'no'}">I: ${esc(t.shares)} · max loss ${usd(t.max_loss)} · ${t.verdict==='PASS'?'pass':'blocked'}</p>`:''}`;
+  fan();
+}
+function fan(){
+  const s=$('fan'),r=row(sel),o=r&&r.outcome;if(!s||!o)return;
+  const B=(o.bands||[]).filter(b=>Array.isArray(b)&&b.length>=5);if(B.length<2){s.innerHTML='';return;}
+  const Wd=s.clientWidth,H=s.clientHeight,L=8,R=Wd<420?62:74,T=10,Bm=18;
+  const vals=B.flat().concat([o.stop,o.target,o.entry]),lo=Math.min(...vals),hi=Math.max(...vals),pad=(hi-lo)*.06||1;
+  const y=v=>T+(1-(v-(lo-pad))/((hi+pad)-(lo-pad)))*(H-T-Bm),x=i=>L+i/(B.length-1)*(Wd-L-R);
+  const area=(a,b)=>B.map((r,i)=>`${i?'L':'M'}${x(i).toFixed(1)} ${y(r[a]).toFixed(1)}`).join('')+B.map((r,i)=>B[B.length-1-i]).map((r,i)=>`L${x(B.length-1-i).toFixed(1)} ${y(r[b]).toFixed(1)}`).join('')+'Z';
+  const line=k=>B.map((r,i)=>`${i?'L':'M'}${x(i).toFixed(1)} ${y(r[k]).toFixed(1)}`).join('');
+  const lvl=(v,c,lab)=>`<line x1="${L}" x2="${Wd-R}" y1="${y(v)}" y2="${y(v)}" stroke="${c}" stroke-dasharray="5 5" stroke-width="1.5"/><text x="${Wd-R+6}" y="${y(v)+4}" fill="${c}">${lab} ${Number(v).toFixed(2)}</text>`;
+  s.innerHTML=`<path d="${area(0,4)}" fill="#5ee7ff" fill-opacity=".12"/><path d="${area(1,3)}" fill="#5ee7ff" fill-opacity=".22"/><path d="${line(2)}" fill="none" stroke="#5ee7ff" stroke-width="2"/>
+   ${lvl(o.target,'#7dffb2','T')}${lvl(o.stop,'#ff7b7b','S')}${lvl(o.entry,'#e8f6ff','E')}
+   <text x="${L}" y="${H-4}" fill="#8fb0c4">${esc(o.time||'entry')}</text><text x="${Wd-R}" y="${H-4}" text-anchor="end" fill="#8fb0c4">4:00 PM</text>`;
+}
 function pick(s){
-  sel=s;$('sym').textContent=s||'–';
-  if(!s)return;
-  const t=tvSym(s);
+  if(!s)return;sel=s;
+  $('sym').textContent=s;
+  const t=(EX[s]||'NASDAQ')+':'+s;
   $('tv').href='https://www.tradingview.com/chart/?symbol='+encodeURIComponent(t);
-  if(!/github\.io$|^localhost$|^127\./.test(location.hostname)){$('chart').innerHTML='<p>Live chart in the home-screen app · or tap Open in TradingView</p>';return finishPick(s);}
-  $('chart').innerHTML=`<p>Loading chart…</p><iframe title="${esc(s)} chart on TradingView" loading="lazy" src="https://s.tradingview.com/widgetembed/?symbol=${encodeURIComponent(t)}&interval=5&theme=dark&style=1&timezone=America%2FNew_York&hide_side_toolbar=1&hide_top_toolbar=0&saveimage=0&toolbarbg=02040a&locale=en"></iframe>`;
-  finishPick(s);
+  $('chart').innerHTML=/github\.io$|^localhost$|^127\./.test(location.hostname)
+    ?`<p>Loading chart…</p><iframe title="${esc(s)} chart" loading="lazy" src="https://s.tradingview.com/widgetembed/?symbol=${encodeURIComponent(t)}&interval=5&theme=dark&style=1&timezone=America%2FNew_York&hide_side_toolbar=1&saveimage=0&toolbarbg=02040a&locale=en"></iframe>`
+    :'<p>Live chart in the home-screen app · or open in TradingView</p>';
+  drawWatch();drawOut();drawAgent();
 }
-function finishPick(s){document.querySelectorAll('#watch button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===s));}
 function draw(d){
-  D=d||{};const W=D.watch||[],crew=D.crew||{};
-  const T=W.filter(w=>w.trade),blocked=T.some(w=>w.trade.verdict&&w.trade.verdict!=='PASS');
-  const st=[W.length?'done':'idle',(D.headlines||[]).length?'done':'idle',T.length?'done':'idle',T.some(w=>w.trade.odds)?'done':'idle',T.length?(blocked?'alert':'done'):'idle'];
-  $('probes').innerHTML=AG.map((_,i)=>probe(i,st[i])).join('');
-  $('big').textContent=W.length?`${T.length}/${W.length}`:'–';
+  D=d||{};const T=W().filter(w=>w.trade);
+  $('big').textContent=W().length?`${T.length}/${W().length}`:'–';
   $('small').textContent=T.length===1?'breakout':'breakouts';
-  $('crew').innerHTML=AG.map(([n,c])=>`<div><b style="color:${c}">${n}</b><span>${esc(crew[n]||'–')}</span></div>`).join('');
-  $('watch').innerHTML=W.length?W.map(w=>`<tr><td><button type="button" data-s="${esc(w.sym)}" aria-pressed="false"><span class="s">${esc(w.sym)}</span><span class="n">${usd(w.price)}</span><span class="n ${w.pct>0?'up':w.pct<0?'down':''}">${pct(w.pct)}</span><span class="pill ${w.status==='triggered'?'go':''}">${esc(SETUP[w.status]||w.status)}</span></button></td></tr>`).join(''):'<tr><td>No data yet</td></tr>';
-  const t=T[0];
-  if(t){
-    const x=t.trade,o=x.odds||{},h=x.history||{};
-    const seg=(p,c)=>p?`<i style="width:${(p*100).toFixed(1)}%;background:${c}"></i>`:'';
-    $('trade').innerHTML=`<h2>${esc(t.sym)} breakout<span>${esc(x.time)} · ${esc(x.shares)} · out by ${esc(x.flat_by)} NY</span></h2>
-     <div class="lv"><div><small>Entry</small><b>${usd(x.entry)}</b></div><div><small>Stop</small><b class="down">${usd(x.stop)}</b></div><div><small>Target</small><b class="up">${usd(x.target)}</b></div><div><small>Max loss</small><b>${usd(x.max_loss)}</b></div><div><small>Past hits</small><b>${h.sessions?`${h.target} / ${h.triggered}`:'–'}</b></div></div>
-     ${x.odds?`<div class="odds" role="img" aria-label="Target first ${(o.p_target*100).toFixed(0)}%, open at close ${(o.p_neither*100).toFixed(0)}%, stop first ${(o.p_stop*100).toFixed(0)}%">${seg(o.p_target,'var(--ok)')}${seg(o.p_neither,'#4f6878')}${seg(o.p_stop,'var(--bad)')}</div>
-     <div class="lg"><span style="--c:var(--ok)">target <b>${(o.p_target*100).toFixed(0)}%</b></span><span style="--c:#4f6878">open <b>${(o.p_neither*100).toFixed(0)}%</b></span><span style="--c:var(--bad)">stop <b>${(o.p_stop*100).toFixed(0)}%</b></span><span style="--c:transparent">10,000 replays</span></div>`:''}
-     <p class="gd ${x.verdict==='PASS'?'ok':'no'}">GUARD ${x.verdict==='PASS'?'✓ pass':'✗ '+esc((x.reasons||[]).join('; '))}</p>`;
-  }else $('trade').innerHTML='<p class="none">No breakout · next scan after the US open</p>';
-  const m=(D.market||[])[0]||'';
   $('fine').textContent=(D.replay_of?`Replay ${D.replay_of} NY · `:'')+'Practice only · no broker · delayed data · not financial advice';
-  if(!sel||!W.some(w=>w.sym===sel))pick((t&&t.sym)||(W[0]&&W[0].sym));else pick(sel);
-  $('mkt').title=m;
+  const keep=sel&&row(sel)?sel:((T[0]||W().find(w=>w.outcome)||W()[0]||{}).sym);
+  if(keep)pick(keep);else{drawWatch();drawOut();drawAgent();}
 }
 function nyClock(){
   const d=new Date(),f=d.toLocaleTimeString('en-GB',{timeZone:'America/New_York',hour:'2-digit',minute:'2-digit'});
-  const wd=d.toLocaleDateString('en-US',{timeZone:'America/New_York',weekday:'short'}),[h,mm]=f.split(':').map(Number),mins=h*60+mm;
+  const wd=d.toLocaleDateString('en-US',{timeZone:'America/New_York',weekday:'short'}),[h,m]=f.split(':').map(Number),mins=h*60+m;
   const open=!['Sat','Sun'].includes(wd)&&mins>=570&&mins<960;
   $('mkt').innerHTML=`${open?'<span class="up">● open</span>':'○ closed'} · New York<b>${f}</b>`;
 }
-$('bh').innerHTML=hole();
+
+/* ---------- events ---------- */
+$('bh').innerHTML=hole();drawStars();
+const choose=g=>{if(!g)return;who=+g.dataset.i;drawAgent();if(innerWidth<900)$('agent').scrollIntoView({behavior:'smooth',block:'start'});};
+$('stars').addEventListener('click',e=>choose(e.target.closest('.star')));
+$('stars').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();choose(e.target.closest('.star'));}});
 $('watch').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(b)pick(b.dataset.s);});
+$('agent').addEventListener('click',e=>{
+  const c=e.target.closest('[data-o]');if(c){queue({type:c.dataset.o,value:c.dataset.v},AG[who].k);return;}
+  const q=e.target.closest('[data-queue]');if(q){try{queue(JSON.parse(q.dataset.queue),AG[who].k);q.disabled=true;q.textContent='Queued';}catch(_){}return;}
+  const x=e.target.closest('[data-del]');if(x&&db){db.collection('orders').doc(x.dataset.del).delete().catch(()=>{});}
+});
+$('agent').addEventListener('submit',e=>{
+  e.preventDefault();
+  if(e.target.id==='askf'){const q=$('askq').value.trim();if(q){$('askq').value='';talk(q);}}
+  if(e.target.id==='addf'){const v=$('addsym').value.trim().toUpperCase();if(v)queue({type:'watch_add',value:v},'J');$('addsym').value='';}
+});
+let rt;new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(fan,80)}).observe(document.body);
+
 try{draw(JSON.parse($('seed-desk').textContent))}catch(e){draw({})}
 fetch('trading.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d)draw(d)}).catch(()=>{});
 nyClock();setInterval(nyClock,15000);
+
+/* Claude version only: talking (sample) and orders (db) */
+if(window.claude&&claude.use){
+  claude.use('sample').then(s=>{ask=s||false;drawAgent();}).catch(()=>{ask=false;drawAgent();});
+  claude.use('db').then(d=>{
+    db=d;if(!d){drawAgent();return;}
+    d.collection('orders').orderBy('at','desc').limit(12).onSnapshot(snap=>{orders=snap.docs.map(x=>({id:x.id,...x.data()}));drawAgent();},()=>{});
+    drawAgent();
+  }).catch(()=>{});
+}
 }
 </script>
 </body>

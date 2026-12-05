@@ -1,0 +1,7 @@
+{
+ "watch": ["AAPL", "NVDA", "TSLA", "JPM", "XOM", "UNH", "SPY"],
+ "target_r": 2.0,
+ "stop_rule": "or-mid",
+ "max_loss": 50,
+ "budget": 5000
+}

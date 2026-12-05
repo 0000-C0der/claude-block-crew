@@ -8,13 +8,16 @@ A Claude Code mod that gives a session a futuristic neon look and a **Block Crew
 
 ## Demo page
 
-`page/index.html` is **Crew Command**, a black-hole trading console you can open in any browser, phone included, or add to your home screen. Its five agents orbit a black hole and run a **practice** day-trading desk on a small US watchlist (AAPL, NVDA, TSLA, JPM, XOM, UNH, SPY):
+`page/index.html` is **Crew Command**, a black-hole trading console you can open in any browser, phone included, or add to your home screen. Six agent stars orbit the black hole and run a **practice** day-trading desk on a small US watchlist:
 
-- **SCOUT** checks each chart for an opening-range breakout.
-- **WIRE** collects the watchlist's headlines.
-- **PLAN** sets the stop (range midpoint), the target (2× the risk) and flat-by 15:55 New York.
-- **ORACLE** replays each plan 10,000 times from the stock's last 60 days, plus every past time the setup fired.
-- **GUARD** sizes it to a $5,000 practice account (max $50 loss a trade) and checks the limits.
+- **J** (scout) checks each chart for an opening-range breakout.
+- **A** (wire) collects the watchlist's headlines.
+- **R** (planner) sets entry, stop and target, and plans ahead for stocks still waiting to break out.
+- **V** (oracle) replays each plan 10,000 times from the stock's last 60 days, plus every past time the setup fired.
+- **I** (guard) sizes breakouts to the practice account and checks the limits.
+- **S** (sentry) watches where an open trade sits between its stop and target.
+
+Tap a star to check in with that agent. The **Outcome** window shows how the selected trade most likely ends: a fan of the 10,000 replays with entry, stop and target, and the odds of each ending. In the Claude version of the page you can also talk to each agent and give orders (add or drop a stock, target 1–3R, stop rule, max loss, account size). Orders wait in a queue and `desk/apply_orders.py` applies them, within fixed limits, at the next desk run. Settings live in `desk/settings.json`.
 
 Tap a stock to see its live TradingView chart (on GitHub Pages), or open it in TradingView.
 
