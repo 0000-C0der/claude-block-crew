@@ -8,7 +8,7 @@ A Claude Code mod that gives a session a futuristic neon look and a **Block Crew
 
 ## Demo page
 
-`page/index.html` is a standalone page of the crew you can open in any browser, phone included: assign pretend jobs, split big jobs across all five bots, and watch them work, finish (✓ DONE) or glitch (✗). It isn't connected to a Claude session.
+`page/index.html` is **Crew Command**, a standalone holographic command deck you can open in any browser, phone included. Five hologram agents orbit a central core; you assign pretend jobs, split missions across all five, and watch them work, finish (✓) or glitch (✗). Side windows show the weather in Nuremberg and a briefing of the day's top news, read from `page/data.json` (researched live when the page was last updated; it isn't fetched by the page itself). It isn't connected to a Claude session.
 
 ## Install
 
