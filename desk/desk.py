@@ -28,15 +28,16 @@ import re
 import subprocess
 import sys
 import tempfile
+import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 TOOLS = os.path.join(ROOT, "vendor", "day-trader-skill")
 SETTINGS = os.path.join(HERE, "settings.json")
 AGENTS = ("J", "A", "R", "V", "I", "S")
-DEFAULTS = {"agents": {"J": "GLD", "A": "GLD", "R": "GLD", "V": "GLD", "I": "AAPL", "S": "UUP"},
+DEFAULTS = {"agents": {"J": "GLD", "A": "GLD", "R": "GLD", "V": "GLD", "I": "GLD", "S": "UUP"},
             "target_r": 2.0, "stop_rule": "or-mid", "max_loss": 50, "budget": 5000}
-NAMES = {"GLD": "Gold", "AAPL": "Apple", "UUP": "US Dollar", "SPY": "S&P 500", "QQQ": "Nasdaq 100",
+NAMES = {"GLD": "Gold CFD", "AAPL": "Apple", "UUP": "US Dollar", "SPY": "S&P 500", "QQQ": "Nasdaq 100",
          "SLV": "Silver", "USO": "Oil", "MSFT": "Microsoft", "NVDA": "Nvidia", "TSLA": "Tesla",
          "AMZN": "Amazon", "GOOGL": "Google", "META": "Meta", "FXE": "Euro"}
 RULES = {
@@ -174,6 +175,44 @@ def check_symbol(sym, base, now, st, cfg):
     return row
 
 
+def yahoo_daily(sym):
+    """Daily closes {date: close} and the latest price from Yahoo's public chart API (GET only)."""
+    url = "https://query2.finance.yahoo.com/v8/finance/chart/%s?interval=1d&range=1mo" % urllib.request.quote(sym)
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        res = json.load(r)["chart"]["result"][0]
+    closes = res["indicators"]["quote"][0]["close"]
+    days = {}
+    for t, c in zip(res.get("timestamp") or [], closes):
+        if c is not None:
+            days[datetime.datetime.fromtimestamp(t - 5 * 3600, datetime.timezone.utc).strftime("%Y-%m-%d")] = c
+    return days, res["meta"].get("regularMarketPrice")
+
+
+def gold_cfd(now):
+    """Gold CFD view of GLD: gold's price (COMEX futures GC=F, a few dollars from spot / CFD
+    quotes) and the gold-per-GLD ratio from the last day both closed, to convert GLD levels."""
+    try:
+        gc, gc_last = yahoo_daily("GC=F")
+        gld, _ = yahoo_daily("GLD")
+    except Exception as e:  # network or format trouble: the desk still runs on GLD
+        return {"error": str(e)[:120]}
+    day = now[:10] if now else None
+    both = sorted(d for d in gc if d in gld and (day is None or d <= day))
+    if len(both) < 2:
+        return {"error": "no common closes"}
+    d, prev = both[-1], both[-2]
+    if day:  # replay: that day's close stands in for the price
+        price = gc[d]
+        ratio_day = prev
+    else:
+        price = gc_last or gc[d]
+        ratio_day = d
+    return {"sym": "XAUUSD", "name": "Gold CFD", "price": r2(price), "prev": r2(gc[prev] if day else gc[d]),
+            "ratio": round(gc[ratio_day] / gld[ratio_day], 5), "ratio_day": ratio_day,
+            "source": "COMEX gold futures (GC=F); levels are GLD levels x ratio"}
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--now", help='New York time to replay, e.g. "2026-12-04 11:30"')
@@ -184,6 +223,9 @@ def main():
     cfg = dict(RULES, budget=st["budget"], max_loss_per_trade_usd=st["max_loss"])
     base = tempfile.mkdtemp(prefix="crew-desk-")
     rows = [check_symbol(s, base, a.now, st, cfg) for s in st["watch"]]
+    for r in rows:
+        if r["sym"] == "GLD":
+            r["cfd"] = gold_cfd(a.now)
     news, _ = tool("trader-news/news.py", "--tickers", *st["watch"], "--hours", "72", "--no-sec",
                    "--dry-run", "--json", cwd=workdir(base, "_news", cfg))
     heads, per = [], {}
@@ -199,16 +241,21 @@ def main():
     P = lambda x: f"{(x or 0) * 100:.0f}%"
     U = lambda x: "–" if x is None else f"${x:,.2f}"
 
+    def UC(r, x):
+        k = ((r or {}).get("cfd") or {}).get("ratio")
+        return U(None if x is None else (x * k if k else x))
+
     def status_line(r):
         if not r or r.get("status") == "error":
             return "no data"
         if r.get("last_close"):
-            return f"market closed · last {U(r.get('price'))}"
+            c = r.get("cfd") or {}
+            return f"market closed · last {U(c['price']) if c.get('price') else UC(r, r.get('price'))}"
         rg = r.get("range") or {}
         if r.get("trade"):
-            return f"breakout · in at {U(r['trade']['entry'])}"
+            return f"breakout · in at {UC(r, r['trade']['entry'])}"
         if r.get("status") == "waiting" and rg.get("high"):
-            return f"waiting · range {U(rg['low'])}–{U(rg['high'])}"
+            return f"waiting · range {UC(r, rg['low'])}–{UC(r, rg['high'])}"
         return {"waiting": "waiting for the range", "expired": "no entry today",
                 "closed": "session over"}.get(r.get("status"), r.get("status") or "–")
 
@@ -220,7 +267,7 @@ def main():
 
     def plan_line(r):
         o = (r or {}).get("outcome")
-        return f"in {U(o['entry'])} · stop {U(o['stop'])} · target {U(o['target'])}" if o else "no plan yet"
+        return f"in {UC(r, o['entry'])} · stop {UC(r, o['stop'])} · target {UC(r, o['target'])}" if o else "no plan yet"
 
     def sentry_line(r):
         t, p = (r or {}).get("trade"), (r or {}).get("price")

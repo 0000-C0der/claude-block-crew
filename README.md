@@ -12,8 +12,7 @@ A Claude Code mod that gives a session a futuristic neon look and a **Block Crew
 
 | Desk | Agents | What they trade |
 |---|---|---|
-| **Gold** | J (scout), A (news), R (plan), V (odds) | GLD, a fund that tracks the gold price |
-| **Apple** | I | AAPL, the whole chain on its own |
+| **Gold CFD** (XAU/USD) | J (scout), A (news), R (plan), V (odds), I (sizes and takes the trade) | Shown in gold-CFD dollars per ounce: the maths runs on GLD (a fund that tracks gold) and is converted with the gold-futures/GLD price ratio, so it can be a few dollars off a broker quote |
 | **US Dollar** | S | UUP, a fund that tracks the dollar index |
 
 The **Desks** overview shows each asset's price, whether it's waiting or in a trade, the entry/stop/target, and the most likely ending. Tap a star or a desk to check in with that agent. The **Outcome** window shows the 10,000-replay fan chart for that asset. UUP trades thinly, so the dollar desk shows odds only once there are 20 full sessions of 5-minute data.

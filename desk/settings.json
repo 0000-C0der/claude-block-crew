@@ -1,1 +1,14 @@
-{"agents":{"J":"GLD","A":"GLD","R":"GLD","V":"GLD","I":"AAPL","S":"UUP"},"target_r":2.0,"stop_rule":"or-mid","max_loss":50,"budget":5000}
+{
+ "agents": {
+  "J": "GLD",
+  "A": "GLD",
+  "R": "GLD",
+  "V": "GLD",
+  "I": "GLD",
+  "S": "UUP"
+ },
+ "target_r": 2.0,
+ "stop_rule": "or-mid",
+ "max_loss": 50,
+ "budget": 5000
+}
