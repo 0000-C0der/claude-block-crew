@@ -10,8 +10,9 @@ Crew Command page. Each agent owns one asset (desk/settings.json "agents"):
     R  planner  entry, stop, target (trader-exit)
     V  oracle   10,000 replays of the plan + past sessions (trader-timemachine)
   Solo traders run the whole chain on their own asset, sized and risk-checked:
-    I  Apple (AAPL)
     S  US Dollar (UUP, a fund that tracks the dollar index)
+  The gold desk also trades the London session (desk/europe.py: range
+  08:00-08:15 London on 5-minute gold futures bars, flat by 14:15).
 
 Settings the user gives the agents live in desk/settings.json. Nothing here
 talks to a broker or places anything. Standard library only.
@@ -29,6 +30,9 @@ import subprocess
 import sys
 import tempfile
 import urllib.request
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # -I leaves the script's folder out
+from europe import LON, europe  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -257,6 +261,8 @@ def main():
     for r in rows:
         if r["sym"] == "GLD":
             r["cfd"] = gold_cfd(a.now)
+            if not a.now:  # the London session desk (live runs only)
+                r["europe"] = europe(st)
     news, _ = tool("trader-news/news.py", "--tickers", *st["watch"], "--hours", "72", "--no-sec",
                    "--dry-run", "--json", cwd=workdir(base, "_news", cfg))
     heads, per = [], {}
@@ -287,7 +293,7 @@ def main():
             return f"breakout · in at {UC(r, r['trade']['entry'])}"
         if r.get("status") == "waiting" and rg.get("high"):
             return f"waiting · range {UC(r, rg['low'])}–{UC(r, rg['high'])}"
-        return {"waiting": "waiting for the range", "expired": "no entry today",
+        return {"waiting": "waiting for the range", "expired": "no entry today", "triggered": "breakout",
                 "closed": "session over"}.get(r.get("status"), r.get("status") or "–")
 
     def odds_line(r):
@@ -318,10 +324,42 @@ def main():
             bits.append(sentry_line(r))
         return " · ".join(bits)
 
+    def eu_active(r):
+        """London weekday 07:00-14:30 (until the US setup), or a London trade still open."""
+        e = (r or {}).get("europe") or {}
+        ln = datetime.datetime.now(LON)
+        return bool(e) and e.get("status") not in ("error", "no-data") and (
+            (ln.weekday() < 5 and 7 * 60 <= ln.hour * 60 + ln.minute < 14 * 60 + 30) or bool(e.get("trade")))
+
+    def eu_row(e):
+        """The London block as a row in gold dollars (no GLD ratio)."""
+        res = e.get("result")
+        status = e.get("status")
+        if res:
+            word = {"target": "target hit", "stop": "stopped out", "close": "flat at 14:15"}[res["outcome"]]
+            status = f"trade over · {word} at {U(res['exit'])} ({res['R']:+.2f}R)"
+        return {"status": status, "price": e.get("price"), "range": e.get("range") or {}, "result": res,
+                "trade": e.get("trade"), "outcome": e.get("outcome")}
+
     crew, desk = {}, {}
     for k in AGENTS:
         sym = st["agents"][k]
         r = by.get(sym)
+        if sym == "GLD" and eu_active(r) and k != "A":
+            r = eu_row(r["europe"])
+            hk = [h for h in heads if h["sym"] == sym]
+            e, res = by["GLD"]["europe"], r.get("result")
+            h = e.get("history") or {}
+            past = (f"past London sessions: {h['target']}/{h['triggered']} hit target, avg {h['avg_R']:+.2f}R"
+                    if h.get("triggered") else "no past London sessions yet")
+            if res and k == "R":
+                crew[k] = f"London · was in {U(res['entry'])} · stop {U(res['stop'])} · target {U(res['target'])}"
+            elif k == "V" and (res or not r.get("outcome")):
+                crew[k] = "London · " + past
+            else:
+                crew[k] = "London · " + {"J": status_line, "R": plan_line, "V": odds_line}.get(k, solo)(r)
+            desk[k] = {"sym": sym, "name": NAMES.get(sym, sym)}
+            continue
         hk = [h for h in heads if h["sym"] == sym]
         if k == "J":
             crew[k] = status_line(r)
