@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Crew Command">
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon-180.png">
-<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png?v=2">
+<link rel="icon" type="image/png" href="icon-192.png?v=2">
 <title>Crew Command</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Rajdhani:wght@500;600;700&display=swap">
@@ -425,10 +425,11 @@ function sydOffset(ms){ // Twelve Data dates forex candles in Sydney time
 }
 function parseLive(payload){
   const txt=typeof payload==='string'?payload:payload&&typeof payload.result==='string'?payload.result:'';
-  const rows=txt.trim().split('\n').slice(1).map(l=>l.split(';')).filter(a=>a.length>=5);
+  if(txt.length>100000)return null; // a gold series is a few KB: refuse anything oversized
+  const rows=txt.trim().split('\n').slice(1,301).map(l=>l.split(';')).filter(a=>a.length>=5);
   const bars=rows.map(a=>{const m=/^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d)/.exec(a[0]);if(!m)return null;
     const asUtc=Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5]);const t=Math.round((asUtc-sydOffset(asUtc))/1000);
-    const v=a.slice(1,5).map(Number);return v.every(isFinite)?[t,...v]:null;}).filter(Boolean).sort((x,y)=>x[0]-y[0]);
+    const v=a.slice(1,5).map(Number);return v.every(x=>isFinite(x)&&x>0&&x<1e6)&&v[1]>=v[2]?[t,...v]:null;}).filter(Boolean).sort((x,y)=>x[0]-y[0]);
   return bars.length>1?bars:null;
 }
 function liveAdj(r){ // spot/futures ratio at the desk's price time, so the futures-based levels sit on the spot price

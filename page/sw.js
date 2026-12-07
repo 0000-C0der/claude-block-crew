@@ -1,6 +1,6 @@
 // Crew Command service worker: lets the page install as an app and open offline.
 // Network first, so prices are always fresh when online; the saved copy is only a fallback.
-const C = 'crew-v1';
+const C = 'crew-v2';
 const SHELL = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-180.png', 'icon-maskable-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(C).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
