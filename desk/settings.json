@@ -9,6 +9,6 @@
  },
  "target_r": 2.0,
  "stop_rule": "or-mid",
- "max_loss": 50,
- "budget": 5000
+ "max_loss": 100,
+ "budget": 2500
 }
