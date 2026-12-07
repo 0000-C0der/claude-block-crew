@@ -177,7 +177,23 @@ def check_symbol(sym, base, now, st, cfg):
         "shares": res.get("amount"), "value": r2(res.get("value_usd")), "max_loss": r2(res.get("max_loss")),
         "verdict": res.get("verdict"), "reasons": res.get("reasons") or [],
     }
+    block_if_stop_first(row)
     return row
+
+
+MAX_STOP_FIRST = 0.67  # the user's rule: no trade whose stop-first odds are above 67%
+
+
+def block_if_stop_first(row):
+    """Mark a breakout as not tradable when the replays put the stop first more than 67% of the time.
+    Nothing is ever taken by the desk: the user confirms each trade in the app."""
+    o, t = row.get("outcome") or {}, row.get("trade")
+    p = o.get("p_stop")
+    if p is not None:
+        o["blocked"] = p > MAX_STOP_FIRST
+    if t and p is not None and p > MAX_STOP_FIRST:
+        t["verdict"] = "FAIL"
+        t["reasons"] = (t.get("reasons") or []) + ["stop-first odds %.0f%% are above the 67%% limit" % (p * 100)]
 
 
 def yahoo_daily(sym):
@@ -264,6 +280,7 @@ def main():
             r["cfd"] = gold_cfd(a.now)
             if not a.now:  # the London session desk (live runs only)
                 r["europe"] = europe(st)
+                block_if_stop_first(r["europe"])
     news, _ = tool("trader-news/news.py", "--tickers", *st["watch"], "--hours", "72", "--no-sec",
                    "--dry-run", "--json", cwd=workdir(base, "_news", cfg))
     heads, per = [], {}
@@ -291,7 +308,7 @@ def main():
             return f"market closed · last {U(c['price']) if c.get('price') else UC(r, r.get('price'))}"
         rg = r.get("range") or {}
         if r.get("trade"):
-            return f"breakout · in at {UC(r, r['trade']['entry'])}"
+            return f"breakout signal at {UC(r, r['trade']['entry'])} · waiting for your OK"
         if r.get("status") == "waiting" and rg.get("high"):
             return f"waiting · range {UC(r, rg['low'])}–{UC(r, rg['high'])}"
         return {"waiting": "waiting for the range", "expired": "no entry today", "triggered": "breakout",
@@ -331,7 +348,7 @@ def main():
         status = e.get("status") or "no-data"
         if res:
             word = {"target": "target hit", "stop": "stopped out", "close": "flat at 14:15"}[res["outcome"]]
-            status = f"trade over · {word} at {U(res['exit'])} ({res['R']:+.2f}R)"
+            status = f"signal over · {word} at {U(res['exit'])} ({res['R']:+.2f}R)"
         return {"status": status, "price": e.get("price"), "range": e.get("range") or {}, "result": res,
                 "trade": e.get("trade"), "outcome": e.get("outcome")}
 
@@ -358,7 +375,7 @@ def main():
             if role == "scout":
                 crew[k] = status_line(r) + (f" · {pl(len(hk), 'headline')}" if hk else "")
             elif role == "planner":
-                crew[k] = (f"today: in {U(res['entry'])}, out at {U(res['exit'])} ({res['R']:+.2f}R)" if res
+                crew[k] = (f"today's signal: in {U(res['entry'])}, out at {U(res['exit'])} ({res['R']:+.2f}R)" if res
                            else plan_line(r))
             else:
                 o = (r or {}).get("outcome")
