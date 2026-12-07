@@ -274,13 +274,13 @@ function drawStars(){
 function drawDesks(){
   $('desks').innerHTML=desks().map(s=>{
     const r=row(s)||{},o=r.outcome,t=r.trade,c=DCOL[s]||'#5ee7ff',team=agentsOn(s),lk=likely(o);
-    const st=r.last_close?'market closed':(STAT[r.status]||r.status||'no data');
+    const st=r.last_close?(r.live?'waiting for the US open':'market closed'):(STAT[r.status]||r.status||'no data');
     const line=t?`in <b>${usd(t.entry)}</b> · stop <b class="down">${usd(t.stop)}</b> · target <b class="up">${usd(t.target)}</b>`
       :o?`if it breaks out: in <b>${usd(o.entry)}</b> · stop ${usd(o.stop)} · target ${usd(o.target)}`
-      :r.range&&r.range.high?`range ${usd(r.range.low)}–${usd(r.range.high)}`:(r.last_close?`opens ${esc(fmtOpen(r.next_open))}`:'');
+      :r.range&&r.range.high?`range ${usd(r.range.low)}–${usd(r.range.high)}`:(r.last_close&&r.next_open?`US session opens ${esc(fmtOpen(r.next_open))}`:'');
     return `<button class="dk" type="button" data-s="${esc(s)}" aria-pressed="${s===sel()}" style="--c:${c}">
       <span class="nm"><span style="color:${c}">${esc(nameOf(s))}</span><small>${esc(s==="GLD"?"XAU/USD":s)}</small><span class="team">${team.map(a=>`<i style="--c:${a.c}">${a.k}</i>`).join('')}</span></span>
-      <span class="px">${usd(r.price)}<small class="${r.pct>0?'up':r.pct<0?'down':''}">${r.last_close?'last close':pct(r.pct)}</small></span>
+      <span class="px">${usd(r.price)}<small class="${r.pct>0?'up':r.pct<0?'down':''}">${r.live?'● live':r.last_close?'last close':pct(r.pct)}</small></span>
       <span class="st"><span class="pill ${t?'go':''}">${esc(t?'in a trade':st)}</span>${line?`<span>${line}</span>`:''}${lk?`<span>most likely <b style="color:${lk[2]}">${lk[0]}</b> ${P(lk[1])}</span>`:''}</span>
     </button>`;}).join('');
 }
@@ -371,7 +371,7 @@ async function talk(q){
     headlines:(D.headlines||[]).filter(h=>h.sym===s).map(h=>({title:h.title,time:h.time})),
     crew:Object.fromEntries(AG.map(x=>[x.k,{asset:symOf(x.k),status:(D.crew||{})[x.k]}])),settings:D.settings,
     pending_orders:orders.filter(o=>o.status==='pending').map(o=>({type:o.type,value:o.value}))};
-  const asset=s==='GLD'?'the Gold CFD (XAU/USD). All gold prices in the data are already in gold-CFD dollars per ounce; the desk computes them from GLD, a fund that tracks gold, times the gold/GLD ratio, so they can differ from a broker quote by a few dollars. Sizes are shown in ounces':s==='UUP'?'the US dollar (traded through UUP, a fund that tracks the dollar index)':`${nameOf(s)} (${s})`;
+  const asset=s==='GLD'?'the Gold CFD (XAU/USD). All gold prices in the data are already in gold-CFD dollars per ounce (the price is live spot XAU/USD when asset.live is true); the desk computes them from GLD, a fund that tracks gold, times the gold/GLD ratio, so they can differ from a broker quote by a few dollars. Sizes are shown in ounces':s==='UUP'?'the US dollar (traded through UUP, a fund that tracks the dollar index)':`${nameOf(s)} (${s})`;
   const sys=`You are ${a.k}, an agent on Crew Command, a PRACTICE day-trading desk (no broker, no real money). Your asset: ${asset}. ${team.includes(',')?`You share it with ${team}; your part: ${a.role}, ${a.job}.`:`You trade it on your own: breakout, plan, odds, size.`}
 The desk's method: opening-range breakout (first 15 minutes after 9:30 New York), stop at the range midpoint or low, target in multiples of risk, flat by 15:55; odds come from 10,000 replays of the last 60 days.
 Talk like a sharp, friendly trading partner: brief (under 80 words), plain, in the user's language. Use only the desk data below for prices and odds; if something isn't there, say so. Never promise profits or give personal financial advice; odds are a simulation, not a prediction.
@@ -416,6 +416,27 @@ function fan(){
    <text x="${L}" y="${H-4}" fill="#8fb0c4">${esc(o.time||'entry')}</text><text x="${Wd-R}" y="${H-4}" text-anchor="end" fill="#8fb0c4">4:00 PM</text>`;
 }
 const HOME=/github\.io$|^localhost$|^127\./.test(location.hostname);
+/* live spot gold (XAU/USD) from the viewer's Twelve Data connector, Claude version only */
+let RAW={},LG=null,LGerr='';
+function sydOffset(ms){ // Twelve Data dates forex candles in Sydney time
+  try{const f=new Intl.DateTimeFormat('en-US',{timeZone:'Australia/Sydney',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    const p=Object.fromEntries(f.formatToParts(new Date(ms)).map(x=>[x.type,x.value]));
+    return Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute,+p.second)-Math.floor(ms/1000)*1000;}catch(_){return 11*3600e3;}
+}
+function parseLive(payload){
+  const txt=typeof payload==='string'?payload:payload&&typeof payload.result==='string'?payload.result:'';
+  const rows=txt.trim().split('\n').slice(1).map(l=>l.split(';')).filter(a=>a.length>=5);
+  const bars=rows.map(a=>{const m=/^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d)/.exec(a[0]);if(!m)return null;
+    const asUtc=Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5]);const t=Math.round((asUtc-sydOffset(asUtc))/1000);
+    const v=a.slice(1,5).map(Number);return v.every(isFinite)?[t,...v]:null;}).filter(Boolean).sort((x,y)=>x[0]-y[0]);
+  return bars.length>1?bars:null;
+}
+function liveAdj(r){ // spot/futures ratio at the desk's price time, so the futures-based levels sit on the spot price
+  const c=r&&r.cfd;if(!LG||!c||!c.price)return 1;
+  const pt=c.price_time||0;let b=null;for(const x of LG.bars){if(x[0]<=pt)b=x;}
+  const spot=b&&pt-b[0]<900?b[4]:null;
+  return spot?spot/c.price:1;
+}
 function drawChart(){
   const s=sel(),t=TVSYM[s]||((EX[s]||'NASDAQ')+':'+s),r=row(s)||{},c=r.cfd||{};
   $('sym').textContent=nameOf(s)+' · '+(s==='GLD'?'XAU/USD':s);
@@ -429,8 +450,12 @@ function drawChart(){
     return;
   }
   $('chart').dataset.s='';
-  if(c.candles&&c.candles.length>1){
-    $('cnote').textContent=`Gold futures, 5-minute candles, about 10 minutes behind · last candle ${hm(c.candles[c.candles.length-1][0]+300)} · real-time CFD chart: tap the button`;
+  if(s==='GLD'&&LG){
+    $('cnote').textContent=`Live spot gold (XAU/USD) from Twelve Data · 5-minute candles · updated ${new Date(LG.at).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit',second:'2-digit'})} · refreshes every minute while open`;
+    if(!$('cs'))$('chart').innerHTML='<svg id="cs" role="img" aria-label="Live gold 5-minute candles with entry, stop and target"></svg>';
+    candles();
+  }else if(c.candles&&c.candles.length>1){
+    $('cnote').textContent=`Gold futures, 5-minute candles, about 10 minutes behind · last candle ${hm(c.candles[c.candles.length-1][0]+300)}${LGerr?' · live feed: '+LGerr:''} · real-time CFD chart: tap the button`;
     if(!$('cs'))$('chart').innerHTML='<svg id="cs" role="img" aria-label="Gold 5-minute candles with entry, stop and target"></svg>';
     candles();
   }else{
@@ -439,7 +464,7 @@ function drawChart(){
   }
 }
 function candles(){
-  const svg=$('cs'),r=row(sel())||{},c=(r.cfd||{}).candles;if(!svg||!c||c.length<2)return;
+  const svg=$('cs'),r=row(sel())||{},c=sel()==='GLD'&&LG?LG.bars:(r.cfd||{}).candles;if(!svg||!c||c.length<2)return;
   const Wd=svg.clientWidth,H=svg.clientHeight,L=6,R=Wd<420?58:70,T=10,B=20,o=r.outcome;
   const n=Wd<420?Math.min(c.length,54):c.length,bars=c.slice(-n);
   let lo=Math.min(...bars.map(b=>b[3])),hi=Math.max(...bars.map(b=>b[2]));
@@ -459,15 +484,15 @@ function candles(){
 function sel_(){return row(sel());}
 function choose(i){who=i;drawStars();drawDesks();drawAgent();drawOut();drawChart();}
 function toCfd(r){
-  const k=r&&r.cfd&&r.cfd.ratio;if(!k||r._cfd)return r;
+  const k0=r&&r.cfd&&r.cfd.ratio;if(!k0||r._cfd)return r;const adj=liveAdj(r),k=k0*adj;
   const m=v=>v==null?v:Math.round(v*k*100)/100,x={...r,_cfd:1,gld:{price:r.price,range:r.range}};
-  x.price=r.last_close&&r.cfd.price!=null?r.cfd.price:m(r.price);x.prev=m(r.prev);x.range=r.range&&{high:m(r.range.high),low:m(r.range.low)};
+  x.price=LG?LG.bars[LG.bars.length-1][4]:r.last_close&&r.cfd.price!=null?r.cfd.price:m(r.price);x.prev=m(r.prev);x.live=!!LG;x.adj=adj;x.range=r.range&&{high:m(r.range.high),low:m(r.range.low)};
   if(r.outcome){const o={...r.outcome};['entry','stop','target','median_close','p5_close','p95_close'].forEach(f=>o[f]=m(o[f]));o.bands=(o.bands||[]).map(b=>Array.isArray(b)?b.map(m):b);x.outcome=o;}
   if(r.trade){const t={...r.trade};['entry','stop','target'].forEach(f=>t[f]=m(t[f]));const sh=parseFloat(t.shares);if(sh)t.shares=`≈${(sh/k).toFixed(2)} oz (${sh} GLD)`;x.trade=t;}
   return x;
 }
 function draw(d){
-  D=d||{};if(Array.isArray(D.watch))D.watch=D.watch.map(toCfd);const T=W().filter(w=>w.trade);
+  RAW=d||{};D={...RAW};if(Array.isArray(D.watch))D.watch=D.watch.map(toCfd);const T=W().filter(w=>w.trade);
   $('big').textContent=W().length?`${T.length}/${desks().length}`:'–';
   $('small').textContent='in a trade';
   $('fine').textContent=(D.replay_of?`Replay ${D.replay_of} NY · `:'')+'Practice only · no broker · delayed data · not financial advice';
@@ -532,7 +557,18 @@ box.addEventListener('click',async e=>{
 /* app version only: chat (sample), orders + live data (db), refresh (Claude Code) */
 if(window.claude&&claude.use){
   claude.use('sample').then(s=>{ask=s||false;drawAgent();}).catch(()=>{ask=false;drawAgent();});
-  claude.use('mcp').then(m=>{mcp=m||null;nyClock();}).catch(()=>{});
+  claude.use('mcp').then(m=>{mcp=m||null;nyClock();if(!m)return;
+    let first=true;
+    const unwatch=m.watchTool('Twelve Data','get_time_series',{symbol:'XAU/USD',interval:'5min',outputsize:96},ev=>{
+      if(ev.type==='data'){const bars=parseLive(ev.result&&ev.result.payload);if(!bars)return;
+        LG={bars,at:(ev.result.cache&&ev.result.cache.storedAt)||Date.now()};LGerr='';draw(RAW);first=false;return;}
+      const c=ev.error&&ev.error.code;
+      if(['needs_reauth','server_not_connected','blocked_by_policy','approval_required','not_in_manifest','not_granted','capability_disabled','selection_required'].includes(c)){
+        LG=null;LGerr=c==='needs_reauth'?'reconnect Twelve Data in Settings → Connectors':c==='server_not_connected'?'add Twelve Data in Settings → Connectors':c==='approval_required'||c==='not_in_manifest'?'allow Twelve Data for this page':'not available here';draw(RAW);
+      }else if(first){LGerr='Twelve Data did not answer';drawChart();} // transient: keep last good data
+    },{refetchInterval:60000,cache:{staleTime:50000,gcTime:600000}});
+    window.addEventListener('pagehide',()=>{try{unwatch()}catch(_){}});
+  }).catch(()=>{});
   claude.use('db').then(d=>{
     db=d;if(!d){drawAgent();return;}
     d.doc('desk/live').onSnapshot(sn=>{
