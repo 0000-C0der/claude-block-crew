@@ -270,14 +270,33 @@ function drawStars(){
   $('stars').innerHTML=lines+AG.map((_,i)=>star(i)).join('');
 }
 
+/* ---------- market hours ---------- */
+function nyParts(ms){const p=Object.fromEntries(new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',weekday:'short',hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).formatToParts(new Date(ms)).map(x=>[x.type,x.value]));
+  return {wd:p.weekday,y:+p.year,mo:+p.month,d:+p.day,mins:+p.hour*60+ +p.minute};}
+function usOpen(){const n=nyParts(Date.now());return !['Sat','Sun'].includes(n.wd)&&n.mins>=570&&n.mins<960;}
+function goldOpen(){ // gold CFDs: Sunday 18:00 to Friday 17:00 New York, with a daily 17:00-18:00 break
+  const n=nyParts(Date.now());if(n.wd==='Sat')return false;if(n.wd==='Sun')return n.mins>=1080;if(n.wd==='Fri')return n.mins<1020;return n.mins<1020||n.mins>=1080;}
+function nextSetup(){ // the next 9:30 New York on a weekday, in the viewer's own time
+  let t=Date.now();for(let i=0;i<8;i++){const n=nyParts(t);
+    if(!['Sat','Sun'].includes(n.wd)&&(i>0||n.mins<570)){const g=Date.UTC(n.y,n.mo-1,n.d,9,30),off=g-Date.UTC(...(q=>[q.y,q.mo-1,q.d,Math.floor(q.mins/60),q.mins%60])(nyParts(g)));
+      const at=new Date(g+off),same=new Date().toDateString()===at.toDateString();
+      return (same?'':at.toLocaleDateString(undefined,{weekday:'short'})+' ')+at.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'});}
+    t+=86400e3;}
+  return '9:30 New York';}
+function goldIdle(s,r){return s==='GLD'&&goldOpen()&&(!usOpen()||(r&&r.last_close));} // gold trades, the crew's US session isn't running
+function stText(s,r){return goldIdle(s,r)?'gold open':(s==='GLD'&&!goldOpen())||r.last_close?'market closed':(STAT[r.status]||r.status||'no data');}
+function sayText(k){let t=(D.crew||{})[k]||'';const s=symOf(k),r=row(s)||{};
+  if(goldIdle(s,r)&&/^market closed/.test(t))t=t.replace(/^market closed · last [^·]*/,`gold open · ${usd(r.price)}${r.live?' live':''} · crew sets up at ${nextSetup()} `).trim();
+  return t;}
+
 /* ---------- desks overview ---------- */
 function drawDesks(){
   $('desks').innerHTML=desks().map(s=>{
     const r=row(s)||{},o=r.outcome,t=r.trade,c=DCOL[s]||'#5ee7ff',team=agentsOn(s),lk=likely(o);
-    const st=r.last_close?(r.live?'waiting for the US open':'market closed'):(STAT[r.status]||r.status||'no data');
+    const st=stText(s,r);
     const line=t?`in <b>${usd(t.entry)}</b> · stop <b class="down">${usd(t.stop)}</b> · target <b class="up">${usd(t.target)}</b>`
       :o?`if it breaks out: in <b>${usd(o.entry)}</b> · stop ${usd(o.stop)} · target ${usd(o.target)}`
-      :r.range&&r.range.high?`range ${usd(r.range.low)}–${usd(r.range.high)}`:(r.last_close&&r.next_open?`US session opens ${esc(fmtOpen(r.next_open))}`:'');
+      :r.range&&r.range.high?`range ${usd(r.range.low)}–${usd(r.range.high)}`:goldIdle(s,r)?`crew sets up at <b>${esc(nextSetup())}</b> (9:30 New York)`:(r.last_close&&r.next_open?`US session opens ${esc(fmtOpen(r.next_open))}`:'');
     return `<button class="dk" type="button" data-s="${esc(s)}" aria-pressed="${s===sel()}" style="--c:${c}">
       <span class="nm"><span style="color:${c}">${esc(nameOf(s))}</span><small>${esc(s==="GLD"?"XAU/USD":s)}</small><span class="team">${team.map(a=>`<i style="--c:${a.c}">${a.k}</i>`).join('')}</span></span>
       <span class="px">${usd(r.price)}<small class="${r.pct>0?'up':r.pct<0?'down':''}">${r.live?'● live':r.last_close?'last close':pct(r.pct)}</small></span>
@@ -291,8 +310,8 @@ function report(i){
   const a=AG[i],s=symOf(a.k),r=row(s)||{},o=r.outcome,t=r.trade,set=D.settings||{};
   const li=(x,y)=>`<li><span>${x}</span><small>${y||''}</small></li>`;
   const news=(D.headlines||[]).filter(h=>h.sym===s);
-  const status=li(`<b>${esc(nameOf(s))}</b> ${usd(r.price)} · ${esc(r.last_close?'market closed':(STAT[r.status]||r.status||'no data'))}`,r.range&&r.range.high?`range ${usd(r.range.low)}–${usd(r.range.high)}`:'');
-  const plan=o?li(`entry ${usd(o.entry)} · stop ${usd(o.stop)} · target ${usd(o.target)}`,t?'live trade':'plan'):li('No plan yet','after the open');
+  const status=li(`<b>${esc(nameOf(s))}</b> ${usd(r.price)} · ${esc(stText(s,r))}`,r.range&&r.range.high?`range ${usd(r.range.low)}–${usd(r.range.high)}`:'');
+  const plan=o?li(`entry ${usd(o.entry)} · stop ${usd(o.stop)} · target ${usd(o.target)}`,t?'live trade':'plan'):li('No plan yet',goldIdle(s,r)?'sets up at '+esc(nextSetup()):'after the open');
   const odds=o&&o.p_target!=null?li(`target ${P(o.p_target)} · stop ${P(o.p_stop)} · open ${P(o.p_neither)}`,'10,000 replays'):o&&o.no_odds?li('Not enough history for odds yet',''):'';
   const size=t?li(`${esc(t.shares)} · ${usd(t.value)} · max loss ${usd(t.max_loss)}`,t.verdict==='PASS'?'<span class="up">pass</span>':'<span class="down">blocked</span>'):'';
   const nw=news.slice(0,3).map(h=>li(/^https:\/\//.test(h.url||'')?`<a href="${esc(h.url)}" target="_blank" rel="noopener">${esc(h.title)}</a>`:esc(h.title),h.time?new Date(h.time).toLocaleDateString(undefined,{day:'2-digit',month:'short'}):'')).join('')||li('No fresh headlines','');
@@ -331,7 +350,7 @@ function drawAgent(){
   const a=AG[who],s=symOf(a.k),c=D.crew||{},log=chats[a.k]||[],live=!!(ask&&db);
   const team=agentsOn(s);
   $('agent').innerHTML=`<div class="wh"><h2><b style="color:${a.c}">${a.k}</b>${esc(nameOf(s))}</h2><span>${team.length>1?`${a.role} · ${esc(a.job)}`:esc(a.job)}</span></div>
-   <p class="say">${esc(c[a.k]||'Waiting for the first desk run.')}</p>
+   <p class="say">${esc(sayText(a.k)||'Waiting for the first desk run.')}</p>
    <ul class="rep">${report(who)}</ul>
    <div class="chat" id="chat">${log.map(m=>`<div class="msg ${m.me?'me':'ag'}" style="--c:${a.c}">${esc(m.t)}${m.o?`<div class="q">Order: ${esc(LABEL[m.o.type](m.o.value))} <button class="chip" data-queue='${esc(JSON.stringify(m.o))}'>${m.o.type==='focus'?'Show':'Queue'}</button></div>`:''}</div>`).join('')}</div>
    ${live?`${log.length?'':`<div class="sugg">${SUGG[a.k].map(q=>`<button type="button" data-ask="${esc(q)}">${esc(q)}</button>`).join('')}</div>`}
@@ -365,18 +384,19 @@ async function talk(q){
   const a=AG[who],s=symOf(a.k),r=row(s)||{};
   (chats[a.k]=chats[a.k]||[]).push({me:1,t:q});drawAgent();
   const team=agentsOn(s).map(x=>x.k).join(', ');
-  const ctx={now:new Date().toISOString(),data_age_minutes:D.updated?Math.round((Date.now()-Date.parse(D.updated))/60000):null,market:D.market,
+  const ctx={now:new Date().toISOString(),data_age_minutes:D.updated?Math.round((Date.now()-Date.parse(D.updated))/60000):null,market:{...D.market,gold_cfd_open_now:goldOpen(),us_stock_session_open_now:usOpen(),crew_setup_next:nextSetup()},
     you:{agent:a.k,role:a.role,job:a.job,asset:s,asset_name:nameOf(s),team},
     asset:{...r,outcome:r.outcome&&Object.fromEntries(Object.entries(r.outcome).filter(([k])=>k!=='bands'))},
     headlines:(D.headlines||[]).filter(h=>h.sym===s).map(h=>({title:h.title,time:h.time})),
-    crew:Object.fromEntries(AG.map(x=>[x.k,{asset:symOf(x.k),status:(D.crew||{})[x.k]}])),settings:D.settings,
+    crew:Object.fromEntries(AG.map(x=>[x.k,{asset:symOf(x.k),status:sayText(x.k)}])),settings:D.settings,
     pending_orders:orders.filter(o=>o.status==='pending').map(o=>({type:o.type,value:o.value}))};
   const asset=s==='GLD'?'the Gold CFD (XAU/USD). All gold prices in the data are already in gold-CFD dollars per ounce (the price is live spot XAU/USD when asset.live is true); the desk computes them from GLD, a fund that tracks gold, times the gold/GLD ratio, so they can differ from a broker quote by a few dollars. Sizes are shown in ounces':s==='UUP'?'the US dollar (traded through UUP, a fund that tracks the dollar index)':`${nameOf(s)} (${s})`;
   const sys=`You are ${a.k}, an agent on Crew Command, a PRACTICE day-trading desk (no broker, no real money). Your asset: ${asset}. ${team.includes(',')?`You share it with ${team}; your part: ${a.role}, ${a.job}.`:`You trade it on your own: breakout, plan, odds, size.`}
 The desk's method: opening-range breakout (first 15 minutes after 9:30 New York), stop at the range midpoint or low, target in multiples of risk, flat by 15:55; odds come from 10,000 replays of the last 60 days.
 Talk like a sharp, friendly trading partner: brief (under 80 words), plain, in the user's language. Use only the desk data below for prices and odds; if something isn't there, say so. Never promise profits or give personal financial advice; odds are a simulation, not a prediction.
 If the user clearly asks for a change, return one order: assign (value "<agent>:<ticker>", e.g. "${a.k}:MSFT"), target_r (1, 1.5, 2 or 3), stop_rule ("or-mid" or "or-low"), max_loss (10-200), budget (500-50000), or focus (ticker, to show it). Orders apply at the next desk run (hourly 9:47-15:47 New York on weekdays).
-If the user asks for live or fresh data, or the data is over 30 minutes old while the market is open, call refresh_desk.
+Gold CFDs trade Sunday 18:00 to Friday 17:00 New York (daily break 17:00-18:00); market.gold_cfd_open_now says whether gold trades right now. Outside 9:30-16:00 New York gold is open but the crew only watches; its trade plan comes at the US open.
+If the user asks for live or fresh data, or the data is over 30 minutes old while the US session is open, call refresh_desk.
 Desk data (JSON): ${JSON.stringify(ctx)}
 Reply as JSON: {"reply": string, "order": null or {"type": string, "value": string or number}}`;
   const msgs=[{role:'user',content:sys+'\n\n(Conversation starts.)'},{role:'assistant',content:'{"reply":"Ready.","order":null}'}];
@@ -391,7 +411,7 @@ Reply as JSON: {"reply": string, "order": null or {"type": string, "value": stri
 /* ---------- outcome, chart ---------- */
 function drawOut(){
   const s=sel(),r=row(s),o=r&&r.outcome,name=nameOf(s);
-  if(!o){$('out').innerHTML=`<div class="wh"><h2>Outcome · ${esc(name)}</h2></div><p class="note">${r&&r.last_close?'Market closed. Odds come after the next open.':'No opening range yet. Odds come after the US open.'}</p>`;return;}
+  if(!o){$('out').innerHTML=`<div class="wh"><h2>Outcome · ${esc(name)}</h2></div><p class="note">${goldIdle(s,r)?`Gold is trading now. The crew sets its trade plan at the US open, 9:30 New York (${esc(nextSetup())} your time), when gold moves most. Odds come then.`:r&&r.last_close?'Market closed. Odds come after the next open.':'No opening range yet. Odds come after the US open.'}</p>`;return;}
   const t=r.trade,h=o.history||{},lk=likely(o);
   const seg=(p,c)=>p?`<i style="width:${(p*100).toFixed(1)}%;background:${c}"></i>`:'';
   $('out').innerHTML=`<div class="wh"><h2>Outcome · ${esc(name)}</h2><span>${t?'live trade':'if it breaks out at '+usd(o.entry)}</span></div>
@@ -502,10 +522,10 @@ function draw(d){
 function nyClock(){
   const d=new Date(),f=d.toLocaleTimeString('en-GB',{timeZone:'America/New_York',hour:'2-digit',minute:'2-digit'});
   const wd=d.toLocaleDateString('en-US',{timeZone:'America/New_York',weekday:'short'}),[h,m]=f.split(':').map(Number),mins=h*60+m;
-  const open=!['Sat','Sun'].includes(wd)&&mins>=570&&mins<960;
+  const open=usOpen(),gold=goldOpen();
   const age=D.updated?Math.round((Date.now()-Date.parse(D.updated))/60000):null;
   const ago=age==null?'':age<1?'now':age<60?age+' min ago':age<1440?Math.round(age/60)+' h ago':Math.round(age/1440)+' d ago';
-  $('mkt').innerHTML=`<span>${open?'<span class="up">● open</span>':'○ closed'} · New York <b>${f}</b></span>${ago?`<span class="age${age>90&&open?' old':''}">data ${ago}</span>`:''}${mcp?`<button class="rf" id="rf" type="button" aria-label="Fetch live data"${busy?' disabled':''}>${busy?'fetching…':'⟳ live'}</button>`:''}`;
+  $('mkt').innerHTML=`<span>Gold ${gold?'<span class="up">● open</span>':'○ closed'} · US stocks ${open?'<span class="up">● open</span>':'○ closed'} · New York <b>${f}</b></span>${ago?`<span class="age${age>90&&open?' old':''}">data ${ago}</span>`:''}${mcp?`<button class="rf" id="rf" type="button" aria-label="Fetch live data"${busy?' disabled':''}>${busy?'fetching…':'⟳ live'}</button>`:''}`;
 }
 
 /* ---------- events ---------- */
