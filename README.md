@@ -8,14 +8,14 @@ A Claude Code mod that gives a session a futuristic neon look and a **Block Crew
 
 ## Demo page
 
-`page/index.html` is **Crew Command**, a black-hole trading console. Six agent stars orbit the black hole; each one owns an asset:
+`page/index.html` is **Crew Command**, a black-hole trading console. Six agent stars orbit the black hole, in two gold teams of three:
 
 | Desk | Agents | What they trade |
 |---|---|---|
-| **Gold CFD** (XAU/USD) | J (scout), A (news), R (plan), V (odds), I (sizes and takes the trade) | Shown in gold-CFD dollars per ounce: the maths runs on GLD (a fund that tracks gold) and is converted with the gold-futures/GLD price ratio, so it can be a few dollars off a broker quote |
-| **US Dollar** | S | UUP, a fund that tracks the dollar index |
+| **Gold · London** (XAU/USD) | J (scout + news), A (plan + size), R (odds) | Range 08:00-08:15 London, entries until 12:00, flat by 14:15. Runs on 5-minute gold futures bars (desk/europe.py) |
+| **Gold · New York** (XAU/USD) | V (scout + news), I (plan + size), S (odds) | Range 9:30-9:45 New York, flat by 15:55. The maths runs on GLD (a fund that tracks gold), converted with the gold-futures/GLD ratio |
 
-The **Desks** overview shows each asset's price, whether it's waiting or in a trade, the entry/stop/target, and the most likely ending. Tap a star or a desk to check in with that agent. The **Outcome** window shows the 10,000-replay fan chart for that asset. UUP trades thinly, so the dollar desk shows odds only once there are 20 full sessions of 5-minute data.
+The **Desks** overview shows each team's gold price, whether it's waiting, between sessions or in a trade, the entry/stop/target, and the most likely ending. Tap a star or a desk to check in with that agent. The **Outcome** window shows the 10,000-replay fan chart for that team's trade, and how the rule did on past sessions. All prices are shifted to live spot gold when Twelve Data is connected.
 
 **Chat in the app.** The Claude version (https://claude.ai/artifact/7xYiYZ7fSqirtJSxw3QqS7) is the app: talk with each agent, give orders (switch an agent to another ticker, target 1–3R, stop rule, max loss), and fetch live data. Add it to your home screen from Safari (Share → Add to Home Screen) or Chrome (⋮ → Add to Home screen). Orders wait in a queue and `desk/apply_orders.py` applies them, within fixed limits, at the next desk run. Settings live in `desk/settings.json`.
 

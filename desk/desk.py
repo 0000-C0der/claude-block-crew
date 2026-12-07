@@ -4,15 +4,13 @@
 Runs the vendored day-trader tools and writes page/trading.json for the
 Crew Command page. Each agent owns one asset (desk/settings.json "agents"):
 
-  Gold team (GLD, a fund that tracks gold), one job each:
-    J  scout    opening-range breakout check (trader-entry)
-    A  wire     gold headlines (trader-news)
-    R  planner  entry, stop, target (trader-exit)
-    V  oracle   10,000 replays of the plan + past sessions (trader-timemachine)
-  Solo traders run the whole chain on their own asset, sized and risk-checked:
-    S  US Dollar (UUP, a fund that tracks the dollar index)
-  The gold desk also trades the London session (desk/europe.py: range
-  08:00-08:15 London on 5-minute gold futures bars, flat by 14:15).
+  All six trade the Gold CFD (XAU/USD), in two teams of three:
+    London    J scout · A planner · R oracle   (desk/europe.py: range 08:00-08:15
+              London on 5-minute gold futures bars, entries until 12:00, flat 14:15)
+    New York  V scout · I planner · S oracle   (vendored tools on GLD, a fund that
+              tracks gold, x the gold/GLD ratio: range 9:30-9:45, flat 15:55)
+  Scout: breakout and headlines. Planner: entry, stop, target, size. Oracle:
+  10,000 replays of the plan plus the rule on past sessions.
 
 Settings the user gives the agents live in desk/settings.json. Nothing here
 talks to a broker or places anything. Standard library only.
@@ -39,7 +37,10 @@ ROOT = os.path.dirname(HERE)
 TOOLS = os.path.join(ROOT, "vendor", "day-trader-skill")
 SETTINGS = os.path.join(HERE, "settings.json")
 AGENTS = ("J", "A", "R", "V", "I", "S")
-DEFAULTS = {"agents": {"J": "GLD", "A": "GLD", "R": "GLD", "V": "GLD", "I": "GLD", "S": "UUP"},
+# two gold teams of three: London session and New York session
+TEAMS = {"J": "London", "A": "London", "R": "London", "V": "New York", "I": "New York", "S": "New York"}
+ROLES = {"J": "scout", "A": "planner", "R": "oracle", "V": "scout", "I": "planner", "S": "oracle"}
+DEFAULTS = {"agents": {"J": "GLD", "A": "GLD", "R": "GLD", "V": "GLD", "I": "GLD", "S": "GLD"},
             "target_r": 2.0, "stop_rule": "or-mid", "max_loss": 50, "budget": 5000}
 NAMES = {"GLD": "Gold CFD", "AAPL": "Apple", "UUP": "US Dollar", "SPY": "S&P 500", "QQQ": "Nasdaq 100",
          "SLV": "Silver", "USO": "Oil", "MSFT": "Microsoft", "NVDA": "Nvidia", "TSLA": "Tesla",
@@ -294,7 +295,7 @@ def main():
         if r.get("status") == "waiting" and rg.get("high"):
             return f"waiting · range {UC(r, rg['low'])}–{UC(r, rg['high'])}"
         return {"waiting": "waiting for the range", "expired": "no entry today", "triggered": "breakout",
-                "closed": "session over"}.get(r.get("status"), r.get("status") or "–")
+                "closed": "session over", "no-data": "no London data yet"}.get(r.get("status"), r.get("status") or "–")
 
     def odds_line(r):
         o = (r or {}).get("outcome")
@@ -324,43 +325,46 @@ def main():
             bits.append(sentry_line(r))
         return " · ".join(bits)
 
-    def eu_active(r):
-        """London weekday 07:00-14:30 (until the US setup), or a London trade still open."""
-        e = (r or {}).get("europe") or {}
-        ln = datetime.datetime.now(LON)
-        return bool(e) and e.get("status") not in ("error", "no-data") and (
-            (ln.weekday() < 5 and 7 * 60 <= ln.hour * 60 + ln.minute < 14 * 60 + 30) or bool(e.get("trade")))
-
     def eu_row(e):
         """The London block as a row in gold dollars (no GLD ratio)."""
         res = e.get("result")
-        status = e.get("status")
+        status = e.get("status") or "no-data"
         if res:
             word = {"target": "target hit", "stop": "stopped out", "close": "flat at 14:15"}[res["outcome"]]
             status = f"trade over · {word} at {U(res['exit'])} ({res['R']:+.2f}R)"
         return {"status": status, "price": e.get("price"), "range": e.get("range") or {}, "result": res,
                 "trade": e.get("trade"), "outcome": e.get("outcome")}
 
+    def past_line(o, where):
+        h = (o or {}).get("history") or {}
+        return (f"past {where} breakouts: {h['target']}/{h['triggered']} hit target, avg {h['avg_R']:+.2f}R"
+                if h.get("triggered") and h.get("avg_R") is not None else "no odds yet")
+
     crew, desk = {}, {}
     for k in AGENTS:
         sym = st["agents"][k]
         r = by.get(sym)
-        if sym == "GLD" and eu_active(r) and k != "A":
-            r = eu_row(r["europe"])
-            hk = [h for h in heads if h["sym"] == sym]
-            e, res = by["GLD"]["europe"], r.get("result")
-            h = e.get("history") or {}
-            past = (f"past London sessions: {h['target']}/{h['triggered']} hit target, avg {h['avg_R']:+.2f}R"
-                    if h.get("triggered") else "no past London sessions yet")
-            if res and k == "R":
-                crew[k] = f"London · was in {U(res['entry'])} · stop {U(res['stop'])} · target {U(res['target'])}"
-            elif k == "V" and (res or not r.get("outcome")):
-                crew[k] = "London · " + past
-            else:
-                crew[k] = "London · " + {"J": status_line, "R": plan_line, "V": odds_line}.get(k, solo)(r)
-            desk[k] = {"sym": sym, "name": NAMES.get(sym, sym)}
-            continue
         hk = [h for h in heads if h["sym"] == sym]
+        if sym == "GLD":  # two gold teams: London (J A R) and New York (V I S)
+            london = TEAMS[k] == "London"
+            if london:
+                e = (r or {}).get("europe") or {}
+                r = eu_row(e)
+                hist = {"history": e.get("history")}
+            else:
+                hist = (r or {}).get("outcome")
+            role = ROLES[k]
+            res = (r or {}).get("result")
+            if role == "scout":
+                crew[k] = status_line(r) + (f" · {pl(len(hk), 'headline')}" if hk else "")
+            elif role == "planner":
+                crew[k] = (f"today: in {U(res['entry'])}, out at {U(res['exit'])} ({res['R']:+.2f}R)" if res
+                           else plan_line(r))
+            else:
+                o = (r or {}).get("outcome")
+                crew[k] = odds_line(r) if o and o.get("p_target") is not None else past_line(hist, TEAMS[k])
+            desk[k] = {"sym": sym, "name": NAMES.get(sym, sym), "team": TEAMS[k]}
+            continue
         if k == "J":
             crew[k] = status_line(r)
         elif k == "A":
