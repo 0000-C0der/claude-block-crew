@@ -189,6 +189,28 @@ def yahoo_daily(sym):
     return days, res["meta"].get("regularMarketPrice")
 
 
+def gold_candles(now, bars=96):
+    """Recent 5-minute gold candles (COMEX futures GC=F; Yahoo delays them about 10 minutes)
+    as [unix time, open, high, low, close], plus the latest price and its time."""
+    url = "https://query2.finance.yahoo.com/v8/finance/chart/GC%3DF?interval=5m&range=5d"
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=20) as r:
+        res = json.load(r)["chart"]["result"][0]
+    q = res["indicators"]["quote"][0]
+    cut = None
+    if now:  # replay: New York wall time -> unix (EST, close enough for a picture)
+        cut = (datetime.datetime.strptime(now, "%Y-%m-%d %H:%M") + datetime.timedelta(hours=5)).replace(
+            tzinfo=datetime.timezone.utc).timestamp()
+    out = []
+    for i, t in enumerate(res.get("timestamp") or []):
+        o, h, l, c = (q[k][i] for k in ("open", "high", "low", "close"))
+        if None in (o, h, l, c) or (cut and t > cut):
+            continue
+        out.append([t, r2(o), r2(h), r2(l), r2(c)])
+    meta = res.get("meta") or {}
+    return out[-bars:], (None if now else meta.get("regularMarketPrice")), (None if now else meta.get("regularMarketTime"))
+
+
 def gold_cfd(now):
     """Gold CFD view of GLD: gold's price (COMEX futures GC=F, a few dollars from spot / CFD
     quotes) and the gold-per-GLD ratio from the last day both closed, to convert GLD levels."""
@@ -208,7 +230,16 @@ def gold_cfd(now):
     else:
         price = gc_last or gc[d]
         ratio_day = d
+    try:
+        candles, live, live_t = gold_candles(now)
+    except Exception:
+        candles, live, live_t = [], None, None
+    if candles and day:
+        price = candles[-1][4]
+    elif live:
+        price = live
     return {"sym": "XAUUSD", "name": "Gold CFD", "price": r2(price), "prev": r2(gc[prev] if day else gc[d]),
+            "price_time": live_t or (candles[-1][0] + 300 if candles else None), "candles": candles,
             "ratio": round(gc[ratio_day] / gld[ratio_day], 5), "ratio_day": ratio_day,
             "source": "COMEX gold futures (GC=F); levels are GLD levels x ratio"}
 

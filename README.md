@@ -19,7 +19,7 @@ The **Desks** overview shows each asset's price, whether it's waiting or in a tr
 
 **Chat in the app.** The Claude version (https://claude.ai/artifact/7xYiYZ7fSqirtJSxw3QqS7) is the app: talk with each agent, give orders (switch an agent to another ticker, target 1–3R, stop rule, max loss), and fetch live data. Add it to your home screen from Safari (Share → Add to Home Screen) or Chrome (⋮ → Add to Home screen). Orders wait in a queue and `desk/apply_orders.py` applies them, within fixed limits, at the next desk run. Settings live in `desk/settings.json`.
 
-The GitHub Pages version shows the same desks with a live TradingView chart, without chat.
+**Gold chart.** The GitHub Pages version opens straight into TradingView's real-time OANDA gold CFD candles (XAU/USD), but has no chat. The Claude version can't embed outside charts or fetch live prices (its security rules block that), so it draws 5-minute gold-futures candles that each desk run brings in, about 10 minutes behind, with the trade's entry, stop and target lines. Its **Real-time chart** button opens TradingView.
 
 `desk/desk.py` runs those steps with the tools in `vendor/day-trader-skill` (a reviewed, pinned copy of [Jakeschincariol/day-trader-skill](https://github.com/Jakeschincariol/day-trader-skill), MIT) and writes `page/trading.json`; `desk/embed.py` copies the data into the page.
 

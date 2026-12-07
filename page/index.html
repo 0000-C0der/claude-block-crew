@@ -118,6 +118,7 @@ input:focus,button:focus-visible{outline:2px solid var(--holo);outline-offset:1p
 /* chart */
 .chart{position:relative;aspect-ratio:16/10;background:#060d1a;border:1px solid #5ee7ff26;border-radius:3px;overflow:hidden}
 .chart iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.chart svg{position:absolute;inset:0;width:100%;height:100%}.chart svg text{font:600 11px Rajdhani,sans-serif;paint-order:stroke;stroke:#060d1a;stroke-width:3px}.cnote{margin-top:8px}
 .chart p{position:absolute;inset:0;display:grid;place-items:center;margin:0;padding:16px;text-align:center;color:var(--mute);font-size:15px}
 dialog{max-width:min(440px,92vw);background:#060d1a;color:var(--ink);border:1px solid var(--holo);border-radius:4px;padding:18px 20px}
 dialog::backdrop{background:#02040acc}
@@ -137,7 +138,7 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .tw{animation:tw 5s ease-in-out infinite}
 .spark{transform-box:fill-box;transform-origin:center;animation:twinkle 3.2s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
-@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.col{display:contents}#desks{order:1}.hole{order:2}.agent{order:3}#out{order:4}.chartwin{order:5}}
+@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.col{display:contents}#desks{order:1}.chartwin{order:2}.hole{order:3}.agent{order:4}#out{order:5}}
 @media (max-width:560px){.lv{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
@@ -159,17 +160,19 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
     </div>
     <div class="col">
       <section class="win desks" id="desks" aria-label="Desks"></section>
-      <section class="win agent" id="agent" aria-live="polite"></section>
       <section class="win chartwin" aria-label="Chart">
         <div class="wh"><h2 id="sym">–</h2><a class="tv" id="tv" href="https://www.tradingview.com/" target="_blank" rel="noopener">Open in TradingView</a></div>
         <div class="chart" id="chart"></div>
+        <p class="note cnote" id="cnote"></p>
       </section>
+      <section class="win agent" id="agent" aria-live="polite"></section>
+
     </div>
   </div>
   <p class="fine" id="fine">Practice only · no broker · delayed data · not financial advice</p>
 </div></main>
 
-<script type="application/json" id="seed-desk">{"updated":"2026-12-07T05:38:19+00:00","replay_of":null,"practice":true,"settings":{"agents":{"J":"GLD","A":"GLD","R":"GLD","V":"GLD","I":"GLD","S":"UUP"},"target_r":2.0,"stop_rule":"or-mid","max_loss":100.0,"budget":2500.0,"watch":["GLD","UUP"]},"rules":{"budget":2500.0,"max_loss":100.0,"flat_by":"15:55","trades_per_day":3},"crew":{"J":"market closed · last $3,790.50","A":"3 headlines · Gold and Silver Have Beaten Stocks Over the Past 5 Years. Is It Time t","R":"no plan yet","V":"no odds yet","I":"market closed · last $3,790.50","S":"market closed · last $30.04"},"desk":{"J":{"sym":"GLD","name":"Gold CFD"},"A":{"sym":"GLD","name":"Gold CFD"},"R":{"sym":"GLD","name":"Gold CFD"},"V":{"sym":"GLD","name":"Gold CFD"},"I":{"sym":"GLD","name":"Gold CFD"},"S":{"sym":"UUP","name":"US Dollar"}},"names":{"GLD":"Gold CFD","UUP":"US Dollar"},"watch":[{"sym":"GLD","status":"waiting","reason":"the NYSE opens at 9:30 and the 15-minute range is set at 9:45","price":342.82,"prev":342.82,"pct":null,"phase":"pre-open","data_time":"2026-12-04 16:00:00","next_open":null,"last_close":true,"range":{"high":null,"low":null},"cfd":{"sym":"XAUUSD","name":"Gold CFD","price":3790.5,"prev":3783.3,"ratio":10.90571,"ratio_day":"2026-12-04","source":"COMEX gold futures (GC=F); levels are GLD levels x ratio"}},{"sym":"UUP","status":"waiting","reason":"the NYSE opens at 9:30 and the 15-minute range is set at 9:45","price":30.04,"prev":30.04,"pct":null,"phase":"pre-open","data_time":"2026-12-04 16:00:00","next_open":null,"last_close":true,"range":{"high":null,"low":null}}],"headlines":[{"sym":"GLD","time":"2026-12-06T18:09:42+00:00","title":"Gold and Silver Have Beaten Stocks Over the Past 5 Years. Is It Time to Buy the Dip?","url":"https://www.fool.com/investing/2026/12/06/gold-and-silver-have-beaten-stocks-over-the-past-5-years-is-it-time-to-buy-the-dip/?.tsrc=rss","source":"Yahoo Finance"},{"sym":"GLD","time":"2026-12-04T15:53:00+00:00","title":"ETFs to Benefit as US War Funding Faces Scrutiny","url":"https://finance.yahoo.com/markets/stocks/articles/etfs-benefit-us-war-funding-155300668.html?.tsrc=rss","source":"Yahoo Finance"},{"sym":"GLD","time":"2026-12-04T11:04:57+00:00","title":"Buy Gold Now? What $1 Million In GLD Became","url":"https://www.trefis.com/stock/gld/articles/631283/buy-gold-now-what-1-million-in-gld-became/2026-12-04?.tsrc=rss","source":"Yahoo Finance"}],"market":{"phase":"pre-open","data_time":"2026-12-04 16:00:00","next_open":null}}</script>
+<script type="application/json" id="seed-desk">{"updated":"2026-12-07T08:54:54+00:00","replay_of":null,"practice":true,"settings":{"agents":{"J":"GLD","A":"GLD","R":"GLD","V":"GLD","I":"GLD","S":"UUP"},"target_r":2.0,"stop_rule":"or-mid","max_loss":100.0,"budget":2500.0,"watch":["GLD","UUP"]},"rules":{"budget":2500.0,"max_loss":100.0,"flat_by":"15:55","trades_per_day":3},"crew":{"J":"market closed · last $3,819.20","A":"3 headlines · Gold and Silver Have Beaten Stocks Over the Past 5 Years. Is It Time t","R":"no plan yet","V":"no odds yet","I":"market closed · last $3,819.20","S":"market closed · last $30.04"},"desk":{"J":{"sym":"GLD","name":"Gold CFD"},"A":{"sym":"GLD","name":"Gold CFD"},"R":{"sym":"GLD","name":"Gold CFD"},"V":{"sym":"GLD","name":"Gold CFD"},"I":{"sym":"GLD","name":"Gold CFD"},"S":{"sym":"UUP","name":"US Dollar"}},"names":{"GLD":"Gold CFD","UUP":"US Dollar"},"watch":[{"sym":"GLD","status":"waiting","reason":"the NYSE opens at 9:30 and the 15-minute range is set at 9:45","price":342.82,"prev":342.82,"pct":null,"phase":"pre-open","data_time":"2026-12-04 16:00:00","next_open":null,"last_close":true,"range":{"high":null,"low":null},"cfd":{"sym":"XAUUSD","name":"Gold CFD","price":3819.2,"prev":3783.3,"price_time":1796633083,"candles":[[1796604600,3832.1,3836.8,3830.8,3834.7],[1796604900,3835.1,3835.5,3815.5,3817.9],[1796605200,3819.1,3824.8,3811.4,3821.8],[1796605500,3821.1,3823.2,3811.6,3812.2],[1796605800,3813.0,3814.3,3781.7,3790.7],[1796606100,3790.5,3804.3,3786.7,3802.5],[1796606400,3801.9,3803.7,3795.4,3797.0],[1796606700,3797.0,3806.5,3794.8,3801.6],[1796607000,3802.0,3804.9,3790.8,3790.8],[1796607300,3791.6,3793.2,3783.2,3784.3],[1796607600,3785.4,3788.9,3780.0,3780.6],[1796607900,3781.3,3787.7,3780.0,3785.6],[1796608200,3786.3,3788.6,3779.1,3785.6],[1796608500,3785.3,3793.0,3784.5,3791.8],[1796608800,3792.0,3800.0,3790.7,3797.3],[1796609100,3797.0,3801.4,3794.1,3795.0],[1796609400,3795.4,3802.2,3793.3,3796.0],[1796609700,3795.3,3796.8,3791.7,3794.4],[1796610000,3793.3,3797.2,3792.2,3793.1],[1796610300,3792.5,3797.5,3792.3,3795.7],[1796610600,3796.4,3798.1,3792.6,3797.9],[1796610900,3798.2,3799.5,3791.6,3791.6],[1796611200,3792.6,3797.3,3791.1,3792.3],[1796611500,3792.6,3796.5,3791.0,3795.0],[1796611800,3795.2,3796.7,3791.6,3794.0],[1796612100,3794.7,3799.2,3791.7,3798.6],[1796612400,3799.3,3806.5,3798.1,3803.9],[1796612700,3803.7,3805.3,3800.6,3801.6],[1796613000,3800.0,3801.0,3793.5,3795.5],[1796613300,3795.7,3802.5,3795.0,3801.6],[1796613600,3801.8,3804.0,3799.3,3802.9],[1796613900,3802.8,3802.8,3794.5,3796.3],[1796614200,3797.1,3800.1,3795.7,3795.7],[1796614500,3795.8,3796.4,3792.0,3792.1],[1796614800,3792.4,3795.0,3791.2,3791.9],[1796615100,3791.5,3796.1,3790.9,3793.5],[1796615400,3793.4,3794.2,3788.8,3789.8],[1796615700,3790.2,3792.0,3789.4,3791.1],[1796616000,3790.7,3796.2,3790.6,3794.6],[1796616300,3795.1,3797.3,3795.0,3796.2],[1796616600,3795.9,3795.9,3791.6,3791.9],[1796616900,3791.3,3796.8,3791.3,3794.6],[1796617200,3795.0,3795.2,3789.7,3790.0],[1796617500,3788.4,3791.0,3787.5,3787.7],[1796617800,3788.1,3794.9,3787.2,3793.5],[1796618100,3794.0,3795.1,3792.8,3794.7],[1796618400,3794.9,3795.2,3790.2,3790.7],[1796618700,3791.0,3793.8,3790.5,3793.1],[1796619000,3793.2,3793.5,3791.0,3791.7],[1796619300,3791.5,3794.0,3790.2,3792.1],[1796619600,3792.0,3794.9,3789.0,3794.0],[1796619900,3794.5,3795.3,3792.0,3794.1],[1796620200,3794.4,3795.2,3788.8,3790.3],[1796620500,3789.1,3794.6,3788.4,3789.7],[1796620800,3789.8,3791.0,3788.2,3790.5],[1796621100,3790.5,3794.1,3788.0,3788.3],[1796621400,3788.7,3792.0,3785.8,3788.7],[1796621700,3789.6,3789.9,3784.8,3785.0],[1796622000,3784.9,3785.7,3778.6,3780.7],[1796622300,3781.9,3785.1,3779.0,3783.2],[1796622600,3783.3,3785.0,3778.0,3781.3],[1796622900,3781.8,3782.2,3779.2,3780.0],[1796623200,3780.7,3787.0,3778.6,3785.5],[1796623500,3785.4,3796.7,3783.7,3794.1],[1796623800,3795.1,3797.0,3793.3,3797.0],[1796624100,3796.8,3798.9,3795.7,3796.8],[1796624400,3796.8,3797.0,3790.5,3794.5],[1796624700,3795.0,3796.4,3792.0,3794.2],[1796625000,3794.5,3795.6,3787.8,3792.0],[1796625300,3792.0,3795.3,3790.0,3792.8],[1796625600,3792.6,3793.7,3789.9,3793.0],[1796625900,3792.5,3794.0,3790.5,3791.0],[1796626200,3791.0,3791.9,3789.1,3790.2],[1796626500,3790.9,3790.9,3786.3,3789.4],[1796626800,3789.7,3795.7,3789.7,3792.5],[1796627100,3792.3,3794.8,3790.8,3791.7],[1796627400,3791.5,3792.9,3790.3,3791.1],[1796627700,3790.8,3793.1,3788.9,3789.2],[1796628000,3789.3,3792.0,3788.6,3792.0],[1796628300,3792.1,3794.5,3791.6,3793.7],[1796628600,3793.6,3797.8,3793.6,3797.2],[1796628900,3797.2,3798.1,3793.5,3796.2],[1796629200,3796.1,3796.9,3793.8,3795.4],[1796629500,3795.3,3795.5,3793.7,3794.3],[1796629800,3794.7,3796.8,3793.7,3793.9],[1796630100,3793.8,3794.6,3791.2,3793.1],[1796630400,3793.2,3803.1,3792.7,3800.9],[1796630700,3801.7,3809.7,3801.2,3808.7],[1796631000,3808.8,3814.9,3808.6,3813.4],[1796631300,3813.9,3820.8,3812.6,3818.4],[1796631600,3818.3,3819.5,3813.3,3819.0],[1796631900,3818.8,3819.3,3813.4,3815.6],[1796632200,3815.3,3818.9,3813.0,3813.5],[1796632500,3813.7,3815.8,3810.1,3814.2],[1796632800,3814.5,3819.7,3811.5,3819.7],[1796633083,3819.2,3819.2,3819.2,3819.2]],"ratio":10.90571,"ratio_day":"2026-12-04","source":"COMEX gold futures (GC=F); levels are GLD levels x ratio"}},{"sym":"UUP","status":"waiting","reason":"the NYSE opens at 9:30 and the 15-minute range is set at 9:45","price":30.04,"prev":30.04,"pct":null,"phase":"pre-open","data_time":"2026-12-04 16:00:00","next_open":null,"last_close":true,"range":{"high":null,"low":null}}],"headlines":[{"sym":"GLD","time":"2026-12-06T18:09:42+00:00","title":"Gold and Silver Have Beaten Stocks Over the Past 5 Years. Is It Time to Buy the Dip?","url":"https://www.fool.com/investing/2026/12/06/gold-and-silver-have-beaten-stocks-over-the-past-5-years-is-it-time-to-buy-the-dip/?.tsrc=rss","source":"Yahoo Finance"},{"sym":"GLD","time":"2026-12-04T15:53:00+00:00","title":"ETFs to Benefit as US War Funding Faces Scrutiny","url":"https://finance.yahoo.com/markets/stocks/articles/etfs-benefit-us-war-funding-155300668.html?.tsrc=rss","source":"Yahoo Finance"},{"sym":"GLD","time":"2026-12-04T11:04:57+00:00","title":"Buy Gold Now? What $1 Million In GLD Became","url":"https://www.trefis.com/stock/gld/articles/631283/buy-gold-now-what-1-million-in-gld-became/2026-12-04?.tsrc=rss","source":"Yahoo Finance"}],"market":{"phase":"pre-open","data_time":"2026-12-04 16:00:00","next_open":null}}</script>
 <script>
 {
 const ART='https://claude.ai/artifact/7xYiYZ7fSqirtJSxw3QqS7';
@@ -412,14 +415,46 @@ function fan(){
    ${lvl(o.target,'#7dffb2','T')}${lvl(o.stop,'#ff7b7b','S')}${lvl(o.entry,'#e8f6ff','E')}
    <text x="${L}" y="${H-4}" fill="#8fb0c4">${esc(o.time||'entry')}</text><text x="${Wd-R}" y="${H-4}" text-anchor="end" fill="#8fb0c4">4:00 PM</text>`;
 }
+const HOME=/github\.io$|^localhost$|^127\./.test(location.hostname);
 function drawChart(){
-  const s=sel(),t=TVSYM[s]||((EX[s]||'NASDAQ')+':'+s);
+  const s=sel(),t=TVSYM[s]||((EX[s]||'NASDAQ')+':'+s),r=row(s)||{},c=r.cfd||{};
   $('sym').textContent=nameOf(s)+' · '+(s==='GLD'?'XAU/USD':s);
   $('tv').href='https://www.tradingview.com/chart/?symbol='+encodeURIComponent(t);
-  if($('chart').dataset.s===s)return;$('chart').dataset.s=s;
-  $('chart').innerHTML=/github\.io$|^localhost$|^127\./.test(location.hostname)
-    ?`<p>Loading chart…</p><iframe title="${esc(s)} chart" loading="lazy" src="https://s.tradingview.com/widgetembed/?symbol=${encodeURIComponent(t)}&interval=5&theme=dark&style=1&timezone=America%2FNew_York&hide_side_toolbar=1&saveimage=0&toolbarbg=02040a&locale=en"></iframe>`
-    :'<p>Live chart: tap Open in TradingView</p>';
+  $('tv').textContent=HOME?'Open in TradingView':'Real-time chart ↗';
+  const hm=ts=>ts?new Date(ts*1000).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'}):'';
+  if(HOME){
+    $('cnote').textContent=s==='GLD'?'Real-time OANDA gold CFD. The desk’s levels come from gold futures, so they can sit a few dollars off this chart.':'';
+    if($('chart').dataset.s===s)return;$('chart').dataset.s=s;
+    $('chart').innerHTML=`<p>Loading chart…</p><iframe title="${esc(nameOf(s))} chart" src="https://s.tradingview.com/widgetembed/?symbol=${encodeURIComponent(t)}&interval=5&theme=dark&style=1&timezone=exchange&hide_side_toolbar=1&saveimage=0&toolbarbg=02040a&locale=en"></iframe>`;
+    return;
+  }
+  $('chart').dataset.s='';
+  if(c.candles&&c.candles.length>1){
+    $('cnote').textContent=`Gold futures, 5-minute candles, about 10 minutes behind · last candle ${hm(c.candles[c.candles.length-1][0]+300)} · real-time CFD chart: tap the button`;
+    if(!$('cs'))$('chart').innerHTML='<svg id="cs" role="img" aria-label="Gold 5-minute candles with entry, stop and target"></svg>';
+    candles();
+  }else{
+    $('cnote').textContent='';
+    $('chart').innerHTML='<p>No candles in this view yet. Tap Real-time chart.</p>';
+  }
+}
+function candles(){
+  const svg=$('cs'),r=row(sel())||{},c=(r.cfd||{}).candles;if(!svg||!c||c.length<2)return;
+  const Wd=svg.clientWidth,H=svg.clientHeight,L=6,R=Wd<420?58:70,T=10,B=20,o=r.outcome;
+  const n=Wd<420?Math.min(c.length,54):c.length,bars=c.slice(-n);
+  let lo=Math.min(...bars.map(b=>b[3])),hi=Math.max(...bars.map(b=>b[2]));
+  const lv=o?[['T',o.target,'#7dffb2'],['E',o.entry,'#e8f6ff'],['S',o.stop,'#ff7b7b']].filter(x=>x[1]!=null):[];
+  lv.forEach(x=>{lo=Math.min(lo,x[1]);hi=Math.max(hi,x[1]);});
+  const pad=(hi-lo)*.06||1;lo-=pad;hi+=pad;
+  const y=v=>T+(hi-v)/(hi-lo)*(H-T-B),step=(Wd-L-R)/bars.length,bw=Math.max(1,step*.62);
+  let g='';
+  bars.forEach((b,i)=>{const x=L+i*step+step/2,up=b[4]>=b[1],col=up?'#7dffb2':'#ff7b7b',y1=y(Math.max(b[1],b[4])),y2=y(Math.min(b[1],b[4]));
+    g+=`<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${y(b[2]).toFixed(1)}" y2="${y(b[3]).toFixed(1)}" stroke="${col}" stroke-width="1"/><rect x="${(x-bw/2).toFixed(1)}" y="${y1.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1,y2-y1).toFixed(1)}" fill="${col}" fill-opacity="${up?.85:.9}"/>`;});
+  const lines=lv.map(([k,v,col])=>`<line x1="${L}" x2="${Wd-R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="${col}" stroke-dasharray="5 5" stroke-width="1.2"/><text x="${Wd-R+5}" y="${(y(v)+4).toFixed(1)}" fill="${col}">${k} ${Number(v).toFixed(1)}</text>`).join('');
+  const last=bars[bars.length-1][4],ly=y(last);
+  const tags=`<rect x="${Wd-R+2}" y="${(ly-9).toFixed(1)}" width="${R-4}" height="18" rx="2" fill="#ffc94d"/><text x="${Wd-R+6}" y="${(ly+4).toFixed(1)}" fill="#02040a" style="stroke:none">${last.toFixed(1)}</text>`;
+  const ticks=[0,.25,.5,.75].map(f=>{const i=Math.floor(f*(bars.length-1)),b=bars[i];return `<text x="${(L+i*step+step/2).toFixed(1)}" y="${H-5}" fill="#8fb0c4" text-anchor="${f?'middle':'start'}">${new Date(b[0]*1000).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'})}</text>`;}).join('');
+  svg.innerHTML=g+lines+(lv.some(x=>Math.abs(y(x[1])-ly)<12)?'':tags)+ticks;
 }
 function sel_(){return row(sel());}
 function choose(i){who=i;drawStars();drawDesks();drawAgent();drawOut();drawChart();}
@@ -464,7 +499,7 @@ $('agent').addEventListener('submit',e=>{
   if(f.id==='askf'){const q=$('askq').value.trim();if(q){$('askq').value='';talk(q);}}
   if(f.classList.contains('asg')){const v=f.t.value.trim().toUpperCase();if(v)queue({type:'assign',value:f.dataset.k+':'+v},f.dataset.k);f.t.value='';}
 });
-let rt;new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(fan,80)}).observe(document.body);
+let rt;new ResizeObserver(()=>{clearTimeout(rt);rt=setTimeout(()=>{fan();candles();},80)}).observe(document.body);
 
 try{draw(JSON.parse($('seed-desk').textContent))}catch(e){draw({})}
 fetch('trading.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&(!D.updated||String(d.updated)>=String(D.updated)))draw(d)}).catch(()=>{});
