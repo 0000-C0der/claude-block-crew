@@ -308,6 +308,9 @@ def main():
             return f"market closed · last {U(c['price']) if c.get('price') else UC(r, r.get('price'))}"
         rg = r.get("range") or {}
         if r.get("trade"):
+            ps = (r.get("outcome") or {}).get("p_stop")
+            if (r.get("outcome") or {}).get("blocked") or (ps is not None and ps > MAX_STOP_FIRST):
+                return f"breakout signal at {UC(r, r['trade']['entry'])} · blocked, stop-first {ps:.0%} > {MAX_STOP_FIRST:.0%}"
             return f"breakout signal at {UC(r, r['trade']['entry'])} · waiting for your OK"
         if r.get("status") == "waiting" and rg.get("high"):
             return f"waiting · range {UC(r, rg['low'])}–{UC(r, rg['high'])}"
