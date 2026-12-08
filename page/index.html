@@ -36,7 +36,7 @@ h1{font:700 clamp(22px,3.6vw,34px)/1 Orbitron,system-ui,sans-serif;margin:0;colo
 .rf,.tv{display:inline-flex;align-items:center;min-height:38px;padding:0 12px;border:1px solid var(--holo);border-radius:3px;background:none;color:var(--holo);text-decoration:none;font:700 12px Orbitron,sans-serif;white-space:nowrap;cursor:pointer}
 .rf:disabled{opacity:.6;cursor:default}
 .grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
-#bank,#props{margin-bottom:16px}
+#bank,#props,#own{margin-bottom:16px}
 .col{display:grid;gap:16px;align-content:start}
 .win{position:relative;background:var(--glass);border:1px solid var(--line);border-radius:4px;padding:14px 16px}
 .win::before,.win::after{content:"";position:absolute;width:16px;height:16px;border:2px solid var(--holo);pointer-events:none}
@@ -56,6 +56,18 @@ h1{font:700 clamp(22px,3.6vw,34px)/1 Orbitron,system-ui,sans-serif;margin:0;colo
 .to button{font:700 13px Orbitron,sans-serif;min-height:40px;padding:0 8px;border-radius:3px;border:1px solid #ffffff26;background:none;color:var(--c);cursor:pointer}
 .to button[aria-selected=true]{background:var(--c);color:#000;border-color:var(--c)}
 .msg .who{font:700 13px Orbitron,sans-serif;margin-right:4px}
+/* own trade */
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 10px}
+.seg button{font:700 14px Orbitron,sans-serif;min-height:44px;border-radius:3px;border:1px solid #ffffff26;background:none;color:var(--mute);cursor:pointer}
+.seg [data-side=long][aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#000}
+.seg [data-side=short][aria-pressed=true]{background:var(--bad);border-color:var(--bad);color:#000}
+.ofs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 8px}
+.ofs label{display:grid;gap:2px;font-size:14px;color:var(--mute)}
+.ofs input{min-height:44px;font:600 17px Orbitron,sans-serif}
+#ocalc p{margin:4px 0}.warn{color:var(--bad);font-weight:700}
+#own .row{display:flex;gap:8px;margin-top:8px}
+.btn.sm{min-height:30px;font-size:11px;padding:0 8px;margin-top:4px;justify-self:start}
+.btn:disabled{opacity:.5;cursor:default}
 /* account banner */
 .bank{display:grid;gap:12px}
 .bk{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
@@ -176,6 +188,7 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
   <dialog id="instd" aria-labelledby="insth"><h2 id="insth">Add to home screen</h2><div id="instb"></div><form method="dialog"><button class="btn main">OK</button></form></dialog>
 
   <section class="win bank" id="bank" aria-label="Your practice account"></section>
+  <section class="win" id="own" aria-label="My own trade" hidden></section>
   <section class="win" id="props" aria-label="Signals waiting for your OK" hidden></section>
   <div class="grid">
     <div class="col">
@@ -198,7 +211,7 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
   <p class="fine" id="fine">Practice only · no broker · delayed data · not financial advice</p>
 </div></main>
 
-<script type="application/json" id="seed-desk">{"updated":"2026-12-08T12:46:50+00:00","replay_of":null,"practice":true,"settings":{"agents":{"J":"GLD","A":"GLD","R":"GLD","V":"GLD","I":"GLD","S":"GLD"},"target_r":2.0,"stop_rule":"or-mid","max_loss":100.0,"budget":2500.0,"watch":["GLD"]},"rules":{"budget":2500.0,"max_loss":100.0,"flat_by":"15:55","trades_per_day":3},"crew":{"J":"sell signal over · stopped out at $3,806.20 (-1.00R) · 3 headlines","A":"today's sell signal: in $3,801.00, out at $3,806.20 (-1.00R)","R":"past London signals: 14/48 hit target, avg -0.11R · buys 7/25 · sells 7/23","V":"waiting for the range · 3 headlines","I":"no plan yet","S":"past New York signals: 17/48 hit target, avg +0.23R · buys 5/12 · sells 12/36"},"desk":{"J":{"sym":"GLD","name":"Gold CFD","team":"London"},"A":{"sym":"GLD","name":"Gold CFD","team":"London"},"R":{"sym":"GLD","name":"Gold CFD","team":"London"},"V":{"sym":"GLD","name":"Gold CFD","team":"New York"},"I":{"sym":"GLD","name":"Gold CFD","team":"New York"},"S":{"sym":"GLD","name":"Gold CFD","team":"New York"}},"names":{"GLD":"Gold CFD"},"watch":[{"sym":"GLD","status":"waiting","reason":"the NYSE opens at 9:30 and the 15-minute range is set at 9:45","price":346.91,"prev":346.91,"pct":null,"phase":"pre-open","data_time":"2026-12-07 16:00:00","next_open":null,"last_close":true,"range":{"high":null,"low":null},"cfd":{"sym":"XAUUSD","name":"Gold CFD","price":3794.8,"prev":3784.8,"price_time":1796733403,"candles":[[1796705100,3798.1,3798.2,3794.4,3794.4],[1796705400,3794.1,3797.9,3791.4,3795.9],[1796705700,3795.7,3799.6,3794.9,3799.6],[1796706000,3800.1,3808.5,3799.0,3805.0],[1796706300,3804.2,3805.0,3799.5,3800.7],[1796706600,3800.8,3803.1,3797.6,3801.6],[1796706900,3800.6,3801.8,3794.9,3797.6],[1796707200,3797.6,3799.6,3794.3,3795.4],[1796707500,3795.0,3798.7,3794.1,3797.3],[1796707800,3796.9,3803.0,3796.0,3802.1],[1796708100,3802.0,3803.6,3799.7,3800.5],[1796708400,3800.0,3804.2,3799.0,3803.8],[1796708700,3804.3,3806.4,3801.8,3806.3],[1796709000,3806.3,3811.0,3806.0,3806.9],[1796709300,3808.0,3810.2,3802.5,3803.0],[1796709600,3803.1,3805.5,3802.3,3803.5],[1796709900,3802.8,3808.2,3802.8,3807.0],[1796710200,3806.9,3810.0,3805.0,3809.2],[1796710500,3808.3,3809.6,3806.9,3807.8],[1796710800,3807.2,3811.2,3806.8,3810.8],[1796711100,3810.4,3812.1,3809.0,3811.5],[1796711400,3811.0,3811.6,3808.3,3808.3],[1796711700,3808.5,3811.1,3807.2,3810.7],[1796712000,3810.5,3810.6,3806.4,3808.1],[1796712300,3808.0,3809.8,3806.6,3809.1],[1796712600,3809.4,3812.3,3808.9,3811.7],[1796712900,3811.6,3813.2,3810.5,3810.7],[1796713200,3810.5,3815.8,3810.3,3814.0],[1796713500,3814.0,3815.1,3809.6,3811.5],[1796713800,3810.7,3812.2,3809.7,3811.5],[1796714100,3811.0,3815.1,3810.1,3813.1],[1796714400,3812.7,3813.1,3810.4,3812.8],[1796714700,3812.2,3812.3,3807.8,3808.5],[1796715000,3808.1,3809.4,3806.5,3807.7],[1796715300,3807.7,3808.4,3803.1,3804.0],[1796715600,3803.8,3805.6,3800.5,3800.5],[1796715900,3800.4,3802.7,3799.7,3800.4],[1796716200,3800.3,3802.9,3800.3,3802.2],[1796716500,3801.9,3806.6,3798.1,3806.5],[1796716800,3806.3,3810.3,3804.5,3806.8],[1796717100,3807.2,3807.2,3802.1,3804.1],[1796717400,3804.2,3807.2,3802.4,3805.9],[1796717700,3805.8,3808.6,3805.0,3806.3],[1796718000,3806.6,3808.1,3803.6,3804.0],[1796718300,3804.2,3805.4,3801.0,3805.4],[1796718600,3805.6,3809.3,3805.1,3805.7],[1796718900,3805.8,3808.0,3804.2,3805.4],[1796719200,3805.7,3808.0,3804.4,3805.0],[1796719500,3805.1,3805.7,3800.4,3801.0],[1796719800,3801.3,3803.0,3798.2,3799.0],[1796720100,3798.6,3800.6,3797.2,3800.0],[1796720400,3800.2,3804.5,3798.9,3799.8],[1796720700,3799.7,3802.9,3798.3,3801.5],[1796721000,3801.3,3801.3,3796.6,3797.5],[1796721300,3797.8,3805.6,3797.4,3805.0],[1796721600,3805.7,3807.8,3804.4,3806.3],[1796721900,3806.0,3807.6,3803.4,3807.4],[1796722200,3807.3,3807.5,3804.2,3807.0],[1796722500,3807.0,3808.2,3802.3,3803.2],[1796722800,3803.0,3806.0,3802.1,3804.6],[1796723100,3804.9,3805.9,3803.9,3804.6],[1796723400,3805.2,3807.4,3805.0,3806.9],[1796723700,3806.5,3806.7,3802.4,3803.9],[1796724000,3803.4,3808.0,3803.4,3807.6],[1796724300,3808.0,3808.5,3806.1,3808.3],[1796724600,3808.1,3809.2,3805.9,3806.2],[1796724900,3806.4,3808.5,3803.2,3806.4],[1796725200,3805.8,3809.2,3804.9,3808.5],[1796725500,3808.3,3809.2,3804.8,3808.8],[1796725800,3808.5,3810.3,3806.8,3806.8],[1796726100,3806.8,3809.2,3805.2,3805.6],[1796726400,3805.7,3805.7,3802.3,3803.5],[1796726700,3803.3,3803.5,3800.3,3802.1],[1796727000,3802.5,3804.1,3800.8,3803.8],[1796727300,3803.9,3806.5,3803.1,3806.2],[1796727600,3806.5,3808.3,3804.3,3805.4],[1796727900,3805.8,3808.6,3805.0,3808.6],[1796728200,3809.0,3812.4,3808.9,3810.0],[1796728500,3810.1,3812.4,3809.0,3810.7],[1796728800,3810.4,3811.8,3809.0,3810.8],[1796729100,3810.5,3810.7,3808.3,3809.2],[1796729400,3808.9,3809.6,3807.0,3808.0],[1796729700,3807.2,3808.1,3803.8,3804.7],[1796730000,3804.5,3807.2,3804.1,3807.2],[1796730300,3807.1,3812.0,3806.9,3808.3],[1796730600,3807.6,3809.9,3807.0,3808.7],[1796730900,3808.7,3809.8,3807.9,3807.9],[1796731200,3808.2,3808.6,3804.4,3804.8],[1796731500,3804.1,3805.8,3802.7,3804.2],[1796731800,3804.1,3804.5,3800.9,3801.1],[1796732100,3800.7,3802.0,3796.3,3796.3],[1796732400,3796.3,3799.0,3794.1,3798.1],[1796732700,3799.0,3799.7,3797.7,3798.7],[1796733000,3799.0,3799.0,3793.7,3794.3],[1796733300,3794.7,3795.7,3794.1,3794.1],[1796733403,3794.8,3794.8,3794.8,3794.8]],"ratio":10.92673,"ratio_day":"2026-12-07","source":"COMEX gold futures (GC=F); levels are GLD levels x ratio"},"europe":{"session":"London","day":"2026-12-08","open":"08:00","entry_until":"12:00","flat_by":"14:15 London","source":"COMEX gold futures GC=F, 5-minute bars, about 10 minutes behind","status":"stop","phase":"session","price":3794.1,"price_time":1796733600,"bar":"12:35","range":{"high":3810.3,"low":3802.1},"history":{"sessions":48,"triggered":48,"target":14,"stop":33,"close":1,"avg_R":-0.109,"long":{"sessions":48,"triggered":25,"target":7,"stop":17,"close":1,"avg_R":-0.129},"short":{"sessions":48,"triggered":23,"target":7,"stop":16,"close":0,"avg_R":-0.087}},"result":{"side":"short","time":"08:50","entry":3801.0,"stop":3806.2,"target":3790.6,"flat_by":"14:15 London","stop_label":"or-mid","shares":"19.23 oz","value":73093.23,"margin":3654.66,"max_loss":100.0,"verdict":"FAIL","reasons":["margin 3655 is over the budget"],"outcome":"stop","exit":3806.2,"R":-1.0}},"newyork":{"session":"New York","day":"2026-12-08","open":"09:30","entry_until":"15:30","flat_by":"15:55 New York","source":"COMEX gold futures GC=F, 5-minute bars, about 10 minutes behind","status":"waiting","phase":"pre-open","reason":"the New York range is set 09:30-09:45","price":3794.8,"history":{"sessions":48,"triggered":48,"target":17,"stop":25,"close":6,"avg_R":0.233,"long":{"sessions":48,"triggered":12,"target":5,"stop":6,"close":1,"avg_R":0.317},"short":{"sessions":48,"triggered":36,"target":12,"stop":19,"close":5,"avg_R":0.204}}}}],"headlines":[{"sym":"GLD","time":"2026-12-07T12:43:02+00:00","title":"Your GLD Buy Hinges On Amount, Not Fed Day","url":"https://www.trefis.com/stock/gld/articles/631907/your-gld-buy-hinges-on-amount-not-fed-day/2026-12-07?.tsrc=rss","source":"Yahoo Finance"},{"sym":"GLD","time":"2026-12-07T12:38:49+00:00","title":"Holding Agnico Eagle Into The Fed? Mind Your Size","url":"https://www.trefis.com/stock/aem/articles/631894/holding-agnico-eagle-into-the-fed-mind-your-size/2026-12-07?.tsrc=rss","source":"Yahoo Finance"},{"sym":"GLD","time":"2026-12-06T18:09:42+00:00","title":"Gold and Silver Have Beaten Stocks Over the Past 5 Years. Is It Time to Buy the Dip?","url":"https://www.fool.com/investing/2026/12/06/gold-and-silver-have-beaten-stocks-over-the-past-5-years-is-it-time-to-buy-the-dip/?.tsrc=rss","source":"Yahoo Finance"}],"market":{"phase":"pre-open","data_time":"2026-12-07 16:00:00","next_open":null}}</script>
+<script type="application/json" id="seed-desk">{"updated":"2026-12-08T13:24:47+00:00","replay_of":null,"practice":true,"settings":{"agents":{"J":"GLD","A":"GLD","R":"GLD","V":"GLD","I":"GLD","S":"GLD"},"target_r":2.0,"stop_rule":"or-mid","max_loss":100.0,"budget":2500.0,"watch":["GLD"]},"rules":{"budget":2500.0,"max_loss":100.0,"flat_by":"15:55","trades_per_day":3},"crew":{"J":"sell signal over · stopped out at $3,806.20 (-1.00R) · 3 headlines","A":"today's sell signal: in $3,801.00, out at $3,806.20 (-1.00R)","R":"past London signals: 14/48 hit target, avg -0.11R · buys 7/25 · sells 7/23","V":"waiting for the range · 3 headlines","I":"no plan yet","S":"past New York signals: 17/48 hit target, avg +0.23R · buys 5/12 · sells 12/36"},"desk":{"J":{"sym":"GLD","name":"Gold CFD","team":"London"},"A":{"sym":"GLD","name":"Gold CFD","team":"London"},"R":{"sym":"GLD","name":"Gold CFD","team":"London"},"V":{"sym":"GLD","name":"Gold CFD","team":"New York"},"I":{"sym":"GLD","name":"Gold CFD","team":"New York"},"S":{"sym":"GLD","name":"Gold CFD","team":"New York"}},"names":{"GLD":"Gold CFD"},"watch":[{"sym":"GLD","status":"waiting","reason":"the NYSE opens at 9:30 and the 15-minute range is set at 9:45","price":346.91,"prev":346.91,"pct":null,"phase":"pre-open","data_time":"2026-12-07 16:00:00","next_open":null,"last_close":true,"range":{"high":null,"low":null},"cfd":{"sym":"XAUUSD","name":"Gold CFD","price":3793.4,"prev":3784.8,"price_time":1796735679,"candles":[[1796707200,3797.6,3799.6,3794.3,3795.4],[1796707500,3795.0,3798.7,3794.1,3797.3],[1796707800,3796.9,3803.0,3796.0,3802.1],[1796708100,3802.0,3803.6,3799.7,3800.5],[1796708400,3800.0,3804.2,3799.0,3803.8],[1796708700,3804.3,3806.4,3801.8,3806.3],[1796709000,3806.3,3811.0,3806.0,3806.9],[1796709300,3808.0,3810.2,3802.5,3803.0],[1796709600,3803.1,3805.5,3802.3,3803.5],[1796709900,3802.8,3808.2,3802.8,3807.0],[1796710200,3806.9,3810.0,3805.0,3809.2],[1796710500,3808.3,3809.6,3806.9,3807.8],[1796710800,3807.2,3811.2,3806.8,3810.8],[1796711100,3810.4,3812.1,3809.0,3811.5],[1796711400,3811.0,3811.6,3808.3,3808.3],[1796711700,3808.5,3811.1,3807.2,3810.7],[1796712000,3810.5,3810.6,3806.4,3808.1],[1796712300,3808.0,3809.8,3806.6,3809.1],[1796712600,3809.4,3812.3,3808.9,3811.7],[1796712900,3811.6,3813.2,3810.5,3810.7],[1796713200,3810.5,3815.8,3810.3,3814.0],[1796713500,3814.0,3815.1,3809.6,3811.5],[1796713800,3810.7,3812.2,3809.7,3811.5],[1796714100,3811.0,3815.1,3810.1,3813.1],[1796714400,3812.7,3813.1,3810.4,3812.8],[1796714700,3812.2,3812.3,3807.8,3808.5],[1796715000,3808.1,3809.4,3806.5,3807.7],[1796715300,3807.7,3808.4,3803.1,3804.0],[1796715600,3803.8,3805.6,3800.5,3800.5],[1796715900,3800.4,3802.7,3799.7,3800.4],[1796716200,3800.3,3802.9,3800.3,3802.2],[1796716500,3801.9,3806.6,3798.1,3806.5],[1796716800,3806.3,3810.3,3804.5,3806.8],[1796717100,3807.2,3807.2,3802.1,3804.1],[1796717400,3804.2,3807.2,3802.4,3805.9],[1796717700,3805.8,3808.6,3805.0,3806.3],[1796718000,3806.6,3808.1,3803.6,3804.0],[1796718300,3804.2,3805.4,3801.0,3805.4],[1796718600,3805.6,3809.3,3805.1,3805.7],[1796718900,3805.8,3808.0,3804.2,3805.4],[1796719200,3805.7,3808.0,3804.4,3805.0],[1796719500,3805.1,3805.7,3800.4,3801.0],[1796719800,3801.3,3803.0,3798.2,3799.0],[1796720100,3798.6,3800.6,3797.2,3800.0],[1796720400,3800.2,3804.5,3798.9,3799.8],[1796720700,3799.7,3802.9,3798.3,3801.5],[1796721000,3801.3,3801.3,3796.6,3797.5],[1796721300,3797.8,3805.6,3797.4,3805.0],[1796721600,3805.7,3807.8,3804.4,3806.3],[1796721900,3806.0,3807.6,3803.4,3807.4],[1796722200,3807.3,3807.5,3804.2,3807.0],[1796722500,3807.0,3808.2,3802.3,3803.2],[1796722800,3803.0,3806.0,3802.1,3804.6],[1796723100,3804.9,3805.9,3803.9,3804.6],[1796723400,3805.2,3807.4,3805.0,3806.9],[1796723700,3806.5,3806.7,3802.4,3803.9],[1796724000,3803.4,3808.0,3803.4,3807.6],[1796724300,3808.0,3808.5,3806.1,3808.3],[1796724600,3808.1,3809.2,3805.9,3806.2],[1796724900,3806.4,3808.5,3803.2,3806.4],[1796725200,3805.8,3809.2,3804.9,3808.5],[1796725500,3808.3,3809.2,3804.8,3808.8],[1796725800,3808.5,3810.3,3806.8,3806.8],[1796726100,3806.8,3809.2,3805.2,3805.6],[1796726400,3805.7,3805.7,3802.3,3803.5],[1796726700,3803.3,3803.5,3800.3,3802.1],[1796727000,3802.5,3804.1,3800.8,3803.8],[1796727300,3803.9,3806.5,3803.1,3806.2],[1796727600,3806.5,3808.3,3804.3,3805.4],[1796727900,3805.8,3808.6,3805.0,3808.6],[1796728200,3809.0,3812.4,3808.9,3810.0],[1796728500,3810.1,3812.4,3809.0,3810.7],[1796728800,3810.4,3811.8,3809.0,3810.8],[1796729100,3810.5,3810.7,3808.3,3809.2],[1796729400,3808.9,3809.6,3807.0,3808.0],[1796729700,3807.2,3808.1,3803.8,3804.7],[1796730000,3804.5,3807.2,3804.1,3807.2],[1796730300,3807.1,3812.0,3806.9,3808.3],[1796730600,3807.6,3809.9,3807.0,3808.7],[1796730900,3808.7,3809.8,3807.9,3807.9],[1796731200,3808.2,3808.6,3804.4,3804.8],[1796731500,3804.1,3805.8,3802.7,3804.2],[1796731800,3804.1,3804.5,3800.9,3801.1],[1796732100,3800.7,3802.0,3796.3,3796.3],[1796732400,3796.3,3799.0,3794.1,3798.1],[1796732700,3799.0,3799.7,3797.7,3798.7],[1796733000,3799.0,3799.0,3793.7,3794.3],[1796733300,3794.7,3796.0,3792.4,3793.9],[1796733600,3794.3,3796.3,3793.6,3794.4],[1796733900,3794.2,3795.0,3791.7,3792.3],[1796734200,3792.4,3795.6,3790.3,3795.4],[1796734500,3795.8,3798.5,3795.2,3796.9],[1796734800,3797.0,3802.1,3795.8,3797.4],[1796735100,3797.1,3799.0,3794.7,3796.0],[1796735400,3796.1,3796.2,3793.1,3794.5],[1796735679,3793.4,3793.4,3793.4,3793.4]],"ratio":10.92673,"ratio_day":"2026-12-07","source":"COMEX gold futures (GC=F); levels are GLD levels x ratio"},"europe":{"session":"London","day":"2026-12-08","open":"08:00","entry_until":"12:00","flat_by":"14:15 London","source":"COMEX gold futures GC=F, 5-minute bars, about 10 minutes behind","status":"stop","phase":"session","price":3794.5,"price_time":1796735700,"bar":"13:10","range":{"high":3810.3,"low":3802.1},"history":{"sessions":48,"triggered":48,"target":14,"stop":33,"close":1,"avg_R":-0.109,"long":{"sessions":48,"triggered":25,"target":7,"stop":17,"close":1,"avg_R":-0.129},"short":{"sessions":48,"triggered":23,"target":7,"stop":16,"close":0,"avg_R":-0.087}},"result":{"side":"short","time":"08:50","entry":3801.0,"stop":3806.2,"target":3790.6,"flat_by":"14:15 London","stop_label":"or-mid","shares":"19.23 oz","value":73093.23,"margin":3654.66,"max_loss":100.0,"verdict":"FAIL","reasons":["margin 3655 is over the budget"],"outcome":"stop","exit":3806.2,"R":-1.0}},"newyork":{"session":"New York","day":"2026-12-08","open":"09:30","entry_until":"15:30","flat_by":"15:55 New York","source":"COMEX gold futures GC=F, 5-minute bars, about 10 minutes behind","status":"waiting","phase":"pre-open","reason":"the New York range is set 09:30-09:45","price":3793.4,"history":{"sessions":48,"triggered":48,"target":17,"stop":25,"close":6,"avg_R":0.233,"long":{"sessions":48,"triggered":12,"target":5,"stop":6,"close":1,"avg_R":0.317},"short":{"sessions":48,"triggered":36,"target":12,"stop":19,"close":5,"avg_R":0.204}}}}],"headlines":[{"sym":"GLD","time":"2026-12-07T12:43:02+00:00","title":"Your GLD Buy Hinges On Amount, Not Fed Day","url":"https://www.trefis.com/stock/gld/articles/631907/your-gld-buy-hinges-on-amount-not-fed-day/2026-12-07?.tsrc=rss","source":"Yahoo Finance"},{"sym":"GLD","time":"2026-12-07T12:38:49+00:00","title":"Holding Agnico Eagle Into The Fed? Mind Your Size","url":"https://www.trefis.com/stock/aem/articles/631894/holding-agnico-eagle-into-the-fed-mind-your-size/2026-12-07?.tsrc=rss","source":"Yahoo Finance"},{"sym":"GLD","time":"2026-12-06T18:09:42+00:00","title":"Gold and Silver Have Beaten Stocks Over the Past 5 Years. Is It Time to Buy the Dip?","url":"https://www.fool.com/investing/2026/12/06/gold-and-silver-have-beaten-stocks-over-the-past-5-years-is-it-time-to-buy-the-dip/?.tsrc=rss","source":"Yahoo Finance"}],"market":{"phase":"pre-open","data_time":"2026-12-07 16:00:00","next_open":null}}</script>
 <script>
 {
 const ART='https://claude.ai/artifact/7xYiYZ7fSqirtJSxw3QqS7';
@@ -331,6 +344,8 @@ function sayText(k){let t=(D.crew||{})[k]||'';const s=symOf(k),r=row(s)||{};
   return t;}
 
 /* ---------- your trades: proposals, confirmation, tracking ---------- */
+function zDay(zone,day,h,mi){const [y,mo,d]=String(day).split('-').map(Number),g=Date.UTC(y,mo-1,d,h,mi),q=zParts(g,zone);
+  return Math.round((g+(g-Date.UTC(q.y,q.mo-1,q.d,Math.floor(q.mins/60),q.mins%60)))/1000);}
 function zToday(zone,h,mi){const n=zParts(Date.now(),zone),g=Date.UTC(n.y,n.mo-1,n.d,h,mi),q=zParts(g,zone);
   return Math.round((g+(g-Date.UTC(q.y,q.mo-1,q.d,Math.floor(q.mins/60),q.mins%60)))/1000);}
 const SESS={'XAU-L':{zone:'Europe/London',open:[8,15],until:[12,0],flat:[14,15],flatTxt:'14:15 London'},
@@ -366,20 +381,20 @@ async function decide(s,take){
 function settle(){ // check your open trades against the live 5-minute candles; close them on stop, target or the session's end
   if(!db||!LG)return;
   for(const t of trades.filter(t=>t.status==='open')){
-    const S=SESS[t.team];if(!S||settling.has(t.id))continue;
-    const flat=t.day===tday(t.team)?zToday(S.zone,...S.flat):0;let out=null;
+    const S=SESS[t.team];if(settling.has(t.id)||(!S&&!t.own))continue;
+    const flat=S?zDay(S.zone,t.day,...S.flat):0;let out=null;
     const sh=t.side==='short';
     for(const b of LG.bars.slice(0,-1)){if(b[0]<t.taken_at)continue;
       if(sh?b[2]>=t.stop:b[3]<=t.stop){out=['stop',t.stop,b[0]+300];break;}
       if(sh?b[3]<=t.target:b[2]>=t.target){out=['target',t.target,b[0]+300];break;}
       if(flat&&b[0]+300>=flat){out=['flat',b[4],b[0]+300];break;}}
-    if(!out&&(!flat||Date.now()/1000>flat+600)){const last=LG.bars.filter(b=>b[0]>=t.taken_at&&(!flat||b[0]+300<=flat)).pop();if(last)out=['flat',last[4],last[0]+300];}
+    if(!out&&flat&&Date.now()/1000>flat+600){const last=LG.bars.filter(b=>b[0]>=t.taken_at&&(!flat||b[0]+300<=flat)).pop();if(last)out=['flat',last[4],last[0]+300];}
     if(!out)continue;
     const [st,ex,at]=out,R_=(ex-t.entry)/(t.entry-t.stop);settling.add(t.id);
     db.doc('trades/'+t.id).update({status:st,exit:+(+ex).toFixed(2),exit_at:at,R:+R_.toFixed(2),pnl:+((ex-t.entry)*t.oz*sgn(t)).toFixed(2)}).catch(()=>settling.delete(t.id));}}
-const TST={open:'open',stop:'stopped out',target:'target hit',flat:'closed at session end',skipped:'skipped'};
+const TST={open:'open',stop:'stopped out',target:'target hit',flat:'closed at session end',closed:'closed by you',skipped:'skipped'};
 const sgn=t=>t&&t.side==='short'?-1:1,BS=x=>x&&x.side==='short'?'sell':'buy',SIG=x=>x&&x.side==='short'?'breakdown':'breakout';
-function money(n){n=Math.round(n*100)/100;return (n>=0?'+':'−')+usd(Math.abs(n));}
+function money(n){n=Math.round(n*100)/100;return (n>0?'+':n<0?'−':'')+usd(Math.abs(n));}
 function drawProps(){
   const el=$('props');
   const cards=desks().map(s=>{const r=row(s)||{},x=proposal(s,r),team=agentsOn(s).map(a=>a.k).join(' '),c=DCOL[s]||'#22e06b';
@@ -392,19 +407,19 @@ function drawProps(){
   el.innerHTML=cards?`<div class="wh"><h2>Waiting for your OK</h2><span>practice · you confirm each one</span></div>${cards}`:'';
   drawBank();}
 function bankStats(){
-  const set=D.settings||{},start=+set.budget||2500,done=trades.filter(t=>['stop','target','flat'].includes(t.status)),open=trades.filter(t=>t.status==='open');
+  const set=D.settings||{},start=+set.budget||2500,done=trades.filter(t=>['stop','target','flat','closed'].includes(t.status)),open=trades.filter(t=>t.status==='open');
   const pnl=t=>+t.pnl||0,win=done.filter(t=>pnl(t)>0),loss=done.filter(t=>pnl(t)<0);
   const prof=win.reduce((a,t)=>a+pnl(t),0),lost=loss.reduce((a,t)=>a+pnl(t),0),net=prof+lost;
-  const live=open.reduce((a,t)=>{const px=livePx(row(t.team));return a+(px!=null?(px-t.entry)*t.oz*sgn(t):0);},0);
+  const live=open.reduce((a,t)=>{const px=pxNow();return a+(px!=null?(px-t.entry)*t.oz*sgn(t):0);},0);
   const today=lonParts(Date.now()).date,day=done.filter(t=>t.day===today).reduce((a,t)=>a+pnl(t),0)+live;
   return {start,done,open,pnl,win,loss,prof,lost,net,live,day};}
 function drawBank(){ // the practice account: balance, profits, losses and every trade you took
   const {start,done,open,pnl,win,loss,prof,lost,net,live,day}=bankStats();
   const cl=n=>n>0?'up':n<0?'down':'';
-  const tl=trades.filter(t=>t.status!=='skipped').slice(0,20).map(t=>{const v=t.status==='open'?(livePx(row(t.team))-t.entry)*t.oz*sgn(t):pnl(t);
-    return `<span class="${t.status==='open'?'o':v>0?'w':v<0?'l':''}"><b>${t.status==='open'?'OPEN ':''}${money(v||0)}</b>${esc(String(t.day||'').slice(5))} ${esc(SHORT[t.team]||t.session||'')} · ${BS(t)} ${esc(String(t.oz))} oz<br>${usd(t.entry)} → ${t.status==='open'?'now':usd(t.exit)} · ${esc(TST[t.status]||t.status)}</span>`;}).join('');
+  const tl=trades.filter(t=>t.status!=='skipped').slice(0,20).map(t=>{const op=t.status==='open',px=pxNow(),v=op?(px!=null?(px-t.entry)*t.oz*sgn(t):0):pnl(t);
+    return `<span class="${op?'o':v>0?'w':v<0?'l':''}"><b>${op?'OPEN ':''}${money(v||0)}</b>${esc(String(t.day||'').slice(5))} ${t.own?'my own':esc(SHORT[t.team]||t.session||'')} · ${BS(t)} ${esc(String(t.oz))} oz<br>${usd(t.entry)} → ${op?'now':usd(t.exit)} · ${op?`stop ${usd(t.stop)} · target ${usd(t.target)}`:esc(TST[t.status]||t.status)}${op&&db?`<button type="button" class="btn sm" data-close="${esc(t.id)}">Close now</button>`:''}</span>`;}).join('');
   const skipped=trades.filter(t=>t.status==='skipped').length;
-  $('bank').innerHTML=`<div class="wh"><h2>Your practice account</h2><span>${db?'saved in your app':'trades need the app version'} · no real money</span></div>
+  $('bank').innerHTML=`<div class="wh"><h2>Your practice account</h2><span>${db?'saved in your app':'trades need the app version'} · no real money</span><button class="btn main" type="button" id="ownbtn">+ My own trade</button></div>
    <div class="bk">
     <div class="main"><small>Balance</small><b class="${cl(net)}">${usd(start+net)}</b></div>
     <div><small>Open now</small><b class="${cl(live)}">${open.length?money(live):'–'}</b></div>
@@ -470,9 +485,13 @@ function chipsFor(k){
   }
   return h;
 }
-const LABEL={assign:v=>'switch '+v.replace(':',' → '),target_r:v=>'target '+v+'R',stop_rule:v=>'stop '+v,max_loss:v=>'max loss $'+v,budget:v=>'account $'+v,focus:v=>'show '+v};
+const LABEL={trade:v=>`my own ${v.side==='short'?'sell':'buy'}${v.oz?' '+v.oz+' oz':''} · stop ${v.stop} · target ${v.target}`,assign:v=>'switch '+v.replace(':',' → '),target_r:v=>'target '+v+'R',stop_rule:v=>'stop '+v,max_loss:v=>'max loss $'+v,budget:v=>'account $'+v,focus:v=>'show '+v};
 function valid(o,k){
   if(!o||!LABEL[o.type])return null;
+  if(o.type==='trade'){const v=o.value||{},side=String(v.side||'').toLowerCase();if(!['long','short'].includes(side))return null;
+    const n=x=>x==null||x===''?null:+x,stop=n(v.stop),target=n(v.target),oz=n(v.oz);
+    if(!(stop>0&&stop<1e6)||!(target>0&&target<1e6)||(oz!=null&&!(oz>=0.01&&oz<=100)))return null;
+    return {type:'trade',value:{side,stop,target,...(oz!=null?{oz}:{})}};}
   const v=o.value,T=/^[A-Z][A-Z.\-]{0,5}$/;
   if(o.type==='assign'){let s=String(v||'').toUpperCase().trim();if(!s.includes(':'))s=k+':'+s;const [a,t]=s.split(':');return 'JARVIS'.includes(a)&&a.length===1&&T.test(t)?{type:'assign',value:a+':'+t}:null;}
   if(o.type==='focus'){const s=String(v||'').toUpperCase().trim();return T.test(s)?{type:'focus',value:s}:null;}
@@ -484,7 +503,7 @@ function valid(o,k){
 }
 function chatHtml(a,log){
   return log.map(m=>{const g=m.k&&AG.find(x=>x.k===m.k),c=g?g.c:a.c;
-    return `<div class="msg ${m.me?'me':'ag'}${m.wait?' wait':''}" style="--c:${c}">${g&&!m.me?`<b class="who" style="color:${c}">${g.k}</b> `:''}${m.wait?'<i></i><i></i><i></i>':esc(m.t)}${m.o?`<div class="q">Order: ${esc(LABEL[m.o.type](m.o.value))} <button class="chip" data-queue='${esc(JSON.stringify(m.o))}'>${m.o.type==='focus'?'Show':'Queue'}</button></div>`:''}</div>`;}).join('');}
+    return `<div class="msg ${m.me?'me':'ag'}${m.wait?' wait':''}" style="--c:${c}">${g&&!m.me?`<b class="who" style="color:${c}">${g.k}</b> `:''}${m.wait?'<i></i><i></i><i></i>':esc(m.t)}${m.o?`<div class="q">Order: ${esc(LABEL[m.o.type](m.o.value))} <button class="chip" data-queue='${esc(JSON.stringify(m.o))}'>${m.o.type==='focus'?'Show':m.o.type==='trade'?'Check it':'Queue'}</button></div>`:''}</div>`;}).join('');}
 function drawAgent(){ // the shell (with the message box) is built once per agent; later redraws only touch the parts that change
   const all=mode==='all',a=all?CREW:AG[who],s=all?null:symOf(a.k),log=(chats[a.k]||[]).concat(thinking[a.k]?[{wait:1}]:[]),live=!!(ask&&db);
   const team=all?AG:agentsOn(s),el=$('agent'),sig=a.k+'|'+live+'|'+(ask===false);
@@ -519,6 +538,7 @@ function loadChat(k,msgs,at){if(!Array.isArray(msgs)||(chatAt[k]&&at&&at<chatAt[
 async function queue(o,by){
   o=valid(o,by);if(!o)return false;
   if(o.type==='focus'){const i=AG.findIndex(a=>symOf(a.k)===o.value);if(i>=0)choose(i);return true;}
+  if(o.type==='trade'){openOwn(o.value);return true;}
   if(!db){note('Orders need the app version.');return false;}
   // a new order replaces an older pending one of the same kind (same agent for a switch)
   const same=x=>x.status==='pending'&&x.type===o.type&&(o.type!=='assign'||String(x.value).split(':')[0]===String(o.value).split(':')[0]);
@@ -530,6 +550,9 @@ function note(t){const ch=$('chat');if(ch){const d=document.createElement('div')
 async function refresh(){
   if(!mcp)return {ok:false,why:'refresh needs the app version'};
   if(busy&&Date.now()-busy<240000)return {ok:true,note:'already running'};
+  let last=0;try{last=+localStorage.getItem('crew-last-refresh')||0;}catch(_){}
+  if(Date.now()-last<900000)return {ok:false,why:`a desk run started ${Math.round((Date.now()-last)/60000)} min ago; one every 15 minutes at most`};
+  try{localStorage.setItem('crew-last-refresh',String(Date.now()));}catch(_){}
   busy=Date.now();nyClock();
   try{await mcp.callTool('Claude Code Remote','fire_trigger',{trigger_id:LIVE,text:'Live refresh asked from the page.'});
     setTimeout(()=>{busy=0;nyClock();},300000);return {ok:true,note:'desk run started; fresh data arrives here in about 3 minutes'};}
@@ -551,20 +574,21 @@ async function answer(a,q){
     sessions:{London:slim(row('XAU-L')),'New York':slim(row('XAU-N'))},
     headlines:(D.headlines||[]).filter(h=>h.sym==='GLD').map(h=>({title:h.title,time:h.time})),
     crew:Object.fromEntries(AG.map(x=>[x.k,{team:SHORT[symOf(x.k)],role:x.role,status:sayText(x.k)}])),settings:D.settings,account,
-    your_trades:trades.slice(0,10).map(t=>({session:t.session,day:t.day,side:t.side||'long',status:t.status,entry:t.entry,stop:t.stop,target:t.target,oz:t.oz,exit:t.exit??null,pnl:t.pnl??null})),
+    your_trades:trades.slice(0,10).map(t=>({session:t.session,own:!!t.own,day:t.day,side:t.side||'long',status:t.status,entry:t.entry,stop:t.stop,target:t.target,oz:t.oz,exit:t.exit??null,pnl:t.pnl??null})),
     waiting_for_ok:['XAU-L','XAU-N'].map(x=>proposal(x,row(x))).filter(Boolean)}:{now:new Date().toISOString(),data_age_minutes:D.updated?Math.round((Date.now()-Date.parse(D.updated))/60000):null,market:{...D.market,gold_cfd_open_now:goldOpen(),us_stock_session_open_now:usOpen(),your_next_setup:nextSession(s)},
     you:{agent:a.k,role:a.role,job:a.job,asset:s,asset_name:nameOf(s),team},
     asset:{...r,outcome:r.outcome&&Object.fromEntries(Object.entries(r.outcome).filter(([k])=>k!=='bands')),outcome_short:r.outcome_short&&Object.fromEntries(Object.entries(r.outcome_short).filter(([k])=>k!=='bands')),europe:undefined,newyork:undefined,cfd:r.cfd&&{...r.cfd,candles:undefined}},
     headlines:(D.headlines||[]).filter(h=>h.sym===(isGold(s)?'GLD':s)).map(h=>({title:h.title,time:h.time})),
     crew:Object.fromEntries(AG.map(x=>[x.k,{asset:symOf(x.k),status:sayText(x.k)}])),settings:D.settings,
     pending_orders:orders.filter(o=>o.status==='pending').map(o=>({type:o.type,value:o.value})),
-    your_trades:trades.slice(0,6).map(t=>({session:t.session,day:t.day,side:t.side||'long',status:t.status,entry:t.entry,stop:t.stop,target:t.target,oz:t.oz,exit:t.exit??null,pnl:t.pnl??null})),
+    your_trades:trades.slice(0,6).map(t=>({session:t.session,own:!!t.own,day:t.day,side:t.side||'long',status:t.status,entry:t.entry,stop:t.stop,target:t.target,oz:t.oz,exit:t.exit??null,pnl:t.pnl??null})),
     breakout_waiting_for_ok:proposal(s,r),account};
   const asset=isGold(s)?(s==='XAU-L'?'the London session of ':s==='XAU-N'?'the New York session of ':'')+'the Gold CFD (XAU/USD). All gold prices in the data are already in gold-CFD dollars per ounce (the price is live spot XAU/USD when asset.live is true); the desk computes them from GLD, a fund that tracks gold, times the gold/GLD ratio, so they can differ from a broker quote by a few dollars. Sizes are shown in ounces':s==='UUP'?'the US dollar (traded through UUP, a fund that tracks the dollar index)':`${nameOf(s)} (${s})`;
   const sys=(all?`You are the whole crew of Crew Command, a PRACTICE day-trading desk on the Gold CFD (XAU/USD) (no broker, no real money), answering the user together in a group chat. London team: J scout (signals and news), A planner (entry, stop, target, size), R oracle (odds). New York team: V scout, I planner, S oracle. sessions holds each team's desk (same fields an agent's asset has); account is the user's practice account. One to three agents whose job fits the question answer, each in their own voice and under 50 words; never all six for a simple question.`
     :`You are ${a.k}, an agent on Crew Command, a PRACTICE day-trading desk (no broker, no real money). Your asset: ${asset}. ${team.includes(',')?`You share it with ${team}; your part: ${a.role}, ${a.job}.`:`You trade it on your own: breakout, plan, odds, size.`}`)+`
 The desk's method: opening-range breakout both ways, one signal per session: the first 5-minute close above the 15-minute range is a buy (long), the first close below it is a sell (short). Stop at the range midpoint, or the far side of the range (or-low); target in multiples of risk; odds come from 10,000 replays of the last 60 days. While waiting, outcome is the buy setup and outcome_short the sell setup; after a signal, outcome.side says which. outcome.history counts past signals on that side. The gold crew trades two sessions on 5-minute gold futures bars about 10 minutes behind, shifted to spot: London (range 08:00-08:15 London, entries until 12:00, flat by 14:15 London) and New York (range 9:30-9:45 New York, entries until 15:30, flat by 15:55). Three agents trade London (J scout, A planner, R oracle) and three New York (V scout, I planner, S oracle). asset is your own session's desk; outcome.history is your rule replayed on past sessions; say honestly if it lost money on average (avg_R below 0).
 Talk like a sharp, friendly trading partner: brief (under 80 words), plain, in the user's language. Use only the desk data below for prices and odds; if something isn't there, say so. Never promise profits or give personal financial advice; odds are a simulation, not a prediction.
+If the user wants to take a trade of their own (their own setup, no breakout needed), return the order {"type":"trade","value":{"side":"long" or "short","stop":number,"target":number,"oz":number or omitted}} with the levels they gave, or sensible ones you explain (stop beyond a recent swing, target at least 1.5x the risk, size so the loss at the stop fits settings.max_loss). It only opens a form in the app; the user checks the odds and takes it there, so never say it is placed. Tell them honestly when the odds or the risk look poor. Trades in your_trades with own true are the user's own.
 If the user clearly asks for a change, return one order: assign (value "<agent>:<ticker>", e.g. "${a.k}:MSFT"), target_r (1, 1.5, 2 or 3), stop_rule ("or-mid" or "or-low"), max_loss (10-200), budget (500-50000), or focus (ticker, to show it). Orders apply at the next desk run (hourly 9:47-15:47 New York on weekdays).
 Gold CFDs trade Sunday 18:00 to Friday 17:00 New York (daily break 17:00-18:00); market.gold_cfd_open_now says whether gold trades right now. Between the sessions gold is open but the crew only watches; market.next_setup says when the next one starts.
 Trades: the crew never takes a trade by itself. On a breakout the app shows it under Your trades with a Take / Skip choice, and only trades the user took are in your_trades; never say a trade was taken otherwise. A buy or sell whose stop-first odds (p_stop of that side) are above 67% is never offered. The desk's own breakout ('signal') is not the user's trade.
@@ -640,8 +664,8 @@ function sydOffset(ms){ // Twelve Data dates forex candles in Sydney time
 }
 function parseLive(payload){
   const txt=typeof payload==='string'?payload:payload&&typeof payload.result==='string'?payload.result:'';
-  if(txt.length>100000)return null; // a gold series is a few KB: refuse anything oversized
-  const rows=txt.trim().split('\n').slice(1,301).map(l=>l.split(';')).filter(a=>a.length>=5);
+  if(txt.length>200000)return null; // 600 candles are about 40 KB: refuse anything oversized
+  const rows=txt.trim().split('\n').slice(1,701).map(l=>l.split(';')).filter(a=>a.length>=5);
   const bars=rows.map(a=>{const m=/^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d)/.exec(a[0]);if(!m)return null;
     const asUtc=Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5]);const t=Math.round((asUtc-sydOffset(asUtc))/1000);
     const v=a.slice(1,5).map(Number);return v.every(x=>isFinite(x)&&x>0&&x<1e6)&&v[1]>=v[2]?[t,...v]:null;}).filter(Boolean).sort((x,y)=>x[0]-y[0]);
@@ -682,7 +706,7 @@ function drawChart(){
 function candles(){
   const svg=$('cs'),r=row(sel())||{},c=isGold(sel())&&LG?LG.bars:(r.cfd||{}).candles;if(!svg||!c||c.length<2)return;
   const Wd=svg.clientWidth,H=svg.clientHeight,L=6,R=Wd<420?58:70,T=10,B=20,o=r.outcome;
-  const n=Wd<420?Math.min(c.length,54):c.length,bars=c.slice(-n);
+  const n=Wd<420?Math.min(c.length,54):Math.min(c.length,150),bars=c.slice(-n);
   let lo=Math.min(...bars.map(b=>b[3])),hi=Math.max(...bars.map(b=>b[2]));
   const q=r.outcome_short,lv=(o?[['T',o.target,'#22e06b'],['E',o.entry,'#f2f2f2'],['S',o.stop,'#ff3b4e']]:[]).concat(q&&!r.trade?[['E↓',q.entry,'#ff3b4e']]:[]).filter(x=>x[1]!=null);
   lv.forEach(x=>{lo=Math.min(lo,x[1]);hi=Math.max(hi,x[1]);});
@@ -795,12 +819,79 @@ function liveSay(k,r){ // the crew's lines from the live view (same wording as t
   if(o&&q&&o.p_target!=null)return `buy: target ${P(o.p_target)} · stop ${P(o.p_stop)} | sell: target ${P(q.p_target)} · stop ${P(q.p_stop)}`+tag;
   if(o&&o.p_target!=null)return `${side(o)}: target ${P(o.p_target)} · stop ${P(o.p_stop)}`+tag;
   return null;}
+/* ---------- your own trades: your setup, long or short, checked and confirmed by you ---------- */
+const OWN={side:'long',key:''};
+const pxNow=()=>LG?LG.bars[LG.bars.length-1][4]:(row('XAU-L')||row('XAU-N')||{}).price;
+function openOwn(v){ // v: an optional suggestion {side, stop, target, oz} (from the chat); you still confirm
+  const el=$('own');el.hidden=false;OWN.key='';buildOwn();
+  const p=pxNow(),set=D.settings||{};
+  OWN.side=v&&v.side==='short'?'short':v&&v.side==='long'?'long':OWN.side;
+  const d=OWN.side==='short'?-1:1,stop=v&&isFinite(v.stop)?+v.stop:p!=null?+(p-d*5).toFixed(1):'',target=v&&isFinite(v.target)?+v.target:p!=null?+(p+d*10).toFixed(1):'';
+  const risk=p!=null&&stop!==''?Math.abs(p-stop):0,oz=v&&isFinite(v.oz)?+v.oz:risk>0?Math.max(0.01,Math.floor((+set.max_loss||100)/risk*100)/100):1;
+  $('ost').value=stop;$('otg').value=target;$('ooz').value=oz;
+  el.scrollIntoView({behavior:'smooth',block:'start'});updateOwn();}
+function buildOwn(){const el=$('own');if(el.dataset.built)return;el.dataset.built=1;
+  el.innerHTML=`<div class="wh"><h2>My own trade</h2><span>practice · your setup, your call</span></div>
+   <div class="seg" role="group" aria-label="Direction"><button type="button" data-side="long">Buy · long</button><button type="button" data-side="short">Sell · short</button></div>
+   <div class="ofs"><label>Ounces<input id="ooz" type="number" inputmode="decimal" step="0.01" min="0.01" max="100"></label>
+    <label>Stop<input id="ost" type="number" inputmode="decimal" step="0.1"></label>
+    <label>Target<input id="otg" type="number" inputmode="decimal" step="0.1"></label></div>
+   <div id="ocalc" aria-live="polite"></div>
+   <div class="row"><button class="btn take" type="button" id="otake">Take practice trade</button><button class="btn" type="button" id="ocancel">Cancel</button></div>`;
+  el.addEventListener('click',e=>{const b=e.target.closest('[data-side]');
+    if(b&&b.dataset.side!==OWN.side){const p=pxNow(),s=+$('ost').value,t=+$('otg').value;OWN.side=b.dataset.side;
+      if(p!=null&&isFinite(s)&&isFinite(t)){$('ost').value=+(2*p-s).toFixed(1);$('otg').value=+(2*p-t).toFixed(1);}updateOwn();}
+    if(e.target.id==='ocancel'){el.hidden=true;}
+    if(e.target.id==='otake')takeOwn();});
+  el.addEventListener('input',()=>updateOwn());}
+function ownCheck(){ // the numbers, the rule checks and (during a session) the odds
+  const p=pxNow(),oz=+$('ooz').value,stop=+$('ost').value,target=+$('otg').value,side=OWN.side,d=side==='short'?-1:1,set=D.settings||{};
+  const x={side,entry:p,oz,stop,target,err:[],warn:[]};
+  if(p==null){x.err.push('no live price yet');return x;}
+  if(!(oz>=0.01&&oz<=100))x.err.push('ounces must be 0.01 to 100');
+  if(!(stop>0)||!(target>0))x.err.push('set a stop and a target');
+  else{if(d*(p-stop)<=0)x.err.push(side==='long'?'a buy needs its stop below the price':'a sell needs its stop above the price');
+    if(d*(target-p)<=0)x.err.push(side==='long'?'a buy needs its target above the price':'a sell needs its target below the price');}
+  if(x.err.length)return x;
+  x.risk=Math.abs(p-stop)*oz;x.reward=Math.abs(target-p)*oz;x.rr=Math.abs(target-p)/Math.abs(p-stop);
+  const B=bankStats(),bal=B.start+B.net,margin=oz*p*0.05;
+  if(x.risk>(+set.max_loss||100)+0.005)x.warn.push(`the loss at the stop (${usd(x.risk)}) is above your max loss per trade (${usd(+set.max_loss||100)})`);
+  if(margin>bal)x.warn.push(`the margin (${usd(margin)}, 5% of the value) is above your balance (${usd(bal)})`);
+  // odds: 10,000 replays of the session that is running now, if one is
+  const now=Date.now()/1000;
+  for(const s of ['XAU-L','XAU-N']){const L=LIVE_S[s],PL=POOL&&POOL[L.name],k=Math.floor((now-zToday(L.zone,...L.o))/300)-1;
+    if(PL&&PL.p&&PL.p.length===L.nb&&k>=0&&k<L.last){
+      const key=[s,k,side,p,stop,target].join('|');
+      if(OWN.key!==key){OWN.key=key;OWN.odds={...liveSim(PL,p,p,stop,target,k,side,L),session:L.name,until:L.flat};}
+      x.odds=OWN.odds;break;}}
+  if(x.odds&&x.odds.p_stop>MAX_STOP)x.warn.push(`stop-first odds ${P(x.odds.p_stop)} are above your 67% limit`);
+  return x;}
+let ownT;
+function updateOwn(){const el=$('own');if(!el||el.hidden||!el.dataset.built)return;
+  el.querySelectorAll('[data-side]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.side===OWN.side));
+  clearTimeout(ownT);ownT=setTimeout(()=>{const x=ownCheck();
+    $('ocalc').innerHTML=`<p>${x.side==='short'?'Sell':'Buy'} at about <b>${usd(x.entry)}</b> (live price)${x.risk!=null?` · risk <b class="down">${usd(x.risk)}</b> · reward <b class="up">${usd(x.reward)}</b> · ${x.rr.toFixed(2)}R`:''}</p>
+     ${x.odds?`<p>Odds (${esc(x.odds.session)} session, 10,000 replays to ${esc(x.odds.until)}): target first <b class="up">${P(x.odds.p_target)}</b> · stop first <b class="down">${P(x.odds.p_stop)}</b> · neither ${P(x.odds.p_neither)}</p>`:x.risk!=null?'<p class="note">Odds come only while the London or New York session runs.</p>':''}
+     ${x.err.map(m=>`<p class="down">✕ ${esc(m)}</p>`).join('')}${x.warn.map(m=>`<p class="warn">! ${esc(m)}</p>`).join('')}`;
+    const t=$('otake');t.disabled=!!x.err.length||!db;t.textContent=!db?'Trades need the app version':x.warn.length?'Take anyway (practice)':'Take practice trade';},120);}
+async function takeOwn(){const x=ownCheck();if(x.err.length||!db)return;
+  if(x.warn.length&&!confirm('Take this practice trade anyway?\n\n'+x.warn.join('\n')))return;
+  const now=Math.round(Date.now()/1000),id='own-'+now,doc={team:'XAU-M',own:true,day:lonParts(Date.now()).date,session:'Own',side:x.side,status:'open',
+    entry:+x.entry.toFixed(2),stop:+x.stop.toFixed(2),target:+x.target.toFixed(2),oz:Math.round(x.oz*100)/100,
+    p_stop:x.odds?x.odds.p_stop:null,p_target:x.odds?x.odds.p_target:null,taken_at:now,practice:true};
+  $('otake').disabled=true;
+  try{await db.doc('trades/'+id).set(doc);$('own').hidden=true;}catch(e){note('Could not save the trade.');$('otake').disabled=false;}}
+async function closeNow(id){ // close an open trade of yours at the live price
+  const t=trades.find(x=>x.id===id),px=pxNow();if(!t||t.status!=='open'||px==null||!db)return;
+  if(!confirm(`Close this ${BS(t)} at about ${usd(px)}?`))return;
+  settling.add(t.id);
+  db.doc('trades/'+t.id).update({status:'closed',exit:+px.toFixed(2),exit_at:Math.round(Date.now()/1000),R:+((px-t.entry)/(t.entry-t.stop)).toFixed(2),pnl:+((px-t.entry)*t.oz*sgn(t)).toFixed(2)}).catch(()=>settling.delete(t.id));}
 function draw(d){
   RAW=d||{};D={...RAW};if(Array.isArray(D.watch))D.watch=D.watch.flatMap(r=>r&&r.sym==='GLD'?[liveRow('XAU-L',euRow(r)),r.newyork?liveRow('XAU-N',euRow(r,'newyork','XAU-N','New York')):{...toCfd(r),sym:'XAU-N',session:'New York'}]:[toCfd(r)]);const T=trades.filter(t=>t.status==='open'&&t.day===tday(t.team));
   $('big').textContent=W().length?`${T.length}/${desks().length}`:'–';
   $('small').textContent='in a trade';
   $('fine').textContent=(D.replay_of?`Replay ${D.replay_of} NY · `:'')+'Practice only · no broker · delayed data · not financial advice';
-  choose(who);nyClock();settle();
+  choose(who);nyClock();settle();updateOwn();
 }
 function nyClock(){
   const d=new Date(),f=d.toLocaleTimeString('en-GB',{timeZone:'America/New_York',hour:'2-digit',minute:'2-digit'});
@@ -817,13 +908,14 @@ $('stars').addEventListener('click',e=>{const g=e.target.closest('.star');if(g){
 $('stars').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const g=e.target.closest('.star');if(g){e.preventDefault();mode='one';choose(+g.dataset.i);}}});
 $('desks').addEventListener('click',e=>{const b=e.target.closest('.dk');if(!b)return;const s=b.dataset.s;if(symOf(AG[who].k)!==s){const i=AG.findIndex(a=>symOf(a.k)===s);if(i>=0)choose(i);}});
 $('mkt').addEventListener('click',e=>{if(e.target.id==='rf')refresh();});
+document.addEventListener('click',e=>{if(e.target.id==='ownbtn'){openOwn();return;}const c=e.target.closest('[data-close]');if(c){closeNow(c.dataset.close);return;}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-take],[data-skip]');if(!b)return;b.disabled=true;decide(b.dataset.take||b.dataset.skip,!!b.dataset.take);});
 $('agent').addEventListener('click',e=>{
   const to=e.target.closest('[data-to]');if(to){if(to.dataset.to==='ALL'){mode='all';drawAgent();}else{mode='one';choose(+to.dataset.to);}return;}
   const sg=e.target.closest('[data-ask]');if(sg){talk(sg.dataset.ask);return;}
   const cl=e.target.closest('[data-clear]');if(cl){if(confirm('Clear the chat with '+cl.dataset.clear+'?')){chats[cl.dataset.clear]=[];saveChat(cl.dataset.clear);drawAgent();}return;}
   const c=e.target.closest('[data-o]');if(c){queue({type:c.dataset.o,value:c.dataset.v},AG[who].k).then(ok=>{if(ok){c.textContent='queued';}});return;}
-  const q=e.target.closest('[data-queue]');if(q){try{queue(JSON.parse(q.dataset.queue),AG[who].k);q.disabled=true;q.textContent='Queued';}catch(_){}return;}
+  const q=e.target.closest('[data-queue]');if(q){try{const o=JSON.parse(q.dataset.queue);queue(o,AG[who].k);if(o.type!=='trade'){q.disabled=true;q.textContent='Queued';}}catch(_){}return;}
   const x=e.target.closest('[data-del]');if(x&&db){db.collection('orders').doc(x.dataset.del).delete().catch(()=>{});}
 });
 $('agent').addEventListener('submit',e=>{
@@ -869,7 +961,7 @@ if(window.claude&&claude.use){
   claude.use('sample').then(s=>{ask=s||false;drawAgent();}).catch(()=>{ask=false;drawAgent();});
   claude.use('mcp').then(m=>{mcp=m||null;nyClock();if(!m)return;
     let first=true;
-    const unwatch=m.watchTool('Twelve Data','get_time_series',{symbol:'XAU/USD',interval:'5min',outputsize:150},ev=>{
+    const unwatch=m.watchTool('Twelve Data','get_time_series',{symbol:'XAU/USD',interval:'5min',outputsize:600},ev=>{
       if(ev.type==='data'){const bars=parseLive(ev.result&&ev.result.payload);if(!bars)return;
         LG={bars,at:(ev.result.cache&&ev.result.cache.storedAt)||Date.now()};LGerr='';draw(RAW);first=false;return;}
       const c=ev.error&&ev.error.code;
