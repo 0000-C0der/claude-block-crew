@@ -30,6 +30,7 @@ OR_BARS = 3
 REPLAYS, BAND_PATHS, WINDOW = 10000, 2000, 2
 BAND_Q = (0.05, 0.25, 0.5, 0.75, 0.95)
 MARGIN = 0.05
+POOLS = {}  # per session: the past bars the replays draw from, for the app's live odds (page/pools.json)
 
 
 def _sess(name, zone, open_hm, until_hm, flat_hm):
@@ -243,6 +244,10 @@ def session_desk(S, st, now_utc=None, bars=None):
         for i in range(1, nb):
             pc = D[i - 1]["c"]
             pool[i].append((D[i]["o"] / pc, D[i]["h"] / pc, D[i]["l"] / pc, D[i]["c"] / pc))
+    POOLS[name] = {"day": day, "sessions": len(past), "bars": nb, "entry_until": S["entry_until"], "last": S["last"],
+                   "open": list(S["open"]), "zone": str(S["zone"]),
+                   # each slot: flat [high, low, close, ...] as (ratio to the previous close - 1) x 100,000
+                   "p": [[round((x - 1) * 1e5) for o, h, l, c in pool[i] for x in (h, l, c)] for i in range(nb)]}
     runs = [run_rule(D, st, S) for D in past]
     history = _hist(runs, len(past))
     history["long"] = _hist([h for h in runs if h.get("side") == "long"], len(past))

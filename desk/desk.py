@@ -32,7 +32,7 @@ import tempfile
 import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # -I leaves the script's folder out
-from europe import LON, europe, fetch_bars, newyork  # noqa: E402
+from europe import LON, POOLS, europe, fetch_bars, newyork  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -427,6 +427,9 @@ def main():
                    "next_open": next((r.get("next_open") for r in rows if r.get("next_open")), None)},
     }
     os.makedirs(os.path.dirname(a.out), exist_ok=True)
+    if POOLS and not a.now:  # the replay pools, so the app can work out live odds every minute
+        with open(os.path.join(os.path.dirname(a.out), "pools.json"), "w") as fh:
+            json.dump(POOLS, fh, separators=(",", ":"))
     with open(a.out, "w") as fh:
         json.dump(out, fh, ensure_ascii=False, separators=(",", ":"))
     print(json.dumps(crew, indent=1, ensure_ascii=False))
