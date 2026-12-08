@@ -25,6 +25,10 @@ The **Desks** overview shows each team's gold price, whether it's waiting, betwe
 
 **Live, every minute.** In the Claude version the app runs the same rule itself on live spot gold candles (Twelve Data, refreshed every minute while the app is open): the range, a buy or sell signal, stop, target, size and the 10,000-replay odds update as each 5-minute candle closes, without waiting for the hourly desk run. The replays draw on `page/pools.json`, the last ~60 days of each session that the desk publishes. The news and the past-session record still come from the hourly run. Twelve Data's free plan allows 800 requests a day; one a minute is about 13 hours of the app being open.
 
+**Your practice account.** A banner at the top shows your balance (it starts at your budget and adds every closed trade's profit or loss), open profit or loss, today's result, total profits and losses, how many trades you took, won and lost, the win rate, and a card for each trade with its entry, exit and outcome.
+
+**Talk to one agent or the whole crew.** The tabs above the chat pick *All* or one of J A R V I S. In *All*, the one to three agents whose job fits your question answer in one group chat.
+
 **Chats are kept.** Conversations with the agents are saved privately in the app (the `chats` collection, visible only to you), so a reload or a new version of the page no longer wipes them. *Clear chat* empties one.
 
 **You confirm every trade.** The agents never take a trade by themselves. When a team sees a breakout (buy) or a breakdown (sell), the Claude version shows it under **Your trades**, marked BUY or SELL, with the entry, stop, target, size and odds, plus *Take practice buy/sell* and *Skip* buttons. A buy or sell whose odds of hitting the stop first are above **67%** is never offered; it shows as blocked, with the reason. The desk's own breakout is called a *signal*, so it is not confused with your trades. Trades you take are saved in the app (the `trades` collection, visible only to you) and closed on stop, target or the session's end, using the live 5-minute candles while the app is open.
