@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
-"""European-session gold desk (practice only): an opening-range breakout on the
-London session, run on 5-minute COMEX gold futures bars (GC=F, Yahoo, about
-10 minutes behind).
+"""Gold session desks (practice only): an opening-range breakout, both ways, on
+5-minute COMEX gold futures bars (GC=F, Yahoo, about 10 minutes behind).
 
-Session (London time, weekdays):
-  08:00-08:15  opening range (three 5-minute bars)
-  08:15-12:00  a buy breakout above the range high may enter
-  14:15        flat, before the crew's US setup at 9:30 New York (14:30 London)
+Sessions (weekdays, local time of each session):
+  London    08:00-08:15 range · entries until 12:00 · flat 14:15
+  New York  09:30-09:45 range · entries until 15:30 · flat 15:55
 
-Same rules as the US desk: long only, in at the first 5-minute close above the
-range high, stop at the range midpoint ("or-mid") or low ("or-low"), target in
-multiples of risk, both touched in one bar counts as the stop. Odds: 10,000 replays drawn from the last ~60 days of London sessions,
-the same way trader-timemachine draws them, plus the rule replayed on each
-past session. Sizes are in ounces: max loss / risk per ounce, and the margin
-(5% of the value, a typical gold CFD) must fit the budget.
+Rule: after the range, the first 5-minute close above the range high is a buy,
+the first close below the range low is a sell (one signal per session,
+whichever comes first). Entry at that close. Stop at the range midpoint
+("or-mid") or the far side of the range ("or-low"), target in multiples of
+risk; both touched in one bar counts as the stop. Odds: 10,000 replays drawn
+from the last ~60 days of the same session, the way trader-timemachine draws
+them, plus the rule replayed on each past session (split by side). Sizes are
+in ounces: max loss / risk per ounce, and the margin (5% of the value, a
+typical gold CFD) must fit the budget.
 
 No broker, nothing is placed. Standard library only.
 """
@@ -25,15 +26,27 @@ import statistics
 import urllib.request
 from zoneinfo import ZoneInfo
 
-LON = ZoneInfo("Europe/London")
-OPEN = (8, 0)
 OR_BARS = 3
-ENTRY_UNTIL = 48     # bar index of 12:00
-LAST = 74            # bar index of 14:10-14:15
-SESSION_BARS = LAST + 1
 REPLAYS, BAND_PATHS, WINDOW = 10000, 2000, 2
 BAND_Q = (0.05, 0.25, 0.5, 0.75, 0.95)
 MARGIN = 0.05
+
+
+def _sess(name, zone, open_hm, until_hm, flat_hm):
+    m0 = open_hm[0] * 60 + open_hm[1]
+    bar = lambda hm: (hm[0] * 60 + hm[1] - m0) // 5
+    S = {"name": name, "zone": ZoneInfo(zone), "open": open_hm,
+         "entry_until": bar(until_hm), "last": bar(flat_hm) - 1,
+         "open_txt": "%02d:%02d" % open_hm, "until_txt": "%02d:%02d" % until_hm,
+         "flat_txt": "%02d:%02d %s" % (flat_hm[0], flat_hm[1], name)}
+    S["bars"] = S["last"] + 1
+    return S
+
+
+LONDON = _sess("London", "Europe/London", (8, 0), (12, 0), (14, 15))
+NEW_YORK = _sess("New York", "America/New_York", (9, 30), (15, 30), (15, 55))
+# kept for older imports
+LON, OPEN, ENTRY_UNTIL, LAST, SESSION_BARS = LONDON["zone"], LONDON["open"], LONDON["entry_until"], LONDON["last"], LONDON["bars"]
 
 
 def r2(x):
@@ -54,22 +67,22 @@ def fetch_bars():
     return out
 
 
-def sessions(bars, upto):
-    """{London date: [bar 0..k as dict or None]} for weekday sessions, bars starting before `upto`."""
+def sessions(bars, upto, S=LONDON):
+    """{local date: [bar 0..k as dict or None]} for weekday sessions, bars starting before `upto`."""
     days = {}
     for t, o, h, l, c in bars:
         if t % 300 or t + 300 > upto:  # only whole, finished 5-minute bars (Yahoo appends a partial one)
             continue
-        d = datetime.datetime.fromtimestamp(t, LON)
+        d = datetime.datetime.fromtimestamp(t, S["zone"])
         if d.weekday() > 4:
             continue
-        i = ((d.hour - OPEN[0]) * 60 + d.minute - OPEN[1]) // 5
-        if 0 <= i < SESSION_BARS:
-            days.setdefault(d.date().isoformat(), [None] * SESSION_BARS)[i] = {"o": o, "h": h, "l": l, "c": c, "t": t}
+        i = ((d.hour - S["open"][0]) * 60 + d.minute - S["open"][1]) // 5
+        if 0 <= i < S["bars"]:
+            days.setdefault(d.date().isoformat(), [None] * S["bars"])[i] = {"o": o, "h": h, "l": l, "c": c, "t": t}
     return days
 
 
-def filled(D, n=SESSION_BARS):
+def filled(D, n):
     """Fill gaps with a flat bar at the previous close; None if the session starts with a gap."""
     out = []
     for i in range(n):
@@ -83,13 +96,18 @@ def filled(D, n=SESSION_BARS):
     return out
 
 
-def levels(hi, lo, entry, st):
+def levels(hi, lo, entry, st, side="long"):
+    """(stop, target, risk per ounce). A sell's stop sits above the entry, its target below."""
+    if side == "short":
+        stop = (hi + lo) / 2 if st["stop_rule"] == "or-mid" else hi
+        risk = stop - entry
+        return stop, entry - st["target_r"] * risk, risk
     stop = (hi + lo) / 2 if st["stop_rule"] == "or-mid" else lo
     risk = entry - stop
     return stop, entry + st["target_r"] * risk, risk
 
 
-def run_rule(D, st, upto=None):
+def run_rule(D, st, S=LONDON):
     """Play the rule over bars D[0..]. Returns the state at the last bar."""
     hi = max(b["h"] for b in D[:OR_BARS])
     lo = min(b["l"] for b in D[:OR_BARS])
@@ -97,80 +115,93 @@ def run_rule(D, st, upto=None):
     for i in range(OR_BARS, len(D)):
         b = D[i]
         if s["status"] == "waiting":
-            if i >= ENTRY_UNTIL:
+            if i >= S["entry_until"]:
                 s["status"] = "expired"
                 break
-            if b["c"] > hi:  # a 5-minute close above the range: in at that close
+            side = "long" if b["c"] > hi else "short" if b["c"] < lo else None
+            if side:  # a 5-minute close outside the range: in at that close
                 entry = b["c"]
-                stop, target, risk = levels(hi, lo, entry, st)
+                stop, target, risk = levels(hi, lo, entry, st, side)
                 if risk <= 0:
                     continue
-                s.update(status="triggered", bar=i + 1, entry=entry, stop=stop, target=target, risk=risk)
+                s.update(status="triggered", side=side, bar=i + 1, entry=entry, stop=stop, target=target, risk=risk)
                 continue  # stop and target count from the next bar
         if s["status"] == "triggered":
-            if b["l"] <= s["stop"]:
+            if s["side"] == "long":
+                hit_stop, hit_target = b["l"] <= s["stop"], b["h"] >= s["target"]
+            else:
+                hit_stop, hit_target = b["h"] >= s["stop"], b["l"] <= s["target"]
+            if hit_stop:
                 s.update(status="stop", exit=s["stop"], R=-1.0)
-            elif b["h"] >= s["target"]:
+            elif hit_target:
                 s.update(status="target", exit=s["target"], R=st["target_r"])
-    if s["status"] == "triggered" and len(D) >= SESSION_BARS:
-        c = D[LAST]["c"]
-        s.update(status="close", exit=c, R=(c - s["entry"]) / s["risk"])
-    if s["status"] == "waiting" and len(D) > ENTRY_UNTIL:
+    if s["status"] == "triggered" and len(D) >= S["bars"]:
+        c = D[S["last"]]["c"]
+        sgn = 1 if s["side"] == "long" else -1
+        s.update(status="close", exit=c, R=sgn * (c - s["entry"]) / s["risk"])
+    if s["status"] == "waiting" and len(D) > S["entry_until"]:
         s["status"] = "expired"
     return s
 
 
-def simulate(pool, start, entry, stop, target, k, seed=7):
-    """Replays of bars k+1..LAST starting at `start`, as trader-timemachine draws them."""
-    risk = entry - stop
-    r_t = (target - entry) / risk
+def simulate(pool, start, entry, stop, target, k, side="long", S=LONDON, seed=7):
+    """Replays of bars k+1..last starting at `start`, as trader-timemachine draws them."""
+    sgn = 1 if side == "long" else -1
+    risk = sgn * (entry - stop)
+    r_t = sgn * (target - entry) / risk
+    last, nb = S["last"], S["bars"]
 
     def slot(rng, i):
-        return min(SESSION_BARS - 1, max(1, i + rng.randint(-WINDOW, WINDOW)))
+        return min(nb - 1, max(1, i + rng.randint(-WINDOW, WINDOW)))
 
     rng = random.Random(seed)
     outs, closes = [], []
     for _ in range(REPLAYS):
         p, out = start, None
-        for i in range(k + 1, LAST + 1):
+        for i in range(k + 1, last + 1):
             o, h, l, c = rng.choice(pool[slot(rng, i)])
             if out is None:
-                if p * l <= stop:
+                if side == "long":
+                    if p * l <= stop:
+                        out = "stop"
+                    elif p * h >= target:
+                        out = "target"
+                elif p * h >= stop:
                     out = "stop"
-                elif p * h >= target:
+                elif p * l <= target:
                     out = "target"
             p *= c
         outs.append(out or "close")
         closes.append(p)
     cnt = {x: outs.count(x) for x in ("target", "stop", "close")}
-    Rs = [r_t if o == "target" else -1.0 if o == "stop" else (p - entry) / risk for o, p in zip(outs, closes)]
+    Rs = [r_t if o == "target" else -1.0 if o == "stop" else sgn * (p - entry) / risk for o, p in zip(outs, closes)]
     srt = sorted(closes)
     pct = lambda a, q: a[min(len(a) - 1, int(q * len(a)))]
     rng = random.Random(seed)
     allp = []
     for _ in range(BAND_PATHS):
         p, path = start, [start]
-        for i in range(k + 1, LAST + 1):
+        for i in range(k + 1, last + 1):
             p *= rng.choice(pool[slot(rng, i)])[3]
             path.append(p)
         allp.append(path)
-    bands = [[r2(pct(sorted(pp[j] for pp in allp), q)) for q in BAND_Q] for j in range(LAST - k + 1)]
+    bands = [[r2(pct(sorted(pp[j] for pp in allp), q)) for q in BAND_Q] for j in range(last - k + 1)]
     step = max(1, len(bands) // 24)
     picked = bands[::step] + ([bands[-1]] if (len(bands) - 1) % step else [])
     return {"p_target": round(cnt["target"] / REPLAYS, 4), "p_stop": round(cnt["stop"] / REPLAYS, 4),
             "p_neither": round(cnt["close"] / REPLAYS, 4),
-            "p_green": round(sum(1 for o, p in zip(outs, closes) if o == "target" or (o == "close" and p > entry)) / REPLAYS, 4),
+            "p_green": round(sum(1 for o, p in zip(outs, closes) if o == "target" or (o == "close" and sgn * (p - entry) > 0)) / REPLAYS, 4),
             "median_close": r2(pct(srt, .5)), "p5_close": r2(pct(srt, .05)), "p95_close": r2(pct(srt, .95)),
             "avg_R": round(statistics.mean(Rs), 3), "replays": REPLAYS, "bands": picked}
 
 
-def hm(i):
-    m = OPEN[0] * 60 + OPEN[1] + 5 * i
+def hm(i, S=LONDON):
+    m = S["open"][0] * 60 + S["open"][1] + 5 * i
     return "%02d:%02d" % (m // 60, m % 60)
 
 
 def size(entry, stop, st):
-    risk = entry - stop
+    risk = abs(entry - stop)
     oz = int(st["max_loss"] / risk * 100) / 100 if risk > 0 else 0
     value, margin = oz * entry, oz * entry * MARGIN
     reasons = []
@@ -182,71 +213,87 @@ def size(entry, stop, st):
             "verdict": "FAIL" if reasons else "PASS", "reasons": reasons}
 
 
-def europe(st, now_utc=None):
-    """The London-session block for the gold row. `now_utc` is a unix time (default now)."""
+def _hist(runs, n):
+    trig = [h for h in runs if "R" in h]
+    return {"sessions": n, "triggered": len(trig),
+            "target": sum(h["status"] == "target" for h in trig), "stop": sum(h["status"] == "stop" for h in trig),
+            "close": sum(h["status"] == "close" for h in trig),
+            "avg_R": round(statistics.mean(h["R"] for h in trig), 3) if trig else None}
+
+
+def session_desk(S, st, now_utc=None, bars=None):
+    """One session's block for the gold row. `now_utc` is a unix time (default now)."""
     now = now_utc or datetime.datetime.now(datetime.timezone.utc).timestamp()
-    ln = datetime.datetime.fromtimestamp(now, LON)
+    ln = datetime.datetime.fromtimestamp(now, S["zone"])
     day = ln.date().isoformat()
-    base = {"session": "London", "day": day, "open": "08:00", "entry_until": "12:00", "flat_by": "14:15",
+    name = S["name"]
+    base = {"session": name, "day": day, "open": S["open_txt"], "entry_until": S["until_txt"], "flat_by": S["flat_txt"],
             "source": "COMEX gold futures GC=F, 5-minute bars, about 10 minutes behind"}
     if ln.weekday() > 4:
         return dict(base, status="no-data", reason="weekend")
     try:
-        bars = fetch_bars()
+        bars = bars if bars is not None else fetch_bars()
     except Exception as e:
         return dict(base, status="error", reason=str(e)[:120])
-    days = sessions(bars, now)
-    past = [f for d, D in sorted(days.items()) if d < day and (f := filled(D)) and sum(b is not None for b in D) >= SESSION_BARS - 5]
-    pool = [[] for _ in range(SESSION_BARS)]
+    nb = S["bars"]
+    days = sessions(bars, now, S)
+    past = [f for d, D in sorted(days.items()) if d < day and (f := filled(D, nb)) and sum(b is not None for b in D) >= nb - 5]
+    pool = [[] for _ in range(nb)]
     for D in past:
-        for i in range(1, SESSION_BARS):
+        for i in range(1, nb):
             pc = D[i - 1]["c"]
             pool[i].append((D[i]["o"] / pc, D[i]["h"] / pc, D[i]["l"] / pc, D[i]["c"] / pc))
-    hist = [run_rule(D, st) for D in past]
-    trig = [h for h in hist if "R" in h]
-    history = {"sessions": len(past), "triggered": len(trig),
-               "target": sum(h["status"] == "target" for h in trig), "stop": sum(h["status"] == "stop" for h in trig),
-               "close": sum(h["status"] == "close" for h in trig),
-               "avg_R": round(statistics.mean(h["R"] for h in trig), 3) if trig else None}
+    runs = [run_rule(D, st, S) for D in past]
+    history = _hist(runs, len(past))
+    history["long"] = _hist([h for h in runs if h.get("side") == "long"], len(past))
+    history["short"] = _hist([h for h in runs if h.get("side") == "short"], len(past))
     today = days.get(day) or []
     n = 0
     while n < len(today) and today[n] is not None:
         n += 1
     D = filled(today, n) if n else None
-    mins = ln.hour * 60 + ln.minute - (OPEN[0] * 60 + OPEN[1])
+    mins = ln.hour * 60 + ln.minute - (S["open"][0] * 60 + S["open"][1])
     if not D or n < OR_BARS:
         return dict(base, status="waiting", phase="pre-open" if mins < 0 else "range",
-                    reason="the London range is set 08:00-08:15" if mins < 15 else "waiting for gold bars",
+                    reason="the %s range is set %s-%s" % (name, S["open_txt"], hm(OR_BARS, S)) if mins < 15 else "waiting for gold bars",
                     price=r2(bars[-1][4]) if bars else None, history=history)
-    s = run_rule(D, st)
+    s = run_rule(D, st, S)
     last = D[-1]
-    out = dict(base, status=s["status"], phase="session" if n < SESSION_BARS and mins < (LAST + 1) * 5 else "closed",
-               price=r2(last["c"]), price_time=last["t"] + 300, bar=hm(n - 1),
+    out = dict(base, status=s["status"], phase="session" if n < nb and mins < nb * 5 else "closed",
+               price=r2(last["c"]), price_time=last["t"] + 300, bar=hm(n - 1, S),
                range={"high": r2(s["high"]), "low": r2(s["low"])}, history=history)
     ok = len(past) >= 15
     k = n - 1
-    if s["status"] == "waiting" and k < ENTRY_UNTIL:
-        entry = s["high"]
-        stop, target, risk = levels(s["high"], s["low"], entry, st)
-        o = simulate(pool, entry, entry, stop, target, k) if ok and risk > 0 and k < LAST else None
-        out["outcome"] = dict(o or {"p_target": None, "p_stop": None, "p_neither": None, "bands": [],
-                                    "no_odds": "fewer than 15 past London sessions"},
-                              entry=r2(entry), stop=r2(stop), target=r2(target), time=hm(k + 1),
-                              until="14:15 London", kind="if it breaks out", history=history)
+    none = {"p_target": None, "p_stop": None, "p_neither": None, "bands": [],
+            "no_odds": "fewer than 15 past %s sessions" % name}
+    if s["status"] == "waiting" and k < S["entry_until"]:
+        for side, key, entry, kind in (("long", "outcome", s["high"], "if it breaks out"),
+                                       ("short", "outcome_short", s["low"], "if it breaks down")):
+            stop, target, risk = levels(s["high"], s["low"], entry, st, side)
+            o = simulate(pool, entry, entry, stop, target, k, side, S) if ok and risk > 0 and k < S["last"] else None
+            out[key] = dict(o or none, side=side, entry=r2(entry), stop=r2(stop), target=r2(target), time=hm(k + 1, S),
+                            until=S["flat_txt"], kind=kind, history=history[side])
     elif "entry" in s:
-        t = {"time": hm(s["bar"]), "entry": r2(s["entry"]), "stop": r2(s["stop"]), "target": r2(s["target"]),
-             "flat_by": "14:15 London", "stop_label": st["stop_rule"]}
+        side = s["side"]
+        t = {"side": side, "time": hm(s["bar"], S), "entry": r2(s["entry"]), "stop": r2(s["stop"]), "target": r2(s["target"]),
+             "flat_by": S["flat_txt"], "stop_label": st["stop_rule"]}
         t.update(size(s["entry"], s["stop"], st))
         if s["status"] == "triggered":
             out["trade"] = t
-            o = simulate(pool, last["c"], s["entry"], s["stop"], s["target"], k) if ok and k < LAST else None
-            out["outcome"] = dict(o or {"p_target": None, "p_stop": None, "p_neither": None, "bands": [],
-                                        "no_odds": "fewer than 15 past London sessions"},
-                                  entry=t["entry"], stop=t["stop"], target=t["target"], time=t["time"],
-                                  until="14:15 London", kind="breakout", history=history)
+            o = simulate(pool, last["c"], s["entry"], s["stop"], s["target"], k, side, S) if ok and k < S["last"] else None
+            out["outcome"] = dict(o or none, side=side, entry=t["entry"], stop=t["stop"], target=t["target"], time=t["time"],
+                                  until=S["flat_txt"], kind="breakout" if side == "long" else "breakdown", history=history[side])
         else:
             out["result"] = dict(t, outcome=s["status"], exit=r2(s["exit"]), R=round(s["R"], 2))
     return out
+
+
+def europe(st, now_utc=None, bars=None):
+    return session_desk(LONDON, st, now_utc, bars)
+
+
+def newyork(st, now_utc=None, bars=None):
+    return session_desk(NEW_YORK, st, now_utc, bars)
 
 
 if __name__ == "__main__":
@@ -254,4 +301,11 @@ if __name__ == "__main__":
     import sys
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     from desk import load_settings  # noqa: E402
-    print(json.dumps(europe(load_settings()), indent=1)[:4000])
+    b = fetch_bars()
+    st = load_settings()
+    for f in (europe, newyork):
+        x = f(st, bars=b)
+        for o in ("outcome", "outcome_short"):
+            if o in x:
+                x[o].pop("bands", None)
+        print(json.dumps(x, indent=1)[:2500])

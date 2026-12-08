@@ -7,8 +7,10 @@ Crew Command page. Each agent owns one asset (desk/settings.json "agents"):
   All six trade the Gold CFD (XAU/USD), in two teams of three:
     London    J scout · A planner · R oracle   (desk/europe.py: range 08:00-08:15
               London on 5-minute gold futures bars, entries until 12:00, flat 14:15)
-    New York  V scout · I planner · S oracle   (vendored tools on GLD, a fund that
-              tracks gold, x the gold/GLD ratio: range 9:30-9:45, flat 15:55)
+    New York  V scout · I planner · S oracle   (desk/europe.py: range 9:30-9:45
+              New York, same bars, entries until 15:30, flat 15:55)
+  Both teams trade both ways: a close above the range is a buy, a close below
+  it a sell. The vendored tools still read GLD for the market clock and news.
   Scout: breakout and headlines. Planner: entry, stop, target, size. Oracle:
   10,000 replays of the plan plus the rule on past sessions.
 
@@ -30,7 +32,7 @@ import tempfile
 import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # -I leaves the script's folder out
-from europe import LON, europe  # noqa: E402
+from europe import LON, europe, fetch_bars, newyork  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -188,9 +190,10 @@ def block_if_stop_first(row):
     """Mark a breakout as not tradable when the replays put the stop first more than 67% of the time.
     Nothing is ever taken by the desk: the user confirms each trade in the app."""
     o, t = row.get("outcome") or {}, row.get("trade")
+    for x in (o, row.get("outcome_short") or {}):  # both sides of a waiting setup
+        if x.get("p_stop") is not None:
+            x["blocked"] = x["p_stop"] > MAX_STOP_FIRST
     p = o.get("p_stop")
-    if p is not None:
-        o["blocked"] = p > MAX_STOP_FIRST
     if t and p is not None and p > MAX_STOP_FIRST:
         t["verdict"] = "FAIL"
         t["reasons"] = (t.get("reasons") or []) + ["stop-first odds %.0f%% are above the 67%% limit" % (p * 100)]
@@ -278,9 +281,15 @@ def main():
     for r in rows:
         if r["sym"] == "GLD":
             r["cfd"] = gold_cfd(a.now)
-            if not a.now:  # the London session desk (live runs only)
-                r["europe"] = europe(st)
+            if not a.now:  # the London and New York session desks (live runs only)
+                try:
+                    bars = fetch_bars()
+                except Exception:
+                    bars = None  # each desk retries and reports the error
+                r["europe"] = europe(st, bars=bars)
+                r["newyork"] = newyork(st, bars=bars)
                 block_if_stop_first(r["europe"])
+                block_if_stop_first(r["newyork"])
     news, _ = tool("trader-news/news.py", "--tickers", *st["watch"], "--hours", "72", "--no-sec",
                    "--dry-run", "--json", cwd=workdir(base, "_news", cfg))
     heads, per = [], {}
@@ -309,23 +318,31 @@ def main():
         rg = r.get("range") or {}
         if r.get("trade"):
             ps = (r.get("outcome") or {}).get("p_stop")
+            sig = "sell signal (breakdown)" if r["trade"].get("side") == "short" else "buy signal (breakout)"
             if (r.get("outcome") or {}).get("blocked") or (ps is not None and ps > MAX_STOP_FIRST):
-                return f"breakout signal at {UC(r, r['trade']['entry'])} · blocked, stop-first {ps:.0%} > {MAX_STOP_FIRST:.0%}"
-            return f"breakout signal at {UC(r, r['trade']['entry'])} · waiting for your OK"
+                return f"{sig} at {UC(r, r['trade']['entry'])} · blocked, stop-first {ps:.0%} > {MAX_STOP_FIRST:.0%}"
+            return f"{sig} at {UC(r, r['trade']['entry'])} · waiting for your OK"
         if r.get("status") == "waiting" and rg.get("high"):
             return f"waiting · range {UC(r, rg['low'])}–{UC(r, rg['high'])}"
         return {"waiting": "waiting for the range", "expired": "no entry today", "triggered": "breakout",
                 "closed": "session over", "no-data": "no London data yet"}.get(r.get("status"), r.get("status") or "–")
 
     def odds_line(r):
-        o = (r or {}).get("outcome")
+        o, q = (r or {}).get("outcome"), (r or {}).get("outcome_short")
         if o and o.get("no_odds"):
             return "odds: not enough history yet"
-        return f"target {P(o['p_target'])} · stop {P(o['p_stop'])}" if o else "no odds yet"
+        if o and q and q.get("p_target") is not None:
+            return (f"buy: target {P(o['p_target'])} · stop {P(o['p_stop'])} | "
+                    f"sell: target {P(q['p_target'])} · stop {P(q['p_stop'])}")
+        word = "sell: " if o and o.get("side") == "short" else "buy: " if o and o.get("side") else ""
+        return f"{word}target {P(o['p_target'])} · stop {P(o['p_stop'])}" if o else "no odds yet"
 
     def plan_line(r):
-        o = (r or {}).get("outcome")
-        return f"in {UC(r, o['entry'])} · stop {UC(r, o['stop'])} · target {UC(r, o['target'])}" if o else "no plan yet"
+        o, q = (r or {}).get("outcome"), (r or {}).get("outcome_short")
+        if o and q:
+            return f"buy over {UC(r, o['entry'])} · sell under {UC(r, q['entry'])}"
+        word = "sell" if o and o.get("side") == "short" else "buy"
+        return f"{word} {UC(r, o['entry'])} · stop {UC(r, o['stop'])} · target {UC(r, o['target'])}" if o else "no plan yet"
 
     def sentry_line(r):
         t, p = (r or {}).get("trade"), (r or {}).get("price")
@@ -346,19 +363,24 @@ def main():
         return " · ".join(bits)
 
     def eu_row(e):
-        """The London block as a row in gold dollars (no GLD ratio)."""
+        """A session block as a row in gold dollars (no GLD ratio)."""
         res = e.get("result")
         status = e.get("status") or "no-data"
         if res:
-            word = {"target": "target hit", "stop": "stopped out", "close": "flat at 14:15"}[res["outcome"]]
-            status = f"signal over · {word} at {U(res['exit'])} ({res['R']:+.2f}R)"
+            word = {"target": "target hit", "stop": "stopped out",
+                    "close": "flat at " + str(e.get("flat_by", "")).split(" ")[0]}[res["outcome"]]
+            side = "sell" if res.get("side") == "short" else "buy"
+            status = f"{side} signal over · {word} at {U(res['exit'])} ({res['R']:+.2f}R)"
         return {"status": status, "price": e.get("price"), "range": e.get("range") or {}, "result": res,
-                "trade": e.get("trade"), "outcome": e.get("outcome")}
+                "trade": e.get("trade"), "outcome": e.get("outcome"), "outcome_short": e.get("outcome_short")}
 
     def past_line(o, where):
         h = (o or {}).get("history") or {}
-        return (f"past {where} breakouts: {h['target']}/{h['triggered']} hit target, avg {h['avg_R']:+.2f}R"
-                if h.get("triggered") and h.get("avg_R") is not None else "no odds yet")
+        if not (h.get("triggered") and h.get("avg_R") is not None):
+            return "no odds yet"
+        side = lambda x, w: (f" · {w} {x['target']}/{x['triggered']}" if x and x.get("triggered") else "")
+        return (f"past {where} signals: {h['target']}/{h['triggered']} hit target, avg {h['avg_R']:+.2f}R"
+                + side(h.get("long"), "buys") + side(h.get("short"), "sells"))
 
     crew, desk = {}, {}
     for k in AGENTS:
@@ -366,19 +388,16 @@ def main():
         r = by.get(sym)
         hk = [h for h in heads if h["sym"] == sym]
         if sym == "GLD":  # two gold teams: London (J A R) and New York (V I S)
-            london = TEAMS[k] == "London"
-            if london:
-                e = (r or {}).get("europe") or {}
-                r = eu_row(e)
-                hist = {"history": e.get("history")}
-            else:
-                hist = (r or {}).get("outcome")
+            e = (r or {}).get("europe" if TEAMS[k] == "London" else "newyork") or {}
+            r = eu_row(e)
+            hist = {"history": e.get("history")}
             role = ROLES[k]
             res = (r or {}).get("result")
             if role == "scout":
                 crew[k] = status_line(r) + (f" · {pl(len(hk), 'headline')}" if hk else "")
             elif role == "planner":
-                crew[k] = (f"today's signal: in {U(res['entry'])}, out at {U(res['exit'])} ({res['R']:+.2f}R)" if res
+                crew[k] = (f"today's {'sell' if res.get('side') == 'short' else 'buy'} signal: in {U(res['entry'])}, "
+                           f"out at {U(res['exit'])} ({res['R']:+.2f}R)" if res
                            else plan_line(r))
             else:
                 o = (r or {}).get("outcome")
