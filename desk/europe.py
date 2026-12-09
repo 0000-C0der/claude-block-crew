@@ -13,7 +13,8 @@ whichever comes first). Entry at that close. Stop at the range midpoint
 risk; both touched in one bar counts as the stop. Odds: 10,000 replays drawn
 from the last ~60 days of the same session, the way trader-timemachine draws
 them, plus the rule replayed on each past session (split by side). Sizes are
-in ounces: max loss / risk per ounce, and the margin (5% of the value, a
+in gold CFD lots (1 lot = 100 oz, steps of 0.01 lot = 1 oz): max loss / risk
+per ounce, rounded down to whole ounces, and the margin (5% of the value, a
 typical gold CFD) must fit the budget.
 
 No broker, nothing is placed. Standard library only.
@@ -203,14 +204,14 @@ def hm(i, S=LONDON):
 
 def size(entry, stop, st):
     risk = abs(entry - stop)
-    oz = int(st["max_loss"] / risk * 100) / 100 if risk > 0 else 0
+    oz = int(st["max_loss"] / risk + 1e-9) if risk > 0 else 0  # whole ounces = 0.01-lot steps
     value, margin = oz * entry, oz * entry * MARGIN
     reasons = []
-    if oz < 0.01:
+    if oz < 1:
         reasons.append("the stop is too wide for the max loss")
     if margin > st["budget"]:
         reasons.append("margin %.0f is over the budget" % margin)
-    return {"shares": "%.2f oz" % oz, "value": r2(value), "margin": r2(margin), "max_loss": r2(oz * risk),
+    return {"shares": "%.2f lots" % (oz / 100.0), "lots": round(oz / 100.0, 2), "oz": oz, "value": r2(value), "margin": r2(margin), "max_loss": r2(oz * risk),
             "verdict": "FAIL" if reasons else "PASS", "reasons": reasons}
 
 
