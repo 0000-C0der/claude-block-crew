@@ -31,6 +31,10 @@ The **Desks** overview shows each team's gold price, whether it's waiting, betwe
 
 **Trade chart.** When you have taken a trade, a chart of it sits in your practice account: the live gold candles around it, the entry (with a buy or sell arrow), stop and target lines, green and red shading for the profit and loss zones, the way out and the result in dollars and R. An open trade shows a pulsing dot at today's price. Tap any trade in the list to see its chart. Trades older than the live feed (about two days) show the levels only. The start-up briefing shows the same chart for your newest trade.
 
+**Alien agents.** The six agents are small aliens, each in its own colour (J green, A cyan, R lime for London; V red, I violet, S amber for New York). Tap one and choose **Chat**, to talk to it, or **Task**, to stay on the black hole and see what it is doing right now (its status, plan, odds and the desk rules).
+
+**Simple trades.** *+ New trade* opens a short form: Buy or Sell, size in lots with − and + buttons, stop and target, and three boxes that say what you lose at the stop, what you win at the target and the reward-to-risk. Any warning (for example a loss above your per-trade limit) is shown on the form and the button turns into *Take anyway*, so no pop-up is needed. *Close now* asks for a second tap instead of a pop-up (pop-ups can be blocked inside the Claude app, which made closing a trade fail). If the live gold feed is off, a trade is opened and followed on the desk's delayed gold futures price instead, and it is always closed on the same price feed it was opened on.
+
 **Live black hole.** The accretion disk turns: clumps of hot gas orbit (inner rings faster, like real orbits), slip behind the shadow and come round again, the photon ring pulses and light runs along the lensed arc. It pauses when the black hole is off screen or the app is in the background, and stays still if your device asks for reduced motion.
 
 **Talk to one agent or the whole crew.** The tabs above the chat pick *All* or one of J A R V I S. In *All*, the one to three agents whose job fits your question answer in one group chat.

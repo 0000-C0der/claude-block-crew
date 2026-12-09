@@ -13,27 +13,27 @@
 <link rel="icon" type="image/png" href="icon-192.png?v=2">
 <title>Crew Command</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Rajdhani:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
 <style>
 /* VOICE a quiet trading console: numbers first, few words
    IDEA six stars orbit a black hole; each star is an agent with one asset; tap a star or a desk to talk to it
    PICTURE the black hole, the gold team as a constellation, three desk cards that say at a glance what each asset is doing
    COLOUR space #000000, disk white-gold to ember, HUD cyan #22e06b, gold #f2f2f2, mint target, coral stop
-   TYPE Orbitron for figures and names, Rajdhani for words
+   TYPE Sora for figures and names, Inter for words
    LAYOUT laptop: hole + outcome left; desks, agent chat, chart right. phone: desks, hole, agent chat, outcome, chart */
 :root{color-scheme:dark;--bg:#000000;--glass:#0a0a0ad9;--line:#22e06b40;--holo:#22e06b;--ink:#f2f2f2;--mute:#9a9a9a;--ok:#22e06b;--bad:#ff3b4e;--gold:#ff3b4e}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 html{overflow-x:clip}
-body{background:var(--bg);color:var(--ink);font:17px/1.45 Rajdhani,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;overflow-x:clip;min-height:100vh}
 .band{padding:clamp(12px,2.5vw,32px) max(3vw,12px,env(safe-area-inset-left,0px));padding-top:max(12px,env(safe-area-inset-top,0px))}
 .wrap{max-width:1240px;margin:0 auto}
 .top{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:14px}
-h1{font:700 clamp(22px,3.6vw,34px)/1 Orbitron,system-ui,sans-serif;margin:0;color:var(--holo);margin-right:auto}
-.mkt{font:600 15px Rajdhani,sans-serif;color:var(--mute);display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px}
-.mkt b{font:500 18px Orbitron,sans-serif;color:var(--ink)}
+h1{font:700 clamp(22px,3.6vw,34px)/1 Sora,system-ui,sans-serif;margin:0;color:var(--holo);margin-right:auto}
+.mkt{font:600 15px Inter,sans-serif;color:var(--mute);display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px}
+.mkt b{font:500 18px Sora,sans-serif;color:var(--ink)}
 .age.old{color:var(--gold)}
-.rf,.tv{display:inline-flex;align-items:center;min-height:38px;padding:0 12px;border:1px solid var(--holo);border-radius:3px;background:none;color:var(--holo);text-decoration:none;font:700 12px Orbitron,sans-serif;white-space:nowrap;cursor:pointer}
+.rf,.tv{display:inline-flex;align-items:center;min-height:38px;padding:0 12px;border:1px solid var(--holo);border-radius:3px;background:none;color:var(--holo);text-decoration:none;font:700 12px Sora,sans-serif;white-space:nowrap;cursor:pointer}
 .rf:disabled{opacity:.6;cursor:default}
 .grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
 #bank,#props,#own{margin-bottom:16px}
@@ -44,26 +44,35 @@ h1{font:700 clamp(22px,3.6vw,34px)/1 Orbitron,system-ui,sans-serif;margin:0;colo
 .win::after{bottom:-2px;right:-2px;border-left:0;border-top:0}
 .hole{padding:0;overflow:hidden;background:#000}
 .hole svg{display:block;width:100%;height:auto}
-.hole text{font-family:Orbitron,sans-serif}
+.hole text{font-family:Sora,sans-serif}
 .star{cursor:pointer;outline:none}
 .star:focus-visible .sel,.star.on .sel{opacity:1}
-.star:hover .halo{opacity:.55}
+.star:hover .halo,.star.pick .halo{opacity:.4}.star:hover .al{filter:brightness(1.15)}
+.al{animation:bob 4.2s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-3px)}}
+.eyes{transform-box:fill-box;transform-origin:center;animation:blink 6s infinite}@keyframes blink{0%,95%,100%{transform:scaleY(1)}97%{transform:scaleY(.08)}}
+.amenu{position:absolute;z-index:5;display:grid;gap:6px;min-width:150px;padding:10px 12px;border:1px solid #ffffff2e;border-radius:14px;background:#0b0b0bf2;backdrop-filter:blur(8px);box-shadow:0 10px 30px #000a;animation:amin .22s cubic-bezier(.2,.9,.3,1.2) both}
+.amenu b{font:600 15px Sora,sans-serif}.amenu small{color:var(--mute);font-size:13px;margin-top:-4px}.amenu div{display:flex;gap:6px}.amenu .btn{flex:1;min-height:40px;border-radius:10px}
+@keyframes amin{from{opacity:0;transform:translateY(6px) scale(.94)}}
+.atask{border-top:1px solid #ffffff1a;padding:14px 16px 16px;background:#050505;animation:bup .35s ease both}
+.atask .wh{margin-bottom:4px}.atask .x{all:unset;cursor:pointer;color:var(--mute);font-size:18px;padding:2px 8px;border-radius:8px}.atask .x:hover{background:#ffffff14;color:var(--ink)}
+.atask .job{margin:0 0 8px;color:var(--mute);font-size:14px}.atask .now{margin:0 0 8px;font-size:15px}.atask .now span{display:inline-block;margin-right:6px;padding:1px 8px;border-radius:99px;background:#ffffff14;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.atask ul{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px}.atask li{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:10px;background:#ffffff08;font-size:14px}.atask li small{color:var(--mute);white-space:nowrap}
 .wh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 10px;flex-wrap:wrap}
-.wh h2{font:700 17px Orbitron,sans-serif;margin:0}
+.wh h2{font:700 17px Sora,sans-serif;margin:0}
 .wh span{color:var(--mute);font-size:15px}
 /* talk-to tabs */
 .to{display:grid;grid-template-columns:auto repeat(6,minmax(0,1fr));gap:4px;margin:0 0 12px}
-.to button{font:700 13px Orbitron,sans-serif;min-height:40px;padding:0 8px;border-radius:3px;border:1px solid #ffffff26;background:none;color:var(--c);cursor:pointer}
+.to button{font:700 13px Sora,sans-serif;min-height:40px;padding:0 8px;border-radius:3px;border:1px solid #ffffff26;background:none;color:var(--c);cursor:pointer}
 .to button[aria-selected=true]{background:var(--c);color:#000;border-color:var(--c)}
-.msg .who{font:700 13px Orbitron,sans-serif;margin-right:4px}
+.msg .who{font:700 13px Sora,sans-serif;margin-right:4px}
 /* own trade */
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 10px}
-.seg button{font:700 14px Orbitron,sans-serif;min-height:44px;border-radius:3px;border:1px solid #ffffff26;background:none;color:var(--mute);cursor:pointer}
+.seg button{font:700 14px Sora,sans-serif;min-height:44px;border-radius:3px;border:1px solid #ffffff26;background:none;color:var(--mute);cursor:pointer}
 .seg [data-side=long][aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#000}
 .seg [data-side=short][aria-pressed=true]{background:var(--bad);border-color:var(--bad);color:#000}
-.ofs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 8px}
+.ofs{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:10px;margin:0 0 8px}
 .ofs label{display:grid;gap:2px;font-size:14px;color:var(--mute)}
-.ofs input{min-height:44px;font:600 17px Orbitron,sans-serif}
+.ofs input{min-height:44px;font:600 17px Sora,sans-serif}
 #ocalc p{margin:4px 0}.warn{color:var(--bad);font-weight:700}
 #own .row{display:flex;gap:8px;margin-top:8px}
 .btn.sm{min-height:30px;font-size:11px;padding:0 8px;margin-top:4px;justify-self:start}
@@ -73,16 +82,27 @@ h1{font:700 clamp(22px,3.6vw,34px)/1 Orbitron,system-ui,sans-serif;margin:0;colo
 .bk{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
 .bk div{border:1px solid #ffffff1a;border-radius:3px;padding:8px 10px;background:#ffffff05}
 .bk small{display:block;color:var(--mute);font-size:13px;letter-spacing:.03em;text-transform:uppercase}
-.bk b{font:600 clamp(17px,2.2vw,22px) Orbitron,sans-serif;white-space:nowrap}
-.bk .main{grid-column:span 2}.bk .main b{font-size:clamp(22px,3vw,30px)}
+.bk b{font:600 clamp(17px,2.2vw,22px) Sora,sans-serif;white-space:nowrap}
+.bk{grid-template-columns:1.4fr 1fr 1fr}.bk .main b{font-size:clamp(24px,3.4vw,32px)}
+.prop em{font-style:normal;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}.prop .pt{font:600 20px Sora,sans-serif}.prop p{margin:0}.prop .row .btn{flex:1}
+.bsum{margin:2px 0 0;color:var(--mute);font-size:15px}
+.seg button{display:grid;place-items:center;gap:0;min-height:58px;font-size:17px;border-radius:12px}.seg button small{font:500 13px Inter,sans-serif;opacity:.8}
+.ofs label{gap:4px}.ofs small{color:var(--mute);font-size:12px}.ofs input{border-radius:10px}
+.step{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;gap:4px}.step button{min-height:44px;border-radius:10px;border:1px solid #ffffff26;background:#ffffff0a;color:var(--ink);font:600 20px Inter,sans-serif;cursor:pointer}.step input{text-align:center;min-width:0;-moz-appearance:textfield}.step input::-webkit-inner-spin-button,.step input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.oc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0 8px}.oc span{display:grid;padding:8px 10px;border-radius:10px;background:#ffffff08;font:600 17px Sora,sans-serif}.oc small{font:500 12px Inter,sans-serif;color:var(--mute)}
+.btn.big{width:100%;min-height:52px;font-size:16px;border-radius:12px;margin-top:6px}.btn.sell{background:var(--bad);border-color:var(--bad);color:#000}.btn.take.big{background:var(--ok);color:#000}
+.btn.armed{background:var(--bad);border-color:var(--bad);color:#000}
+#own .x{all:unset;cursor:pointer;color:var(--mute);font-size:18px;padding:2px 8px;border-radius:8px}#own .x:hover{background:#ffffff14;color:var(--ink)}
+.tl span em{font-style:normal;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}.tl span small{font-size:13px}
+@media (max-width:560px){.ofs{grid-template-columns:1fr 1fr}.ofs .lots{grid-column:1/-1}.oc span{font-size:15px;padding:6px 8px}}
 .tl{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
 .tl span{flex:none;display:grid;gap:1px;padding:6px 10px;border-radius:3px;border:1px solid #ffffff1f;font-size:14px;line-height:1.25;color:var(--mute)}
-.tl span b{font:600 14px Orbitron,sans-serif;color:var(--ink)}
+.tl span b{font:600 14px Sora,sans-serif;color:var(--ink)}
 .tl span[data-tg]{cursor:pointer;transition:background .2s,transform .2s}.tl span[data-tg]:hover{background:#ffffff0a}.tl span.on{background:#ffffff10;box-shadow:inset 0 -2px 0 currentColor}
 .tg{border:1px solid #22e06b26;border-radius:3px;background:#0a0a0a;padding:8px 8px 2px;animation:bup .45s ease both}
-.tgh{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;padding:0 4px 6px;font-size:14px;color:var(--mute)}.tgh b{font:600 14px Orbitron,sans-serif;color:var(--ink)}.tgh b:last-child{margin-left:auto}.tgh small{font-size:12px;color:var(--mute)}
+.tgh{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;padding:0 4px 6px;font-size:14px;color:var(--mute)}.tgh b{font:600 14px Sora,sans-serif;color:var(--ink)}.tgh b:last-child{margin-left:auto}.tgh small{font-size:12px;color:var(--mute)}
 .tgh .tglv{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:6px;animation:blip 1.6s infinite}
-.tg svg{display:block}.tg svg text{font:600 11px Rajdhani,sans-serif;paint-order:stroke;stroke:#0a0a0a;stroke-width:3px}
+.tg svg{display:block}.tg svg text{font:600 11px Inter,sans-serif;paint-order:stroke;stroke:#0a0a0a;stroke-width:3px}
 .tgp{animation:tgp 1.1s ease-out both}@keyframes tgp{from{stroke-dashoffset:300;opacity:0}to{opacity:1}}
 .tgl{transform-box:fill-box;transform-origin:center;animation:tgl 1.8s ease-out infinite}@keyframes tgl{from{transform:scale(.5);opacity:.6}to{transform:scale(1.8);opacity:0}}
 .tl .w{border-color:var(--ok)}.tl .w b{color:var(--ok)}.tl .l{border-color:var(--bad)}.tl .l b{color:var(--bad)}.tl .o{border-style:dashed;border-color:var(--ok)}
@@ -93,14 +113,14 @@ h1{font:700 clamp(22px,3.6vw,34px)/1 Orbitron,system-ui,sans-serif;margin:0;colo
 .dk:hover{background:#22e06b0f}
 .dk[aria-pressed=true]{border-color:var(--c);background:color-mix(in srgb,var(--c) 9%,transparent)}
 .dk:focus-visible{outline:2px solid var(--holo);outline-offset:2px}
-.dk .nm{font:700 18px Orbitron,sans-serif;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.dk .nm small{font:600 14px Rajdhani,sans-serif;color:var(--mute)}
-.dk .px{text-align:right;font:600 18px Orbitron,sans-serif;white-space:nowrap}
-.dk .px small{display:block;font:600 14px Rajdhani,sans-serif}
+.dk .nm{font:700 18px Sora,sans-serif;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dk .nm small{font:600 14px Inter,sans-serif;color:var(--mute)}
+.dk .px{text-align:right;font:600 18px Sora,sans-serif;white-space:nowrap}
+.dk .px small{display:block;font:600 14px Inter,sans-serif}
 .dk .st{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:16px;color:var(--mute);margin-top:4px}
 .dk .st b{color:var(--ink);font-weight:700}
 .team{display:inline-flex;gap:3px}
-.team i{font:700 12px Orbitron,sans-serif;font-style:normal;width:22px;height:22px;display:grid;place-items:center;border-radius:50%;color:#000000;background:var(--c)}
+.team i{font:700 12px Sora,sans-serif;font-style:normal;width:22px;height:22px;display:grid;place-items:center;border-radius:50%;color:#000000;background:var(--c)}
 .pill{font-size:14px;font-weight:700;padding:0 8px;border-radius:2px;border:1px solid #22e06b38;color:var(--mute);white-space:nowrap}
 .pill.go{border-color:var(--ok);color:var(--ok)}
 .up{color:var(--ok)}.down{color:var(--bad)}
@@ -114,7 +134,7 @@ h1{font:700 clamp(22px,3.6vw,34px)/1 Orbitron,system-ui,sans-serif;margin:0;colo
 .rep small{color:var(--mute);white-space:nowrap}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;align-items:center}
 .chips .lab{font-size:14px;color:var(--mute);width:100%}
-.chip,.btn{font:700 13px Orbitron,sans-serif;min-height:40px;padding:0 12px;border-radius:3px;border:1px solid #22e06b55;background:#22e06b12;color:var(--ink);cursor:pointer}
+.chip,.btn{font:700 13px Sora,sans-serif;min-height:40px;padding:0 12px;border-radius:3px;border:1px solid #22e06b55;background:#22e06b12;color:var(--ink);cursor:pointer}
 .chip:hover,.btn:hover{background:#22e06b2a}
 .chip[aria-pressed=true]{border-color:var(--holo);color:var(--holo)}
 .btn.main{background:var(--holo);color:#000000;border-color:var(--holo)}
@@ -127,7 +147,7 @@ h1{font:700 clamp(22px,3.6vw,34px)/1 Orbitron,system-ui,sans-serif;margin:0;colo
 .sugg button{all:unset;cursor:pointer;font-size:15px;padding:4px 10px;border-radius:14px;border:1px solid #22e06b38;color:var(--mute)}
 .sugg button:hover{color:var(--ink);border-color:var(--holo)}
 form{display:flex;gap:6px}
-input{font:600 16px Rajdhani,sans-serif;color:var(--ink);background:#000000cc;border:1px solid var(--line);border-radius:3px;padding:8px 10px;min-height:44px;flex:1}
+input{font:600 16px Inter,sans-serif;color:var(--ink);background:#000000cc;border:1px solid var(--line);border-radius:3px;padding:8px 10px;min-height:44px;flex:1}
 input:focus,button:focus-visible{outline:2px solid var(--holo);outline-offset:1px}
 .orders{list-style:none;margin:10px 0 0;padding:0;font-size:15px;color:var(--mute)}
 .orders li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:3px 0}
@@ -136,15 +156,15 @@ input:focus,button:focus-visible{outline:2px solid var(--holo);outline-offset:1p
 .note a{color:var(--holo)}
 /* outcome */
 .likely{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:0 0 6px}
-.likely b{font:700 clamp(24px,4vw,32px)/1 Orbitron,sans-serif}
+.likely b{font:700 clamp(24px,4vw,32px)/1 Sora,sans-serif}
 .likely span{color:var(--mute)}
 .fig{position:relative;height:220px;margin:6px 0 10px}
 .fig svg{position:absolute;inset:0;width:100%;height:100%}
-.fig text{font:600 12px Rajdhani,sans-serif;paint-order:stroke;stroke:#0a0a0a;stroke-width:4px}
+.fig text{font:600 12px Inter,sans-serif;paint-order:stroke;stroke:#0a0a0a;stroke-width:4px}
 .lv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .lv div{border:1px solid #22e06b26;border-radius:3px;padding:6px 8px}
 .lv small{display:block;color:var(--mute);font-size:13px}
-.lv b{font:600 16px Orbitron,sans-serif;white-space:nowrap}
+.lv b{font:600 16px Sora,sans-serif;white-space:nowrap}
 .odds{display:flex;height:12px;border-radius:3px;overflow:hidden;margin:12px 0 6px;background:#22e06b22}
 .odds i{display:block;height:100%}
 .lg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:15px;color:var(--mute)}
@@ -157,16 +177,16 @@ input:focus,button:focus-visible{outline:2px solid var(--holo);outline-offset:1p
 .msg.wait i:nth-child(2){animation-delay:.2s}.msg.wait i:nth-child(3){animation-delay:.4s}
 @keyframes blip{0%,100%{opacity:.25}50%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.msg.wait i{animation:none;opacity:.7}}
-h3.sub{font:700 13px Orbitron,sans-serif;margin:16px 0 8px;color:#ff3b4e;letter-spacing:.04em}
+h3.sub{font:700 13px Sora,sans-serif;margin:16px 0 8px;color:#ff3b4e;letter-spacing:.04em}
 /* chart */
 .chart{position:relative;aspect-ratio:16/10;background:#0a0a0a;border:1px solid #22e06b26;border-radius:3px;overflow:hidden}
 .chart iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-.chart svg{position:absolute;inset:0;width:100%;height:100%}.chart svg text{font:600 11px Rajdhani,sans-serif;paint-order:stroke;stroke:#0a0a0a;stroke-width:3px}.cnote{margin-top:8px}
+.chart svg{position:absolute;inset:0;width:100%;height:100%}.chart svg text{font:600 11px Inter,sans-serif;paint-order:stroke;stroke:#0a0a0a;stroke-width:3px}.cnote{margin-top:8px}
 .chart p{position:absolute;inset:0;display:grid;place-items:center;margin:0;padding:16px;text-align:center;color:var(--mute);font-size:15px}
 dialog{max-width:min(440px,92vw);background:#0a0a0a;color:var(--ink);border:1px solid var(--holo);border-radius:4px;padding:18px 20px}
 dialog::backdrop{background:#000000cc}
-dialog h2{font:700 18px Orbitron,sans-serif;margin:0 0 10px;color:var(--holo)}
-dialog h3{font:700 14px Orbitron,sans-serif;margin:14px 0 4px}
+dialog h2{font:700 18px Sora,sans-serif;margin:0 0 10px;color:var(--holo)}
+dialog h3{font:700 14px Sora,sans-serif;margin:14px 0 4px}
 dialog ol{margin:0 0 10px;padding-left:22px;font-size:17px}
 dialog li{margin:4px 0}
 dialog p{margin:0 0 10px;font-size:17px}
@@ -191,7 +211,7 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .spark{transform-box:fill-box;transform-origin:center;animation:twinkle 3.2s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 @media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.col{display:contents}#desks{order:1}.chartwin{order:2}.hole{order:3}.agent{order:4}#out{order:5}.hole svg{max-height:300px}}
-@media (max-width:560px){.lv{grid-template-columns:repeat(2,minmax(0,1fr))}.tl{flex-direction:column;overflow:auto;max-height:280px}.tl span{width:100%}.bk{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.lv{grid-template-columns:repeat(2,minmax(0,1fr))}.tl{flex-direction:column;overflow:auto;max-height:280px}.tl span{width:100%}.bk{grid-template-columns:repeat(2,minmax(0,1fr))}.bk .main{grid-column:1/-1}}
 .msg.sys{background:none;border:1px dashed #22e06b55;color:#9fe8b8;font-size:.85em;padding:6px 10px}
 
 /* start-up briefing: one card, slides one after another */
@@ -224,7 +244,7 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .brief .big{font-size:2.6rem;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em;margin:2px 0 8px}
 .brief .ln{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-top:1px solid #ffffff12;font-size:.95rem}
 .brief .ln small{color:var(--mute)}
-.brief .bchart{margin:6px 0 4px;border:1px solid #ffffff14;border-radius:3px;background:#0a0a0a;padding:4px}.brief .bchart svg{display:block}.brief .bchart text{font:600 11px Rajdhani,sans-serif;paint-order:stroke;stroke:#0a0a0a;stroke-width:3px}
+.brief .bchart{margin:6px 0 4px;border:1px solid #ffffff14;border-radius:3px;background:#0a0a0a;padding:4px}.brief .bchart svg{display:block}.brief .bchart text{font:600 11px Inter,sans-serif;paint-order:stroke;stroke:#0a0a0a;stroke-width:3px}
 .brief .tm{border:1px solid #ffffff14;border-left:3px solid var(--c);border-radius:14px;padding:10px 12px;margin:0 0 10px;background:#ffffff06}
 .brief .tm b{color:var(--c)}.brief .tm p{margin:4px 0 0;font-size:.92rem;line-height:1.4}
 .brief .tm.hot{border-color:var(--c);box-shadow:0 0 22px color-mix(in srgb,var(--c) 30%,transparent);animation:bpulse 2.2s ease-in-out infinite}
@@ -265,7 +285,9 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
     </div>
     <div class="col">
       <section class="win hole" aria-label="Agents">
-        <svg id="bh" viewBox="0 -10 600 560" role="group" aria-label="A black hole with six agent stars. Tap a star to talk to it."></svg>
+        <svg id="bh" viewBox="0 -10 600 560" role="group" aria-label="A black hole with six alien agents. Tap one to chat or see its task."></svg>
+        <div class="amenu" id="amenu" role="menu" hidden></div>
+        <div class="atask" id="atask" aria-live="polite" hidden></div>
       </section>
       <section class="win agent" id="agent" aria-live="polite"></section>
 
@@ -282,11 +304,11 @@ const PAGES='https://0000-c0der.github.io/claude-block-crew/page/';
 const LIVE='trig_01SC7ze1VJUbREWdiaVRr3eb';
 const AG=[
  {k:'J',c:'#22e06b',team:'L',role:'Scout',job:'London · watches breakouts both ways and the news'},
- {k:'A',c:'#7dffad',team:'L',role:'Planner',job:'London · entry, stop, target and size'},
- {k:'R',c:'#0fa84a',team:'L',role:'Oracle',job:'London · odds from 10,000 replays'},
+ {k:'A',c:'#2ee6d6',team:'L',role:'Planner',job:'London · entry, stop, target and size'},
+ {k:'R',c:'#c8f03c',team:'L',role:'Oracle',job:'London · odds from 10,000 replays'},
  {k:'V',c:'#ff3b4e',team:'N',role:'Scout',job:'New York · watches breakouts both ways and the news'},
- {k:'I',c:'#ff7a85',team:'N',role:'Planner',job:'New York · entry, stop, target and size'},
- {k:'S',c:'#c4142a',team:'N',role:'Oracle',job:'New York · odds from 10,000 replays'}];
+ {k:'I',c:'#b77bff',team:'N',role:'Planner',job:'New York · entry, stop, target and size'},
+ {k:'S',c:'#ffa23a',team:'N',role:'Oracle',job:'New York · odds from 10,000 replays'}];
 const DEF={J:'GLD',A:'GLD',R:'GLD',V:'GLD',I:'GLD',S:'GLD'};
 const NAME={'XAU-L':'Gold · London','XAU-N':'Gold · New York',GLD:'Gold CFD',AAPL:'Apple',UUP:'US Dollar',SPY:'S&P 500',QQQ:'Nasdaq 100',SLV:'Silver',USO:'Oil',MSFT:'Microsoft',NVDA:'Nvidia',TSLA:'Tesla',AMZN:'Amazon',GOOGL:'Google',META:'Meta',FXE:'Euro'};
 const SHORT={'XAU-L':'London','XAU-N':'New York'};
@@ -299,7 +321,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const usd=n=>n==null?'–':'$'+Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const pct=n=>n==null?'':(n>0?'+':n<0?'−':'')+Math.abs(n).toFixed(2)+'%';
 const P=n=>n==null?'–':Math.round(n*100)+'%';
-const STARS=[[300,62],[528,140],[548,362],[300,478],[52,362],[72,140]];
+const STARS=[[300,58],[528,136],[548,352],[300,466],[52,352],[72,136]];
 let mode='one';const CREW={k:'ALL',c:'#f2f2f2',role:'Crew',job:'all six agents: London J A R · New York V I S'};
 let D={},who=0,db=null,ask=null,mcp=null,orders=[],chats={},busy=0,trades=[],settling=new Set();
 const LOT=100,lotsOf=oz=>Math.round(oz/LOT*100)/100,LOTS=oz=>{const l=lotsOf(oz);return l.toFixed(2)+(l===1?' lot':' lots');}; // gold CFD: 1 lot = 100 oz, steps of 0.01 lot (1 oz)
@@ -346,6 +368,7 @@ function hole(){
    <clipPath id="back"><rect x="0" y="0" width="600" height="270"/></clipPath>
    <clipPath id="frontc"><rect x="0" y="270" width="600" height="270"/></clipPath>
    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter>
+   ${alienDefs()}
   </defs>
   <rect width="600" height="540" fill="#000000"/><rect width="600" height="540" fill="url(#neb1)"/><rect width="600" height="540" fill="url(#neb2)"/>
   ${stars}
@@ -366,18 +389,55 @@ function hole(){
   <text id="small" x="300" y="262" text-anchor="middle" font-size="12" fill="#9a9a9a">breakouts</text>
   <g id="stars"></g>`;
 }
+const shade=(h,f)=>{const n=parseInt(h.slice(1),16),c=[n>>16,n>>8&255,n&255].map(v=>Math.round(f<0?v*(1+f):v+(255-v)*f));return '#'+c.map(v=>v.toString(16).padStart(2,'0')).join('');};
+function alienDefs(){ // skin, eyes and suit shading for the six alien agents
+  return AG.map((a,i)=>`<radialGradient id="sk${i}" cx=".36" cy=".28" r=".8"><stop offset="0" stop-color="${shade(a.c,.6)}"/><stop offset=".45" stop-color="${shade(a.c,.02)}"/><stop offset="1" stop-color="${shade(a.c,-.62)}"/></radialGradient>`).join('')
+   +`<radialGradient id="aeye" cx=".32" cy=".3" r=".85"><stop offset="0" stop-color="#3b4150"/><stop offset=".45" stop-color="#0a0b10"/><stop offset="1" stop-color="#000"/></radialGradient>
+   <radialGradient id="ajaw" cx=".5" cy=".1" r=".95"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient>
+   <linearGradient id="asuit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#30343c"/><stop offset="1" stop-color="#050506"/></linearGradient>`;}
+const HEAD='M0 -36 C17 -36 25 -24 24 -9 C23 5 12 19 0 21 C-12 19 -23 5 -24 -9 C-25 -24 -17 -36 0 -36Z';
 function star(i){
-  const [x,y]=STARS[i],a=AG[i],d=`style="animation-delay:-${(i*.55).toFixed(2)}s"`,below=y>270,s=symOf(a.k);
-  const ly=below?46:-44;
-  return `<g class="star${i===who?' on':''}" data-i="${i}" tabindex="0" role="button" aria-label="${a.k}, ${esc(nameOf(s))}" transform="translate(${x} ${y})">
-   <circle r="36" fill="transparent"/>
-   <circle class="sel" r="30" fill="none" stroke="${a.c}" stroke-width="2" stroke-dasharray="4 5" opacity="0"/>
-   <circle class="halo" r="26" fill="${a.c}" opacity=".28"/>
-   <circle r="16" fill="url(#sglow)"/>
-   <g class="spark" ${d}><path d="M0 -24 C2 -6 6 -2 24 0 C6 2 2 6 0 24 C-2 6 -6 2 -24 0 C-6 -2 -2 -6 0 -24Z" fill="${a.c}"/><path d="M0 -12 C1 -3 3 -1 12 0 C3 1 1 3 0 12 C-1 3 -3 1 -12 0 C-3 -1 -1 -3 0 -12Z" fill="#fff"/></g>
-   <text y="${ly}" text-anchor="middle" font-size="18" font-weight="700" fill="${a.c}">${a.k}</text>
-   <text y="${ly+(below?17:15)}" text-anchor="middle" font-size="11" fill="${DCOL[s]||'#9a9a9a'}" font-weight="700">${esc((SHORT[s]||nameOf(s)).toUpperCase())}</text></g>`;
+  const [x,y]=STARS[i],a=AG[i],below=true,s=symOf(a.k),ly=56,lt=shade(a.c,.65);
+  return `<g class="star${i===who?' on':''}" data-i="${i}" tabindex="0" role="button" aria-haspopup="menu" aria-label="${a.k}, ${a.role}, ${esc(nameOf(s))}. Choose chat or task." transform="translate(${x} ${y})">
+   <circle r="42" fill="transparent"/>
+   <circle class="sel" r="40" fill="none" stroke="${a.c}" stroke-width="2" stroke-dasharray="4 5" opacity="0"/>
+   <circle class="halo" r="32" fill="${a.c}" opacity=".16"/>
+   <g class="al" style="animation-delay:-${(i*.7).toFixed(1)}s">
+    <path d="M-27 42 C-26 28 -13 23 0 23 C13 23 26 28 27 42Z" fill="url(#asuit)" stroke="${a.c}" stroke-opacity=".55"/>
+    <path d="M-5.5 10 L-4.5 25 L4.5 25 L5.5 10Z" fill="url(#sk${i})"/><path d="M-5 24 L5 24" stroke="#000" stroke-opacity=".35"/>
+    <path d="${HEAD}" fill="url(#sk${i})"/><path d="${HEAD}" fill="url(#ajaw)"/>
+    <path d="${HEAD}" fill="none" stroke="${lt}" stroke-opacity=".5"/>
+    <path d="M-14 -28 C-8 -32.5 4 -33.5 11 -30" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M-21 -12 C-18 -6 -14 -3 -9 -2" fill="none" stroke="#000" stroke-opacity=".18" stroke-width="1.2"/><path d="M21 -12 C18 -6 14 -3 9 -2" fill="none" stroke="#000" stroke-opacity=".18" stroke-width="1.2"/>
+    <g class="eyes" style="animation-delay:-${(i*1.3).toFixed(1)}s">
+     <path d="M-3 -6 C-6 -14.5 -17.5 -16.5 -20.5 -9 C-21.5 -3 -13 1.5 -3 -6Z" fill="url(#aeye)"/><path d="M3 -6 C6 -14.5 17.5 -16.5 20.5 -9 C21.5 -3 13 1.5 3 -6Z" fill="url(#aeye)"/>
+     <path d="M-3 -6 C-6 -14.5 -17.5 -16.5 -20.5 -9" fill="none" stroke="${a.c}" stroke-opacity=".45" stroke-width=".9"/><path d="M3 -6 C6 -14.5 17.5 -16.5 20.5 -9" fill="none" stroke="${a.c}" stroke-opacity=".45" stroke-width=".9"/>
+     <ellipse cx="-14" cy="-10.5" rx="2.6" ry="1.5" fill="#fff" opacity=".85"/><ellipse cx="10" cy="-10.5" rx="2.6" ry="1.5" fill="#fff" opacity=".85"/>
+     <circle cx="-9" cy="-6" r=".9" fill="#fff" opacity=".4"/><circle cx="15" cy="-6" r=".9" fill="#fff" opacity=".4"/></g>
+    <ellipse cx="-2" cy="6" rx=".8" ry="1.2" fill="#000" opacity=".55"/><ellipse cx="2" cy="6" rx=".8" ry="1.2" fill="#000" opacity=".55"/>
+    <path d="M-4.5 12.5 Q0 14 4.5 12.5" stroke="#000" stroke-opacity=".5" fill="none" stroke-width="1.1" stroke-linecap="round"/></g>
+   <text y="${ly}" text-anchor="middle" font-size="17" font-weight="700" fill="${a.c}">${a.k}</text>
+   <text y="${ly+(below?15:14)}" text-anchor="middle" font-size="10.5" fill="${DCOL[s]||'#9a9a9a'}" font-weight="600" letter-spacing=".06em">${esc((SHORT[s]||nameOf(s)).toUpperCase())}</text></g>`;
 }
+var AM=-1; // the alien whose Chat / Task menu is open
+function openMenu(i){const svg=$('bh'),box=svg.closest('.hole'),m=$('amenu'),a=AG[i],[x,y]=STARS[i];
+  m.innerHTML=`<b style="color:${a.c}">${a.k} · ${esc(a.role)}</b><small>${esc(a.team==='L'?'London team':'New York team')}</small><div><button type="button" class="btn main" role="menuitem" data-am="chat">Chat</button><button type="button" class="btn" role="menuitem" data-am="task">Task</button></div>`;
+  m.hidden=false;AM=i;
+  let sx=0,sy=0;try{const pt=svg.createSVGPoint();pt.x=x;pt.y=y;const sp=pt.matrixTransform(svg.getScreenCTM()),br=box.getBoundingClientRect();sx=sp.x-br.left;sy=sp.y-br.top;}catch(_){}
+  const bw=box.clientWidth,bh=svg.getBoundingClientRect().height,mw=m.offsetWidth,mh=m.offsetHeight,k=svg.getBoundingClientRect().width/600;
+  const left=Math.max(6,Math.min(bw-mw-6,sx-mw/2)),top=Math.max(6,Math.min(bh-mh-6,y>270?sy-mh-44*k:sy+44*k));
+  m.style.left=left+'px';m.style.top=top+'px';
+  document.querySelectorAll('.star').forEach((g,n)=>g.classList.toggle('pick',n===i));
+  const f=m.querySelector('[data-am]');f&&f.focus({preventScroll:true});}
+function closeMenu(){$('amenu').hidden=true;AM=-1;document.querySelectorAll('.star.pick').forEach(g=>g.classList.remove('pick'));}
+function goChat(i){mode='one';choose(i);if(innerWidth<900)$('agent').scrollIntoView({behavior:'smooth',block:'start'});}
+function showTask(i,quiet){ // stay on the black hole and show what this agent is doing
+  const a=AG[i],el=$('atask');
+  el.innerHTML=`<div class="wh"><h2 style="color:${a.c}">${a.k} · ${esc(a.role)}</h2><button type="button" class="x" data-at="close" aria-label="Close the task">✕</button></div>
+   <p class="job">${esc(a.job)}</p><p class="now"><span>Now</span>${esc(sayText(a.k)||'–')}</p><ul>${report(i)}</ul>
+   <button type="button" class="btn" data-at="chat">Chat with ${a.k}</button>`;
+  el.dataset.i=i;if(quiet)return;
+  el.hidden=false;el.style.animation='none';void el.offsetWidth;el.style.animation='';el.scrollIntoView({block:'nearest',behavior:'smooth'});}
 function drawStars(){
   // constellation lines between agents that share an asset
   let lines='';
@@ -425,6 +485,14 @@ const SESS={'XAU-L':{zone:'Europe/London',open:[8,15],until:[12,0],flat:[14,15],
 const tday=s=>zParts(Date.now(),(SESS[s]||SESS['XAU-N']).zone).date;
 const myTrade=s=>trades.find(t=>t.team===s&&t.day===tday(s));
 const livePx=r=>LG?LG.bars[LG.bars.length-1][4]:r&&r.price;
+const futRow=()=>{const r=row('XAU-N')||row('XAU-L')||{};return r.cfd||{};};
+const feed=()=>LG?'spot':'fut'; // a trade is opened, followed and closed on one price feed only
+const barsFor=t=>t&&t.src==='fut'?futRow().candles||null:LG?LG.bars:null;
+const pxOf=t=>{let p=null;if(t&&t.src==='fut'){const c=futRow();p=c.price!=null?+c.price:null;}else if(LG)p=LG.bars[LG.bars.length-1][4];return p==null?null:Math.round(p*100)/100;};
+const pnlOpen=t=>{const p=pxOf(t);return p!=null?(p-t.entry)*t.oz*sgn(t):0;};
+var ARM={k:'',t:0}; // tap twice to confirm (pop-up dialogs can be blocked inside the Claude app)
+const armed=k=>ARM.k===k&&Date.now()<ARM.t;
+function arm(k,redraw){if(armed(k)){ARM={k:'',t:0};return true;}ARM={k,t:Date.now()+5000};redraw();setTimeout(()=>{if(ARM.k===k){ARM={k:'',t:0};redraw();}},5100);return false;}
 function proposal(s,r){
   const S=SESS[s];if(!S||!r||!goldOpen()||myTrade(s))return null;
   if(['stop','target','close','expired','closed','idle'].includes(r.status)||r.last_close)return null;
@@ -448,19 +516,19 @@ async function decide(s,take){
   if(!x||(take&&x.blocked))return;
   const day=tday(s),doc={team:s,day,session:s==='XAU-L'?'London':'New York',side:x.side,status:take?'open':'skipped',
     entry:+x.entry.toFixed(2),stop:+x.stop.toFixed(2),target:+x.target.toFixed(2),oz:x.oz,p_stop:x.p_stop,p_target:x.p_target??null,
-    taken_at:Math.round(Date.now()/1000),practice:true};
+    taken_at:Math.round(Date.now()/1000),src:feed(),practice:true};
   try{await db.doc('trades/'+day+'-'+s).set(doc);}catch(e){note('Could not save the trade.');}}
 function settle(){ // check your open trades against the live 5-minute candles; close them on stop, target or the session's end
-  if(!db||!LG)return;
-  for(const t of trades.filter(t=>t.status==='open')){
+  if(!db)return;
+  for(const t of trades.filter(t=>t.status==='open')){const BARS=barsFor(t);if(!BARS||BARS.length<2)continue;
     const S=SESS[t.team];if(settling.has(t.id)||(!S&&!t.own))continue;
     const flat=S?zDay(S.zone,t.day,...S.flat):0;let out=null;
     const sh=t.side==='short';
-    for(const b of LG.bars.slice(0,-1)){if(b[0]<t.taken_at)continue;
+    for(const b of BARS.slice(0,-1)){if(b[0]<t.taken_at)continue;
       if(sh?b[2]>=t.stop:b[3]<=t.stop){out=['stop',t.stop,b[0]+300];break;}
       if(sh?b[3]<=t.target:b[2]>=t.target){out=['target',t.target,b[0]+300];break;}
       if(flat&&b[0]+300>=flat){out=['flat',b[4],b[0]+300];break;}}
-    if(!out&&flat&&Date.now()/1000>flat+600){const last=LG.bars.filter(b=>b[0]>=t.taken_at&&(!flat||b[0]+300<=flat)).pop();if(last)out=['flat',last[4],last[0]+300];}
+    if(!out&&flat&&Date.now()/1000>flat+600){const last=BARS.filter(b=>b[0]>=t.taken_at&&(!flat||b[0]+300<=flat)).pop();if(last)out=['flat',last[4],last[0]+300];}
     if(!out)continue;
     const [st,ex,at]=out,R_=(ex-t.entry)/(t.entry-t.stop);settling.add(t.id);
     db.doc('trades/'+t.id).update({status:st,exit:+(+ex).toFixed(2),exit_at:at,R:+R_.toFixed(2),pnl:+((ex-t.entry)*t.oz*sgn(t)).toFixed(2)}).catch(()=>settling.delete(t.id));}}
@@ -471,10 +539,12 @@ function drawProps(){
   const el=$('props');
   const cards=desks().map(s=>{const r=row(s)||{},x=proposal(s,r),team=agentsOn(s).map(a=>a.k).join(' '),c=DCOL[s]||'#22e06b';
     if(!x)return '';
-    return `<div class="prop${x.blocked?' blk':''}" style="--c:${c}"><b style="color:${c}">${esc(team)} · ${esc(nameOf(s))}: ${SIG(x)} · ${BS(x).toUpperCase()}</b>
-      ${x.blocked?`<span>stop first ${P(x.p_stop)} · target first ${P(x.p_target)}</span>`:`<span>${BS(x)} <b>${LOTS(x.oz)}</b> at about <b>${usd(x.entry)}</b> · stop <b class="down">${usd(x.stop)}</b> · target <b class="up">${usd(x.target)}</b></span>
-      <span>stop first ${P(x.p_stop)} · target first ${P(x.p_target)} · max loss ${usd(Math.abs(x.entry-x.stop)*x.oz)}</span>`}
-      ${x.blocked?`<span class="down">Not taken: ${esc(x.blocked)}.</span>`:`<span class="row"><button class="btn take" type="button" data-take="${esc(s)}">Take practice ${BS(x)}</button><button class="btn" type="button" data-skip="${esc(s)}">Skip</button></span>`}</div>`;}).join('');
+    const sell=x.side==='short';
+    return `<div class="prop${x.blocked?' blk':''}" style="--c:${c}"><em style="color:${c}">${esc(SHORT[s]||nameOf(s))} team (${esc(team)}) · ${SIG(x)}</em>
+      <b class="pt">${BS(x).toUpperCase()} ${x.oz>0?LOTS(x.oz):''} at ${usd(x.entry)}</b>
+      <div class="oc"><span class="down"><small>Stop</small>${usd(x.stop)}</span><span class="up"><small>Target</small>${usd(x.target)}</span><span><small>Stop first</small>${P(x.p_stop)}</span></div>
+      ${x.blocked?`<p class="down">Not offered: ${esc(x.blocked)}.</p>`:`<p class="note">You could lose ${usd(Math.abs(x.entry-x.stop)*x.oz)} or win ${usd(Math.abs(x.target-x.entry)*x.oz)} · target first ${P(x.p_target)}</p>
+      <div class="row"><button class="btn big ${sell?'sell':'take'}" type="button" data-take="${esc(s)}">${sell?'Sell':'Buy'} (practice)</button><button class="btn big" type="button" data-skip="${esc(s)}">Skip</button></div>`}</div>`;}).join('');
   el.hidden=!cards;
   el.innerHTML=cards?`<div class="wh"><h2>Waiting for your OK</h2><span>practice · you confirm each one</span></div>${cards}`:'';
   drawBank();}
@@ -482,53 +552,54 @@ function bankStats(){
   const set=D.settings||{},start=+set.budget||2500,done=trades.filter(t=>['stop','target','flat','closed'].includes(t.status)),open=trades.filter(t=>t.status==='open');
   const pnl=t=>+t.pnl||0,win=done.filter(t=>pnl(t)>0),loss=done.filter(t=>pnl(t)<0);
   const prof=win.reduce((a,t)=>a+pnl(t),0),lost=loss.reduce((a,t)=>a+pnl(t),0),net=prof+lost;
-  const live=open.reduce((a,t)=>{const px=pxNow();return a+(px!=null?(px-t.entry)*t.oz*sgn(t):0);},0);
+  const live=open.reduce((a,t)=>a+pnlOpen(t),0);
   const today=lonParts(Date.now()).date,day=done.filter(t=>t.day===today).reduce((a,t)=>a+pnl(t),0)+live;
   return {start,done,open,pnl,win,loss,prof,lost,net,live,day};}
-function drawBank(){ // the practice account: balance, profits, losses and every trade you took
+function drawBank(){ // the practice account: balance, today, open trades, and every trade you took
   const {start,done,open,pnl,win,loss,prof,lost,net,live,day}=bankStats();
   const cl=n=>n>0?'up':n<0?'down':'';
-  const tl=trades.filter(t=>t.status!=='skipped').slice(0,20).map(t=>{const op=t.status==='open',px=pxNow(),v=op?(px!=null?(px-t.entry)*t.oz*sgn(t):0):pnl(t);
-    return `<span class="${op?'o':v>0?'w':v<0?'l':''}${tradePick()===t?' on':''}" data-tg="${esc(t.id)}" tabindex="0" role="button" aria-label="Show the chart of this trade"><b>${op?'OPEN ':''}${money(v||0)}</b>${esc(String(t.day||'').slice(5))} ${t.own?'my own':esc(SHORT[t.team]||t.session||'')} · ${BS(t)} ${LOTS(+t.oz||0)}<br>${usd(t.entry)} → ${op?'now':usd(t.exit)} · ${op?`stop ${usd(t.stop)} · target ${usd(t.target)}`:esc(TST[t.status]||t.status)}${op&&db?`<button type="button" class="btn sm" data-close="${esc(t.id)}">Close now</button>`:''}</span>`;}).join('');
-  const skipped=trades.filter(t=>t.status==='skipped').length;
-  $('bank').innerHTML=`<div class="wh"><h2>Your practice account</h2><span>${db?'saved in your app':'trades need the app version'} · no real money</span><button class="btn main" type="button" id="ownbtn">+ My own trade</button></div>
+  const tl=trades.filter(t=>t.status!=='skipped').slice(0,20).map(t=>{const op=t.status==='open',v=op?pnlOpen(t):pnl(t),px=op?pxOf(t):null;
+    return `<span class="${op?'o':v>0?'w':v<0?'l':''}${tradePick()===t?' on':''}" data-tg="${esc(t.id)}" tabindex="0" role="button" aria-label="Show the chart of this trade">
+      <em>${op?'<i class="tglv"></i>Open':esc(TST[t.status]||t.status)}</em><b>${money(v||0)}</b>
+      <small>${BS(t).toUpperCase()} ${LOTS(+t.oz||0)} · ${t.own?'my own':esc(SHORT[t.team]||t.session||'')} · ${esc(String(t.day||'').slice(5).replace('-','/'))}</small>
+      <small>${usd(t.entry)} → ${op?(px!=null?usd(px):'–'):usd(t.exit)}</small>
+      ${op&&db?`<button type="button" class="btn sm${armed('close:'+t.id)?' armed':''}" data-close="${esc(t.id)}">${armed('close:'+t.id)?`Tap again: close at ${px!=null?usd(px):'–'}`:'Close now'}</button>`:''}</span>`;}).join('');
+  const skipped=trades.filter(t=>t.status==='skipped').length,stuck=open.filter(t=>!barsFor(t));
+  $('bank').innerHTML=`<div class="wh"><h2>Practice account</h2><button class="btn main" type="button" id="ownbtn">+ New trade</button></div>
    <div class="bk">
     <div class="main"><small>Balance</small><b class="${cl(net)}">${usd(start+net)}</b></div>
-    <div><small>Open now</small><b class="${cl(live)}">${open.length?money(live):'–'}</b></div>
     <div><small>Today</small><b class="${cl(day)}">${money(day)}</b></div>
-    <div><small>Profits</small><b class="up">${money(prof)}</b></div>
-    <div><small>Losses</small><b class="down">${money(lost)}</b></div>
-    <div><small>Trades taken</small><b>${done.length+open.length}</b></div>
-    <div><small>Won · lost</small><b><span class="up">${win.length}</span> · <span class="down">${loss.length}</span></b></div>
-    <div><small>Win rate</small><b>${done.length?Math.round(win.length/done.length*100)+'%':'–'}</b></div>
+    <div><small>Open now</small><b class="${cl(live)}">${open.length?money(live):'–'}</b></div>
    </div>
-   ${tl?`<div class="tg" id="tg"></div><div class="tl" aria-label="Your trades, newest first. Tap one to see its chart.">${tl}</div>`:`<p class="note">No trades yet. When gold closes above the range (buy) or below it (sell), the signal appears here for your OK. Signals with stop-first odds above 67% are never offered.</p>`}
-   <p class="note">Starts at your budget (${usd(start)}).${skipped?` ${skipped} skipped.`:''}</p>`;
+   <p class="bsum"><span class="up">${money(prof)}</span> won · <span class="down">${money(lost)}</span> lost · ${done.length+open.length} trade${done.length+open.length===1?'':'s'}${done.length?` · ${Math.round(win.length/done.length*100)}% win rate`:''}</p>
+   ${stuck.length?`<p class="warn">! Live gold prices are off${LGerr?' ('+esc(LGerr)+')':''}, so your open trade can't be checked for its stop or target right now.</p>`:''}
+   ${tl?`<div class="tg" id="tg"></div><div class="tl" aria-label="Your trades, newest first. Tap one to see its chart.">${tl}</div>`:`<p class="note">No trades yet. Take a signal when the crew finds one, or tap + New trade.</p>`}
+   <p class="note">Practice only · no real money · starts at ${usd(start)}${skipped?` · ${skipped} skipped`:''}${db?'':' · trades need the app version'}</p>`;
   drawTrade();}
 var TG=null; // the trade shown in the trade chart (null: the open one, else the newest)
 function tradePick(){const ok=trades.filter(t=>t.status!=='skipped'&&+t.entry>0);return ok.find(t=>t.id===TG)||ok.find(t=>t.status==='open')||ok[0]||null;}
 function tradeBars(t,maxN){ // live 5-minute gold candles around the trade, merged into bigger candles when the trade ran long
-  if(!LG||!t.taken_at)return null;
+  const all=barsFor(t);if(!all||!t.taken_at)return null;
   const t1=t.status==='open'?Date.now()/1000:(+t.exit_at||t.taken_at);
-  let b=LG.bars.filter(x=>x[0]>=t.taken_at-3600&&x[0]<=t1+1800);
+  let b=all.filter(x=>x[0]>=t.taken_at-3600&&x[0]<=t1+1800);
   if(!b.length||b[0][0]>t.taken_at)return null; // the feed no longer reaches back to this trade
   const k=Math.max(1,Math.ceil(b.length/maxN));if(k===1)return {b,k};
   const m=[];for(let i=0;i<b.length;i+=k){const g=b.slice(i,i+k);m.push([g[0][0],g[0][1],Math.max(...g.map(x=>x[2])),Math.min(...g.map(x=>x[3])),g[g.length-1][4]]);}
   return {b:m,k};}
 function tradeSvg(t,W,H,maxN){ // one taken trade: candles, entry / stop / target, the way out and the result
-  const op=t.status==='open',px=pxNow(),ex=op?px:+t.exit,sh=t.side==='short',tb=tradeBars(t,maxN||Math.max(30,Math.floor(W/7)));
-  const bars=tb?tb.b:[],sec=300*(tb?tb.k:1),L=6,R=W<420?62:74,T=12,B=20;
+  const op=t.status==='open',px=pxOf(t),ex=op?px:+t.exit,sh=t.side==='short',tb=tradeBars(t,maxN||Math.max(30,Math.floor(W/7)));
+  const bars=tb?tb.b:[],sec=300*(tb?tb.k:1),L=6,R=W<420?84:96,T=12,B=20;
   const lv=[+t.entry,+t.stop,+t.target].concat(ex!=null&&isFinite(ex)?[+ex]:[]);
   let lo=Math.min(...lv,...bars.map(b=>b[3])),hi=Math.max(...lv,...bars.map(b=>b[2]));const pad=(hi-lo)*.08||1;lo-=pad;hi+=pad;
   const y=v=>(T+(hi-v)/(hi-lo)*(H-T-B)).toFixed(1),n=Math.max(bars.length,1),step=(W-L-R)/(bars.length||12),bw=Math.max(1,step*.62);
   const xt=ts=>{if(!bars.length)return ts===t.taken_at?L+step:W-R-step;let i=0;while(i+1<bars.length&&bars[i+1][0]<=ts)i++;return L+Math.min(n,i+Math.min(1,Math.max(0,(ts-bars[i][0])/sec)))*step;};
-  const xe=xt(t.taken_at),xx=op?W-R:xt(+t.exit_at||t.taken_at),v=op?(px!=null?(px-t.entry)*t.oz*sgn(t):0):+t.pnl||0,col=v>0?'#22e06b':v<0?'#ff3b4e':'#f2f2f2';
+  const xe=xt(t.taken_at),xx=op?W-R:xt(+t.exit_at||t.taken_at),v=op?pnlOpen(t):+t.pnl||0,col=v>0?'#22e06b':v<0?'#ff3b4e':'#f2f2f2';
   let g=`<rect x="${xe.toFixed(1)}" y="${y(Math.max(t.entry,t.target))}" width="${Math.max(2,xx-xe).toFixed(1)}" height="${Math.abs(y(t.target)-y(t.entry)).toFixed(1)}" fill="#22e06b" fill-opacity=".09"/>
     <rect x="${xe.toFixed(1)}" y="${y(Math.max(t.entry,t.stop))}" width="${Math.max(2,xx-xe).toFixed(1)}" height="${Math.abs(y(t.stop)-y(t.entry)).toFixed(1)}" fill="#ff3b4e" fill-opacity=".09"/>`;
   bars.forEach((b,i)=>{const x=(L+i*step+step/2).toFixed(1),up=b[4]>=b[1],c=up?'#22e06b':'#ff3b4e',y1=y(Math.max(b[1],b[4])),y2=y(Math.min(b[1],b[4])),dim=b[0]+sec<=t.taken_at||(!op&&b[0]>=(+t.exit_at||0));
     g+=`<g opacity="${dim?.35:1}"><line x1="${x}" x2="${x}" y1="${y(b[2])}" y2="${y(b[3])}" stroke="${c}"/><rect x="${(+x-bw/2).toFixed(1)}" y="${y1}" width="${bw.toFixed(1)}" height="${Math.max(1,y2-y1).toFixed(1)}" fill="${c}"/></g>`;});
   const ln=(k,val,c,d)=>`<line x1="${L}" x2="${W-R}" y1="${y(val)}" y2="${y(val)}" stroke="${c}" stroke-width="1.2" stroke-dasharray="${d}"/><text x="${W-R+5}" y="${(+y(val)+4).toFixed(1)}" fill="${c}">${k} ${(+val).toFixed(1)}</text>`;
-  const labs=[['TARGET',t.target,'#22e06b','6 4'],['ENTRY',t.entry,'#f2f2f2','2 3'],['STOP',t.stop,'#ff3b4e','6 4']];
+  const labs=[[W<420?'TGT':'TARGET',t.target,'#22e06b','6 4'],['ENTRY',t.entry,'#f2f2f2','2 3'],['STOP',t.stop,'#ff3b4e','6 4']];
   g+=labs.map(a=>ln(...a)).join('');
   if(ex!=null&&isFinite(ex)){const ye=y(t.entry),yx=y(ex);
     g+=`<line class="tgp" x1="${xe.toFixed(1)}" y1="${ye}" x2="${xx.toFixed(1)}" y2="${yx}" stroke="${col}" stroke-width="2" stroke-dasharray="4 4"/>`;
@@ -540,7 +611,7 @@ function tradeSvg(t,W,H,maxN){ // one taken trade: candles, entry / stop / targe
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Chart of your ${BS(t)} trade: entry ${usd(t.entry)}, stop ${usd(t.stop)}, target ${usd(t.target)}${op?', still open':', exit '+usd(t.exit)}">${g}${tk}</svg>`;}
 function drawTrade(){
   const el=$('tg'),t=tradePick();if(!el)return;if(!t){el.hidden=true;return;}el.hidden=false;
-  const op=t.status==='open',px=pxNow(),v=op?(px!=null?(px-t.entry)*t.oz*sgn(t):0):+t.pnl||0,ex=op?px:+t.exit,r=ex!=null&&t.entry!==t.stop?(ex-t.entry)/(t.entry-t.stop):null;
+  const op=t.status==='open',px=pxOf(t),v=op?pnlOpen(t):+t.pnl||0,ex=op?px:+t.exit,r=ex!=null&&t.entry!==t.stop?(ex-t.entry)/(t.entry-t.stop):null;
   const W=Math.max(280,Math.round(el.clientWidth||600)),H=W<480?190:230;
   const when=new Date(t.taken_at*1000).toLocaleString(undefined,{weekday:'short',hour:'2-digit',minute:'2-digit'});
   el.innerHTML=`<div class="tgh"><b>${op?'<i class="tglv"></i>OPEN · ':''}${BS(t).toUpperCase()} ${LOTS(+t.oz||0)}</b><span>${t.own?'my own':esc(SHORT[t.team]||t.session||'')} · ${esc(when)} · ${usd(t.entry)} → ${op?'now '+(px!=null?usd(px):'–'):usd(t.exit)+' · '+esc(TST[t.status]||t.status)}</span><b class="${v>0?'up':v<0?'down':''}">${money(v)}${r!=null?` <small>${r>0?'+':''}${r.toFixed(2)}R</small>`:''}</b></div>${tradeSvg(t,W,H)}`;}
@@ -550,7 +621,7 @@ function drawDesks(){
   $('desks').innerHTML=desks().map(s=>{
     const r=row(s)||{},o=r.outcome,q=r.outcome_short,sig=r.trade,t=myTrade(s),c=DCOL[s]||'#22e06b',team=agentsOn(s),lk=likely(o),pr=proposal(s,r);
     const st=stText(s,r);
-    const line=t&&t.status==='open'?`you: ${BS(t)} <b>${usd(t.entry)}</b> · stop <b class="down">${usd(t.stop)}</b> · target <b class="up">${usd(t.target)}</b> · ${money((livePx(r)-t.entry)*t.oz*sgn(t))}`
+    const line=t&&t.status==='open'?`you: ${BS(t)} <b>${usd(t.entry)}</b> · stop <b class="down">${usd(t.stop)}</b> · target <b class="up">${usd(t.target)}</b> · ${money(pnlOpen(t))}`
       :t&&t.status!=='skipped'?`you: ${esc(TST[t.status])} · ${money(t.pnl||0)}`
       :sig?`${BS(sig)} signal: in <b>${usd(sig.entry)}</b> · stop ${usd(sig.stop)} · target ${usd(sig.target)}`
       :o&&q?`buy over <b>${usd(o.entry)}</b> · sell under <b>${usd(q.entry)}</b>`
@@ -625,7 +696,7 @@ function drawAgent(){ // the shell (with the message box) is built once per agen
      <p class="say" id="agsay"></p><ul class="rep" id="agrep"></ul>
      <div class="chat" id="chat" aria-live="polite"></div><div id="agsugg"></div>
      ${live?`<form id="askf"><input id="askq" maxlength="400" placeholder="${all?'Message the whole crew…':`Message ${a.k}…`}" aria-label="${all?'Message to the whole crew':`Message to ${a.k}`}" autocomplete="off"><button class="btn main" type="submit">Send</button></form>
-       <p class="note" style="margin-top:6px"><button type="button" class="lnk" data-clear="${a.k}">Clear ${all?'the crew chat':`chat with ${a.k}`}</button> · chats are saved privately in your app</p>`
+       <p class="note" style="margin-top:6px"><button type="button" class="lnk" data-clear="${a.k}">${armed('clear:'+a.k)?'Tap again to clear':`Clear ${all?'the crew chat':`chat with ${a.k}`}`}</button> · chats are saved privately in your app</p>`
        :`<p class="note">${ask===false?'Chat is off in this view. ':''}Chat with ${a.k} in the app version: <a href="${ART}" target="_blank" rel="noopener">open it</a></p>`}
      ${live&&!all?`<details style="margin-top:10px"><summary class="note" style="cursor:pointer">Orders</summary><div class="chips" id="agchips" style="margin-top:8px"></div></details>`:''}
      <div id="agorders"></div>`;
@@ -968,8 +1039,8 @@ function liveSay(k,r){ // the crew's lines from the live view (same wording as t
   return null;}
 /* ---------- your own trades: your setup, long or short, checked and confirmed by you ---------- */
 const OWN={side:'long',key:''};
-const pxNow=()=>LG?LG.bars[LG.bars.length-1][4]:(row('XAU-L')||row('XAU-N')||{}).price;
-function openOwn(v){ // v: an optional suggestion {side, stop, target, oz} (from the chat); you still confirm
+const pxNow=()=>{if(LG)return LG.bars[LG.bars.length-1][4];const c=futRow();return c.price!=null?+c.price:(row('XAU-L')||row('XAU-N')||{}).price;};
+function openOwn(v){ // v: an optional suggestion {side, stop, target, lots} (from the chat); you still confirm
   const el=$('own');el.hidden=false;OWN.key='';buildOwn();
   const p=pxNow(),set=D.settings||{};
   OWN.side=v&&v.side==='short'?'short':v&&v.side==='long'?'long':OWN.side;
@@ -978,32 +1049,32 @@ function openOwn(v){ // v: an optional suggestion {side, stop, target, oz} (from
   $('ost').value=stop;$('otg').value=target;$('ooz').value=lotsOf(oz).toFixed(2);
   el.scrollIntoView({behavior:'smooth',block:'start'});updateOwn();}
 function buildOwn(){const el=$('own');if(el.dataset.built)return;el.dataset.built=1;
-  el.innerHTML=`<div class="wh"><h2>My own trade</h2><span>practice · your setup, your call</span></div>
-   <div class="seg" role="group" aria-label="Direction"><button type="button" data-side="long">Buy · long</button><button type="button" data-side="short">Sell · short</button></div>
-   <div class="ofs"><label>Lots (1 lot = 100 oz)<input id="ooz" type="number" inputmode="decimal" step="0.01" min="0.01" max="10"></label>
+  el.innerHTML=`<div class="wh"><h2>New practice trade</h2><button type="button" class="x" id="ocancel" aria-label="Close">✕</button></div>
+   <div class="seg" role="group" aria-label="Buy or sell"><button type="button" data-side="long">Buy<small id="opxb"></small></button><button type="button" data-side="short">Sell<small id="opxs"></small></button></div>
+   <div class="ofs">
+    <label class="lots">Size<span class="step"><button type="button" data-lot="-1" aria-label="Smaller">−</button><input id="ooz" type="number" inputmode="decimal" step="0.01" min="0.01" max="10" aria-label="Size in lots"><button type="button" data-lot="1" aria-label="Bigger">+</button></span><small>lots · 1 lot = 100 oz</small></label>
     <label>Stop<input id="ost" type="number" inputmode="decimal" step="0.1"></label>
     <label>Target<input id="otg" type="number" inputmode="decimal" step="0.1"></label></div>
    <div id="ocalc" aria-live="polite"></div>
-   <div class="row"><button class="btn take" type="button" id="otake">Take practice trade</button><button class="btn" type="button" id="ocancel">Cancel</button></div>`;
+   <button class="btn take big" type="button" id="otake">Take practice trade</button>`;
   el.addEventListener('click',e=>{const b=e.target.closest('[data-side]');
     if(b&&b.dataset.side!==OWN.side){const p=pxNow(),s=+$('ost').value,t=+$('otg').value;OWN.side=b.dataset.side;
       if(p!=null&&isFinite(s)&&isFinite(t)){$('ost').value=+(2*p-s).toFixed(1);$('otg').value=+(2*p-t).toFixed(1);}updateOwn();}
-    if(e.target.id==='ocancel'){el.hidden=true;}
+    const l=e.target.closest('[data-lot]');if(l){const v=Math.min(10,Math.max(0.01,Math.round(((+$('ooz').value||0)+ +l.dataset.lot*0.01)*100)/100));$('ooz').value=v.toFixed(2);updateOwn();}
+    if(e.target.closest('#ocancel'))el.hidden=true;
     if(e.target.id==='otake')takeOwn();});
   el.addEventListener('input',()=>updateOwn());}
 function ownCheck(){ // the numbers, the rule checks and (during a session) the odds
   const p=pxNow(),lt=+$('ooz').value,oz=Math.round(lt*LOT*100)/100,stop=+$('ost').value,target=+$('otg').value,side=OWN.side,d=side==='short'?-1:1,set=D.settings||{};
   const x={side,entry:p,oz,stop,target,err:[],warn:[]};
-  if(p==null){x.err.push('no live price yet');return x;}
-  if(!(lt>=0.01&&lt<=10))x.err.push('lots must be 0.01 to 10');
+  if(p==null){x.err.push('no gold price yet');return x;}
+  if(!(lt>=0.01&&lt<=10))x.err.push('size must be 0.01 to 10 lots');
   if(!(stop>0)||!(target>0))x.err.push('set a stop and a target');
   else{if(d*(p-stop)<=0)x.err.push(side==='long'?'a buy needs its stop below the price':'a sell needs its stop above the price');
     if(d*(target-p)<=0)x.err.push(side==='long'?'a buy needs its target above the price':'a sell needs its target below the price');}
   if(x.err.length)return x;
   x.risk=Math.abs(p-stop)*oz;x.reward=Math.abs(target-p)*oz;x.rr=Math.abs(target-p)/Math.abs(p-stop);
-  const B=bankStats(),bal=B.start+B.net,margin=oz*p*0.05;
-  if(x.risk>(+set.max_loss||100)+0.005)x.warn.push(`the loss at the stop (${usd(x.risk)}) is above your max loss per trade (${usd(+set.max_loss||100)})`);
-  if(margin>bal)x.warn.push(`the margin (${usd(margin)}, 5% of the value) is above your balance (${usd(bal)})`);
+  if(x.risk>(+set.max_loss||100)+0.005)x.warn.push(`you could lose ${usd(x.risk)}, more than your ${usd(+set.max_loss||100)} limit per trade`);
   // odds: 10,000 replays of the session that is running now, if one is
   const now=Date.now()/1000;
   for(const s of ['XAU-L','XAU-N']){const L=LIVE_S[s],PL=POOL&&POOL[L.name],k=Math.floor((now-zToday(L.zone,...L.o))/300)-1;
@@ -1011,26 +1082,29 @@ function ownCheck(){ // the numbers, the rule checks and (during a session) the 
       const key=[s,k,side,p,stop,target].join('|');
       if(OWN.key!==key){OWN.key=key;OWN.odds={...liveSim(PL,p,p,stop,target,k,side,L),session:L.name,until:L.flat};}
       x.odds=OWN.odds;break;}}
-  if(x.odds&&x.odds.p_stop>MAX_STOP)x.warn.push(`stop-first odds ${P(x.odds.p_stop)} are above your 67% limit`);
+  if(x.odds&&x.odds.p_stop>MAX_STOP)x.warn.push(`the stop is more likely to be hit first (${P(x.odds.p_stop)}) than your 67% limit allows`);
   return x;}
 let ownT;
 function updateOwn(){const el=$('own');if(!el||el.hidden||!el.dataset.built)return;
   el.querySelectorAll('[data-side]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.side===OWN.side));
-  clearTimeout(ownT);ownT=setTimeout(()=>{const x=ownCheck();
-    $('ocalc').innerHTML=`<p>${x.side==='short'?'Sell':'Buy'} <b>${LOTS(x.oz||0)}</b> at about <b>${usd(x.entry)}</b> (live price)${x.oz>0?` · each $1 move = ${usd(x.oz)}`:''}${x.risk!=null?` · risk <b class="down">${usd(x.risk)}</b> · reward <b class="up">${usd(x.reward)}</b> · ${x.rr.toFixed(2)}R`:''}</p>
-     ${x.odds?`<p>Odds (${esc(x.odds.session)} session, 10,000 replays to ${esc(x.odds.until)}): target first <b class="up">${P(x.odds.p_target)}</b> · stop first <b class="down">${P(x.odds.p_stop)}</b> · neither ${P(x.odds.p_neither)}</p>`:x.risk!=null?'<p class="note">Odds come only while the London or New York session runs.</p>':''}
-     ${x.err.map(m=>`<p class="down">✕ ${esc(m)}</p>`).join('')}${x.warn.map(m=>`<p class="warn">! ${esc(m)}</p>`).join('')}`;
-    const t=$('otake');t.disabled=!!x.err.length||!db;t.textContent=!db?'Trades need the app version':x.warn.length?'Take anyway (practice)':'Take practice trade';},120);}
-async function takeOwn(){const x=ownCheck();if(x.err.length||!db)return;
-  if(x.warn.length&&!confirm('Take this practice trade anyway?\n\n'+x.warn.join('\n')))return;
+  clearTimeout(ownT);ownT=setTimeout(()=>{const x=ownCheck(),p=pxNow(),buy=x.side!=='short';
+    $('opxb').textContent=$('opxs').textContent=p!=null?usd(p):'';
+    $('ocalc').innerHTML=(x.risk!=null?`<div class="oc"><span class="down"><small>If the stop hits</small>${money(-x.risk)}</span><span class="up"><small>If the target hits</small>${money(x.reward)}</span><span><small>Reward : risk</small>${x.rr.toFixed(1)} : 1</span></div>`:'')
+     +(x.odds?`<p class="note">Odds (${esc(x.odds.session)} session): target first <b class="up">${P(x.odds.p_target)}</b> · stop first <b class="down">${P(x.odds.p_stop)}</b></p>`:'')
+     +(LG?'':`<p class="note">Live gold prices are off${LGerr?' ('+esc(LGerr)+')':''}: this trade uses the desk's gold futures price, about 10 minutes behind and updated each desk run.</p>`)
+     +x.err.map(m=>`<p class="down">✕ ${esc(m)}</p>`).join('')+x.warn.map(m=>`<p class="warn">! ${esc(m)}</p>`).join('');
+    const t=$('otake');t.disabled=!!x.err.length||!db;t.className='btn big '+(buy?'take':'sell');
+    t.textContent=!db?'Trades need the app version':x.err.length?'Check the numbers':`${x.warn.length?'Take anyway: ':''}${buy?'Buy':'Sell'} ${LOTS(x.oz)} at ${usd(x.entry)}`;},120);}
+async function takeOwn(){const x=ownCheck();if(x.err.length||!db)return; // any warning is shown on the button itself, so no pop-up is needed
   const now=Math.round(Date.now()/1000),id='own-'+now,doc={team:'XAU-M',own:true,day:lonParts(Date.now()).date,session:'Own',side:x.side,status:'open',
     entry:+x.entry.toFixed(2),stop:+x.stop.toFixed(2),target:+x.target.toFixed(2),oz:Math.round(x.oz*100)/100,
-    p_stop:x.odds?x.odds.p_stop:null,p_target:x.odds?x.odds.p_target:null,taken_at:now,practice:true};
-  $('otake').disabled=true;
-  try{await db.doc('trades/'+id).set(doc);$('own').hidden=true;}catch(e){note('Could not save the trade.');$('otake').disabled=false;}}
+    p_stop:x.odds?x.odds.p_stop:null,p_target:x.odds?x.odds.p_target:null,taken_at:now,src:feed(),practice:true};
+  $('otake').disabled=true;$('otake').textContent='Saving…';
+  try{await db.doc('trades/'+id).set(doc);$('own').hidden=true;TG=id;note(`Practice ${BS(doc)} taken at ${usd(doc.entry)}.`);}catch(e){note('Could not save the trade.');$('otake').disabled=false;updateOwn();}}
 async function closeNow(id){ // close an open trade of yours at the live price
-  const t=trades.find(x=>x.id===id),px=pxNow();if(!t||t.status!=='open'||px==null||!db)return;
-  if(!confirm(`Close this ${BS(t)} at about ${usd(px)}?`))return;
+  const t=trades.find(x=>x.id===id),px=pxOf(t);if(!t||t.status!=='open'||!db)return;
+  if(px==null){note('No price for this trade right now, so it cannot be closed yet.');return;}
+  if(!arm('close:'+id,drawBank))return;
   settling.add(t.id);
   db.doc('trades/'+t.id).update({status:'closed',exit:+px.toFixed(2),exit_at:Math.round(Date.now()/1000),R:+((px-t.entry)/(t.entry-t.stop)).toFixed(2),pnl:+((px-t.entry)*t.oz*sgn(t)).toFixed(2)}).catch(()=>settling.delete(t.id));}
 function draw(d){
@@ -1039,6 +1113,7 @@ function draw(d){
   $('small').textContent='in a trade';
   $('fine').textContent=(D.replay_of?`Replay ${D.replay_of} NY · `:'')+'Practice only · no broker · delayed data · not financial advice';
   choose(who);nyClock();settle();updateOwn();briefMaybe();
+  {const t=$('atask');if(t&&!t.hidden&&t.dataset.i!=null)showTask(+t.dataset.i,true);}
 }
 function nyClock(){
   const d=new Date(),f=d.toLocaleTimeString('en-GB',{timeZone:'America/New_York',hour:'2-digit',minute:'2-digit'});
@@ -1055,8 +1130,12 @@ $('bh').innerHTML=hole();
   const set=()=>{const go=vis&&!document.hidden&&!rm.matches;box.classList.toggle('still',!go);try{go?svg.unpauseAnimations():svg.pauseAnimations();}catch(_){}};
   if('IntersectionObserver' in window)new IntersectionObserver(e=>{vis=e[0].isIntersecting;set();}).observe(box);
   document.addEventListener('visibilitychange',set);rm.addEventListener&&rm.addEventListener('change',set);set();})();
-$('stars').addEventListener('click',e=>{const g=e.target.closest('.star');if(g){mode='one';choose(+g.dataset.i);if(innerWidth<900)$('agent').scrollIntoView({behavior:'smooth',block:'start'});}});
-$('stars').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const g=e.target.closest('.star');if(g){e.preventDefault();mode='one';choose(+g.dataset.i);}}});
+$('stars').addEventListener('click',e=>{const g=e.target.closest('.star');if(g){e.stopPropagation();AM===+g.dataset.i?closeMenu():openMenu(+g.dataset.i);}});
+$('stars').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const g=e.target.closest('.star');if(g){e.preventDefault();openMenu(+g.dataset.i);}}});
+$('amenu').addEventListener('click',e=>{const b=e.target.closest('[data-am]');if(!b)return;const i=AM;closeMenu();b.dataset.am==='chat'?goChat(i):showTask(i);});
+$('atask').addEventListener('click',e=>{const b=e.target.closest('[data-at]');if(!b)return;if(b.dataset.at==='close'){$('atask').hidden=true;delete $('atask').dataset.i;}else goChat(+$('atask').dataset.i);});
+document.addEventListener('click',e=>{if(AM>=0&&!e.target.closest('#amenu,.star'))closeMenu();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&AM>=0){const i=AM;closeMenu();const g=document.querySelector(`.star[data-i="${i}"]`);g&&g.focus();}});
 $('desks').addEventListener('click',e=>{const b=e.target.closest('.dk');if(!b)return;const s=b.dataset.s;if(symOf(AG[who].k)!==s){const i=AG.findIndex(a=>symOf(a.k)===s);if(i>=0)choose(i);}});
 $('mkt').addEventListener('click',e=>{if(e.target.id==='rf')refresh();});
 document.addEventListener('click',e=>{if(e.target.id==='ownbtn'){openOwn();return;}const c=e.target.closest('[data-close]');if(c){closeNow(c.dataset.close);return;}
@@ -1066,7 +1145,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-take],[dat
 $('agent').addEventListener('click',e=>{
   const to=e.target.closest('[data-to]');if(to){if(to.dataset.to==='ALL'){mode='all';drawAgent();}else{mode='one';choose(+to.dataset.to);}return;}
   const sg=e.target.closest('[data-ask]');if(sg){talk(sg.dataset.ask);return;}
-  const cl=e.target.closest('[data-clear]');if(cl){if(confirm('Clear the chat with '+cl.dataset.clear+'?')){chats[cl.dataset.clear]=[];saveChat(cl.dataset.clear);drawAgent();}return;}
+  const cl=e.target.closest('[data-clear]');if(cl){if(arm('clear:'+cl.dataset.clear,drawAgent)){chats[cl.dataset.clear]=[];saveChat(cl.dataset.clear);drawAgent();}return;}
   const c=e.target.closest('[data-o]');if(c){queue({type:c.dataset.o,value:c.dataset.v},AG[who].k).then(ok=>{if(ok){c.textContent='queued';}});return;}
   const q=e.target.closest('[data-queue]');if(q){try{const o=JSON.parse(q.dataset.queue);queue(o,AG[who].k);if(o.type!=='trade'){q.disabled=true;q.textContent='Queued';}}catch(_){}return;}
   const x=e.target.closest('[data-del]');if(x&&db){db.collection('orders').doc(x.dataset.del).delete().catch(()=>{});}
@@ -1143,7 +1222,7 @@ function briefSlides(){const B=bankStats(),px=pxNow(),cl=n=>n>0?'up':n<0?'down':
     <div class="ln"><small>Won / lost</small><b><span class="up">${B.win.length}</span> / <span class="down">${B.loss.length}</span></b></div>
     <div class="wr" aria-label="Win rate"><b data-w="${Math.round(wr*100)}"></b></div><p class="note" style="margin:0">${tot?Math.round(wr*100)+'% of closed trades won':'No closed trades yet'}</p>`);
   const op=B.open,done=B.done.slice(0,4);
-  const tl=t=>{const o=t.status==='open',v=o?(px!=null?(px-t.entry)*t.oz*sgn(t):0):B.pnl(t);
+  const tl=t=>{const o=t.status==='open',v=o?pnlOpen(t):B.pnl(t);
     return `<div class="ln"><span><b>${o?'OPEN ':''}${BS(t).toUpperCase()}</b> <small>${esc(t.own?'my own':SHORT[t.team]||t.session||'')} · ${esc(String(t.day||'').slice(5))} · ${usd(t.entry)} → ${o?'now':usd(t.exit)}</small></span><b class="${cl(v)}">${money(v||0)}</b></div>`;};
   out.push(`<p class="kick">Your trades</p><h3>${op.length?op.length+' open, '+B.done.length+' closed':B.done.length?'Latest results':'No trades yet'}</h3>
     ${(op[0]||done[0])?`<div class="bchart">${tradeSvg(op[0]||done[0],520,170,60)}</div>`:''}${op.map(tl).join('')}${done.map(tl).join('')}${!op.length&&!done.length?'<p class="note">Take a signal when the crew finds one, or add your own trade with + My own trade.</p>':''}`);
