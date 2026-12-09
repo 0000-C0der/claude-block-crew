@@ -31,6 +31,10 @@ The **Desks** overview shows each team's gold price, whether it's waiting, betwe
 
 **Talk to one agent or the whole crew.** The tabs above the chat pick *All* or one of J A R V I S. In *All*, the one to three agents whose job fits your question answer in one group chat.
 
+**Start-up briefing.** Every time the app opens, a card pops up and steps through the most important updates one after another: balance and today's result, each team's trade set-up (and any signal waiting for your OK), profits and losses with the win rate, and your latest trades. It moves on by itself; tap the right side or swipe for the next slide, the left side to go back, hold to pause, ✕ or Esc to close.
+
+**Fact-checked answers.** Before an agent answers, the app works out the facts itself (the time for you, in London and in New York, each team's state and levels, the gold price, your account) and the agent is told to use only those and the desk data. Any gold price in an answer that isn't in that data gets an *App check* line under it, and a refresh request always gets an *App:* line saying whether a desk run really started.
+
 **Chats are kept.** Conversations with the agents are saved privately in the app (the `chats` collection, visible only to you), so a reload or a new version of the page no longer wipes them. *Clear chat* empties one.
 
 **You confirm every trade.** The agents never take a trade by themselves. When a team sees a breakout (buy) or a breakdown (sell), the Claude version shows it under **Your trades**, marked BUY or SELL, with the entry, stop, target, size and odds, plus *Take practice buy/sell* and *Skip* buttons. A buy or sell whose odds of hitting the stop first are above **67%** is never offered; it shows as blocked, with the reason. The desk's own breakout is called a *signal*, so it is not confused with your trades. Trades you take are saved in the app (the `trades` collection, visible only to you) and closed on stop, target or the session's end, using the live 5-minute candles while the app is open.
