@@ -366,13 +366,19 @@ def main():
         """A session block as a row in gold dollars (no GLD ratio)."""
         res = e.get("result")
         status = e.get("status") or "no-data"
-        if res:
+        sigs = e.get("signals") or []
+        mx = (e.get("setups") or {}).get("max") or 3
+        if res and status != "triggered":
             word = {"target": "target hit", "stop": "stopped out",
                     "close": "flat at " + str(e.get("flat_by", "")).split(" ")[0]}[res["outcome"]]
             side = "sell" if res.get("side") == "short" else "buy"
-            status = f"{side} signal over · {word} at {U(res['exit'])} ({res['R']:+.2f}R)"
+            nth = f" {res.get('n')}" if len(sigs) > 1 else ""
+            status = f"{side} signal{nth} over · {word} at {U(res['exit'])} ({res['R']:+.2f}R)"
+            if e.get("status") == "waiting":
+                status += f" · watching for signal {len(sigs) + 1} of {mx}"
         return {"status": status, "price": e.get("price"), "range": e.get("range") or {}, "result": res,
-                "trade": e.get("trade"), "outcome": e.get("outcome"), "outcome_short": e.get("outcome_short")}
+                "signals": sigs, "trade": e.get("trade"), "outcome": e.get("outcome"),
+                "outcome_short": e.get("outcome_short")}
 
     def past_line(o, where):
         h = (o or {}).get("history") or {}
@@ -396,9 +402,13 @@ def main():
             if role == "scout":
                 crew[k] = status_line(r) + (f" · {pl(len(hk), 'headline')}" if hk else "")
             elif role == "planner":
-                crew[k] = (f"today's {'sell' if res.get('side') == 'short' else 'buy'} signal: in {U(res['entry'])}, "
-                           f"out at {U(res['exit'])} ({res['R']:+.2f}R)" if res
-                           else plan_line(r))
+                sigs = r.get("signals") or []
+                one = lambda x: (f"{'sell' if x.get('side') == 'short' else 'buy'} in {U(x['entry'])}, "
+                                 f"out at {U(x['exit'])} ({x['R']:+.2f}R)")
+                crew[k] = (plan_line(r) if r.get("trade") or not res
+                           else f"today's {'sell' if res.get('side') == 'short' else 'buy'} signal: in {U(res['entry'])}, "
+                                f"out at {U(res['exit'])} ({res['R']:+.2f}R)" if len(sigs) < 2
+                           else "today's signals: " + " · ".join(f"#{x.get('n')} {one(x)}" for x in sigs))
             else:
                 o = (r or {}).get("outcome")
                 crew[k] = odds_line(r) if o and o.get("p_target") is not None else past_line(hist, TEAMS[k])

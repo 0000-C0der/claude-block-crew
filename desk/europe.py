@@ -7,8 +7,11 @@ Sessions (weekdays, local time of each session):
   New York  09:30-09:45 range · entries until 15:30 · flat 15:55
 
 Rule: after the range, the first 5-minute close above the range high is a buy,
-the first close below the range low is a sell (one signal per session,
-whichever comes first). Entry at that close. Stop at the range midpoint
+the first close below the range low is a sell, whichever comes first. Up to
+three signals per session (MAX_SETUPS): when a signal ends at its stop or
+target, the price has to close back inside the range once, then the next close
+outside it is a new signal (one at a time, new entries only until the entry
+cut-off). Entry at that close. Stop at the range midpoint
 ("or-mid") or the far side of the range ("or-low"), target in multiples of
 risk; both touched in one bar counts as the stop. Odds: 10,000 replays drawn
 from the last ~60 days of the same session, the way trader-timemachine draws
@@ -31,6 +34,7 @@ OR_BARS = 3
 REPLAYS, BAND_PATHS, WINDOW = 10000, 2000, 2
 BAND_Q = (0.05, 0.25, 0.5, 0.75, 0.95)
 MARGIN = 0.05
+MAX_SETUPS = 3  # signals per session; the desk rules allow 3 trades a day
 POOLS = {}  # per session: the past bars the replays draw from, for the app's live odds (page/pools.json)
 
 
@@ -109,39 +113,55 @@ def levels(hi, lo, entry, st, side="long"):
     return stop, entry + st["target_r"] * risk, risk
 
 
-def run_rule(D, st, S=LONDON):
-    """Play the rule over bars D[0..]. Returns the state at the last bar."""
+def run_rule(D, st, S=LONDON, max_setups=MAX_SETUPS):
+    """Play the rule over bars D[0..]. Returns the state at the last bar: "signals" holds every
+    finished signal of the session; the top level is the open signal (status "triggered"), or
+    "waiting" while another one can still come, or else the last signal's end ("expired" if none)."""
     hi = max(b["h"] for b in D[:OR_BARS])
     lo = min(b["l"] for b in D[:OR_BARS])
-    s = {"high": hi, "low": lo, "status": "waiting"}
+    s = {"high": hi, "low": lo, "status": "waiting", "signals": [], "armed": True}
+    cur = None
     for i in range(OR_BARS, len(D)):
         b = D[i]
-        if s["status"] == "waiting":
-            if i >= S["entry_until"]:
-                s["status"] = "expired"
+        if cur is None:
+            if len(s["signals"]) >= max_setups or i >= S["entry_until"]:
                 break
+            if not s["armed"]:  # after a signal: wait for a close back inside the range
+                s["armed"] = lo <= b["c"] <= hi
+                continue
             side = "long" if b["c"] > hi else "short" if b["c"] < lo else None
             if side:  # a 5-minute close outside the range: in at that close
                 entry = b["c"]
                 stop, target, risk = levels(hi, lo, entry, st, side)
                 if risk <= 0:
                     continue
-                s.update(status="triggered", side=side, bar=i + 1, entry=entry, stop=stop, target=target, risk=risk)
-                continue  # stop and target count from the next bar
-        if s["status"] == "triggered":
-            if s["side"] == "long":
-                hit_stop, hit_target = b["l"] <= s["stop"], b["h"] >= s["target"]
-            else:
-                hit_stop, hit_target = b["h"] >= s["stop"], b["l"] <= s["target"]
+                cur = {"n": len(s["signals"]) + 1, "side": side, "bar": i + 1, "entry": entry, "stop": stop,
+                       "target": target, "risk": risk}
+            continue  # stop and target count from the next bar
+        if cur["side"] == "long":
+            hit_stop, hit_target = b["l"] <= cur["stop"], b["h"] >= cur["target"]
+        else:
+            hit_stop, hit_target = b["h"] >= cur["stop"], b["l"] <= cur["target"]
+        if hit_stop or hit_target:
             if hit_stop:
-                s.update(status="stop", exit=s["stop"], R=-1.0)
-            elif hit_target:
-                s.update(status="target", exit=s["target"], R=st["target_r"])
-    if s["status"] == "triggered" and len(D) >= S["bars"]:
+                cur.update(status="stop", exit=cur["stop"], R=-1.0)
+            else:
+                cur.update(status="target", exit=cur["target"], R=st["target_r"])
+            s["signals"].append(cur)
+            cur, s["armed"] = None, False
+    if cur and len(D) >= S["bars"]:
         c = D[S["last"]]["c"]
-        sgn = 1 if s["side"] == "long" else -1
-        s.update(status="close", exit=c, R=sgn * (c - s["entry"]) / s["risk"])
-    if s["status"] == "waiting" and len(D) > S["entry_until"]:
+        sgn = 1 if cur["side"] == "long" else -1
+        cur.update(status="close", exit=c, R=sgn * (c - cur["entry"]) / cur["risk"])
+        s["signals"].append(cur)
+        cur = None
+    if cur:
+        s.update(cur, status="triggered")
+    elif len(s["signals"]) < max_setups and len(D) <= S["entry_until"]:
+        s["status"] = "waiting"
+    elif s["signals"]:
+        s.update(s["signals"][-1])
+    else:
         s["status"] = "expired"
     return s
 
@@ -215,8 +235,8 @@ def size(entry, stop, st):
             "verdict": "FAIL" if reasons else "PASS", "reasons": reasons}
 
 
-def _hist(runs, n):
-    trig = [h for h in runs if "R" in h]
+def _hist(trig, n):
+    """Counts over finished signals (`trig`) from `n` past sessions."""
     return {"sessions": n, "triggered": len(trig),
             "target": sum(h["status"] == "target" for h in trig), "stop": sum(h["status"] == "stop" for h in trig),
             "close": sum(h["status"] == "close" for h in trig),
@@ -249,10 +269,10 @@ def session_desk(S, st, now_utc=None, bars=None):
                    "open": list(S["open"]), "zone": str(S["zone"]),
                    # each slot: flat [high, low, close, ...] as (ratio to the previous close - 1) x 100,000
                    "p": [[round((x - 1) * 1e5) for o, h, l, c in pool[i] for x in (h, l, c)] for i in range(nb)]}
-    runs = [run_rule(D, st, S) for D in past]
-    history = _hist(runs, len(past))
-    history["long"] = _hist([h for h in runs if h.get("side") == "long"], len(past))
-    history["short"] = _hist([h for h in runs if h.get("side") == "short"], len(past))
+    sigs = [x for D in past for x in run_rule(D, st, S)["signals"]]
+    history = _hist(sigs, len(past))
+    history["long"] = _hist([h for h in sigs if h["side"] == "long"], len(past))
+    history["short"] = _hist([h for h in sigs if h["side"] == "short"], len(past))
     today = days.get(day) or []
     n = 0
     while n < len(today) and today[n] is not None:
@@ -268,6 +288,18 @@ def session_desk(S, st, now_utc=None, bars=None):
     out = dict(base, status=s["status"], phase="session" if n < nb and mins < nb * 5 else "closed",
                price=r2(last["c"]), price_time=last["t"] + 300, bar=hm(n - 1, S),
                range={"high": r2(s["high"]), "low": r2(s["low"])}, history=history)
+
+    def plan(x):
+        t = {"n": x["n"], "side": x["side"], "time": hm(x["bar"], S), "entry": r2(x["entry"]), "stop": r2(x["stop"]),
+             "target": r2(x["target"]), "flat_by": S["flat_txt"], "stop_label": st["stop_rule"]}
+        t.update(size(x["entry"], x["stop"], st))
+        return t
+
+    done = [dict(plan(x), outcome=x["status"], exit=r2(x["exit"]), R=round(x["R"], 2)) for x in s["signals"]]
+    out["signals"] = done
+    out["setups"] = {"max": MAX_SETUPS, "done": len(done), "armed": s["armed"]}
+    if done:
+        out["result"] = done[-1]
     ok = len(past) >= 15
     k = n - 1
     none = {"p_target": None, "p_stop": None, "p_neither": None, "bands": [],
@@ -279,18 +311,12 @@ def session_desk(S, st, now_utc=None, bars=None):
             o = simulate(pool, entry, entry, stop, target, k, side, S) if ok and risk > 0 and k < S["last"] else None
             out[key] = dict(o or none, side=side, entry=r2(entry), stop=r2(stop), target=r2(target), time=hm(k + 1, S),
                             until=S["flat_txt"], kind=kind, history=history[side])
-    elif "entry" in s:
+    elif s["status"] == "triggered":
         side = s["side"]
-        t = {"side": side, "time": hm(s["bar"], S), "entry": r2(s["entry"]), "stop": r2(s["stop"]), "target": r2(s["target"]),
-             "flat_by": S["flat_txt"], "stop_label": st["stop_rule"]}
-        t.update(size(s["entry"], s["stop"], st))
-        if s["status"] == "triggered":
-            out["trade"] = t
-            o = simulate(pool, last["c"], s["entry"], s["stop"], s["target"], k, side, S) if ok and k < S["last"] else None
-            out["outcome"] = dict(o or none, side=side, entry=t["entry"], stop=t["stop"], target=t["target"], time=t["time"],
-                                  until=S["flat_txt"], kind="breakout" if side == "long" else "breakdown", history=history[side])
-        else:
-            out["result"] = dict(t, outcome=s["status"], exit=r2(s["exit"]), R=round(s["R"], 2))
+        t = out["trade"] = plan(s)
+        o = simulate(pool, last["c"], s["entry"], s["stop"], s["target"], k, side, S) if ok and k < S["last"] else None
+        out["outcome"] = dict(o or none, side=side, entry=t["entry"], stop=t["stop"], target=t["target"], time=t["time"],
+                              until=S["flat_txt"], kind="breakout" if side == "long" else "breakdown", history=history[side])
     return out
 
 
