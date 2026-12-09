@@ -39,6 +39,7 @@ h1{font:700 clamp(22px,3.6vw,34px)/1 Sora,system-ui,sans-serif;margin:0;color:va
 .grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
 #bank,#props,#own{margin-bottom:16px}
 .sgl{display:grid;gap:2px;padding:10px 12px;margin:0 0 8px;border-left:3px solid var(--c);border-radius:8px;background:#ffffff06;font-size:15px;color:var(--mute)}.sgl em{font-style:normal;font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}.sgl b{color:var(--ink)}
+.lsn{font-size:14px;padding:6px 10px;border-radius:8px;background:#ffffff08}.lsn.skip,.lsn.warn{color:#ffb347}.lsn.favour{color:#7ee2a8}.lsl{font-size:12.5px;color:var(--mute);opacity:.9}
 .prop.go{box-shadow:0 0 0 1px var(--c),0 0 24px color-mix(in srgb,var(--c) 30%,transparent);animation:bpulse 2.4s ease-in-out infinite}
 .wh .bdg{display:inline-block;margin-left:8px;padding:2px 10px;border-radius:99px;background:var(--ok);color:#000;font:600 13px Inter,sans-serif;vertical-align:middle}
 .sigbar{position:fixed;z-index:40;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:12px 18px;border:0;border-radius:99px;background:var(--ok);color:#000;font:600 15px Inter,sans-serif;box-shadow:0 8px 30px #000c;cursor:pointer;animation:sbin .3s ease both;max-width:calc(100% - 24px)}.sigbar .tglv{background:#000;margin:0}@keyframes sbin{from{opacity:0;transform:translate(-50%,12px)}}
@@ -216,6 +217,7 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .hb{animation:hb 6s ease-in-out infinite}.dsc{animation:dk 3.6s ease-in-out infinite}
 .pr{animation:pr 2.8s ease-in-out infinite}.pr2{animation:pr2 4s linear infinite}.lf{animation:flowb 7s linear infinite}
 .hole.still *{animation-play-state:paused!important}
+.hole canvas{position:absolute;left:0;top:0;pointer-events:none}.hole.gl .svgbh{display:none}.hole.gl svg{position:relative}
 .tw{animation:tw 5s ease-in-out infinite}
 .spark{transform-box:fill-box;transform-origin:center;animation:twinkle 3.2s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
@@ -295,7 +297,7 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
     </div>
     <div class="col">
       <section class="win hole" aria-label="Agents">
-        <svg id="bh" viewBox="0 -10 600 560" role="group" aria-label="A black hole with six alien agents. Tap one to chat or see its task."></svg>
+        <canvas id="bhgl" aria-hidden="true"></canvas><svg id="bh" viewBox="0 -10 600 560" role="group" aria-label="A black hole with six alien agents. Tap one to chat or see its task."></svg>
         <div class="amenu" id="amenu" role="menu" hidden></div>
         <div class="atask" id="atask" aria-live="polite" hidden></div>
       </section>
@@ -306,7 +308,7 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
   <p class="fine" id="fine">Practice only · no broker · delayed data · not financial advice</p>
 </div></main>
 
-<script type="application/json" id="seed-desk">{"updated":"2026-12-09T20:55:27+00:00","replay_of":null,"practice":true,"settings":{"agents":{"J":"GLD","A":"GLD","R":"GLD","V":"GLD","I":"GLD","S":"GLD"},"target_r":2.0,"stop_rule":"or-mid","max_loss":100.0,"budget":2500.0,"watch":["GLD"]},"rules":{"budget":2500.0,"max_loss":100.0,"flat_by":"15:55","trades_per_day":3},"crew":{"J":"sell signal over · stopped out at $3,788.05 (-1.00R) · 4 headlines","A":"today's sell signal: in $3,781.20, out at $3,788.05 (-1.00R)","R":"past London signals: 27/97 hit target, avg -0.14R · buys 14/48 · sells 13/49","V":"sell signal 3 over · target hit at $3,791.40 (+2.00R) · 4 headlines","I":"today's signals: #1 buy in $3,830.80, out at $3,812.70 (-1.00R) · #2 buy in $3,823.10, out at $3,812.70 (-1.00R) · #3 sell in $3,805.60, out at $3,791.40 (+2.00R)","S":"past New York signals: 23/84 hit target, avg +0.10R · buys 8/23 · sells 15/61"},"desk":{"J":{"sym":"GLD","name":"Gold CFD","team":"London"},"A":{"sym":"GLD","name":"Gold CFD","team":"London"},"R":{"sym":"GLD","name":"Gold CFD","team":"London"},"V":{"sym":"GLD","name":"Gold CFD","team":"New York"},"I":{"sym":"GLD","name":"Gold CFD","team":"New York"},"S":{"sym":"GLD","name":"Gold CFD","team":"New York"}},"names":{"GLD":"Gold CFD"},"watch":[{"sym":"GLD","status":"triggered","reason":"the 10:05 bar closed above the range high","price":351.79,"prev":344.61,"pct":2.08,"phase":"open","data_time":"2026-12-09 15:55:17","next_open":null,"last_close":false,"range":{"high":347.63,"low":346.42},"outcome":{"p_target":0.1368,"p_stop":0.5611,"p_neither":0.3021,"p_green":0.3604,"median_close":348.45,"p5_close":344.21,"p95_close":352.51,"avg_R":-0.141,"replays":10000,"bands":[[348.71,348.71,348.71,348.71,348.71],[347.4,348.16,348.58,348.96,349.53],[346.86,347.9,348.53,349.06,349.91],[346.6,347.83,348.55,349.24,350.3],[346.39,347.77,348.53,349.35,350.46],[346.24,347.6,348.45,349.36,350.59],[346.02,347.52,348.45,349.34,350.78],[345.9,347.43,348.43,349.39,350.82],[345.84,347.37,348.41,349.42,350.97],[345.64,347.27,348.38,349.41,350.9],[345.65,347.25,348.37,349.47,350.93],[345.56,347.25,348.41,349.53,351.05],[345.54,347.26,348.44,349.57,351.15],[345.42,347.29,348.44,349.61,351.29],[345.34,347.24,348.41,349.63,351.43],[345.27,347.11,348.35,349.55,351.38],[345.2,347.07,348.33,349.56,351.49],[345.17,347.03,348.34,349.58,351.48],[345.2,347.08,348.35,349.58,351.5],[345.15,347.11,348.33,349.65,351.64],[345.13,347.08,348.36,349.66,351.63],[345.03,347.05,348.37,349.74,351.67],[345.0,347.04,348.33,349.77,351.75],[345.06,347.04,348.4,349.88,351.79],[344.95,347.01,348.45,349.94,351.97],[344.9,347.02,348.5,349.95,352.14],[344.79,346.95,348.39,349.96,352.15],[344.71,346.93,348.35,349.99,352.18],[344.57,346.91,348.4,350.05,352.32],[344.34,346.88,348.35,349.96,352.27],[344.35,346.85,348.39,350.03,352.26],[344.39,346.83,348.43,350.02,352.44],[344.31,346.85,348.43,350.08,352.57],[344.17,346.88,348.43,350.14,352.52],[344.21,346.9,348.44,350.13,352.52],[344.05,346.88,348.46,350.15,352.54]],"history":{"sessions":58,"triggered":32,"target":9,"stop":17,"close":6,"avg_R":0.065},"verdict":"Leans toward the stop: at 2R the target has to come first in 33 % of the replays that hit one side; it did in 20 % (target first 13.7 % vs stop first 56.1 %).","entry":348.71,"stop":347.02,"target":352.09,"time":"10:10 AM","until":"16:00","kind":"breakout","blocked":false},"trade":{"time":"10:10 AM","entry":348.71,"stop":347.02,"target":352.09,"flat_by":"15:55","stop_label":"opening-range midpoint","shares":"5 shares","value":1743.55,"max_loss":8.45,"verdict":"BLOCK","reasons":["window: no new entries after 15:30 New York (it is 15:55)"]},"cfd":{"sym":"XAUUSD","name":"Gold CFD","price":3857.7,"prev":3858.0,"price_time":1796849123,"candles":[[1796820900,3801.1,3803.7,3801.0,3801.4],[1796821200,3800.9,3801.0,3794.4,3794.6],[1796821500,3794.9,3799.1,3794.7,3797.8],[1796821800,3797.8,3806.4,3795.8,3805.0],[1796822100,3805.2,3805.7,3799.8,3803.1],[1796822400,3803.3,3805.1,3797.7,3798.6],[1796822700,3798.2,3801.3,3797.9,3800.6],[1796823000,3800.0,3804.4,3797.7,3804.4],[1796823300,3804.3,3808.4,3803.7,3805.5],[1796823600,3805.6,3807.2,3804.1,3806.6],[1796823900,3806.7,3807.5,3804.9,3805.7],[1796824200,3806.1,3807.2,3799.6,3800.4],[1796824500,3800.1,3805.1,3800.1,3803.9],[1796824800,3803.5,3809.2,3803.3,3805.5],[1796825100,3805.2,3806.6,3802.3,3802.8],[1796825400,3803.1,3808.5,3802.6,3807.4],[1796825700,3807.4,3809.6,3806.4,3809.2],[1796826000,3808.7,3809.9,3806.8,3808.3],[1796826300,3808.2,3809.9,3807.5,3809.0],[1796826600,3810.0,3819.1,3809.2,3816.2],[1796826900,3815.2,3816.0,3806.3,3810.1],[1796827200,3810.5,3811.3,3808.6,3809.9],[1796827500,3810.4,3820.4,3810.2,3818.7],[1796827800,3818.8,3821.3,3815.6,3817.3],[1796828100,3817.2,3820.8,3815.6,3817.6],[1796828400,3817.7,3822.3,3815.8,3819.1],[1796828700,3820.0,3832.2,3817.7,3830.8],[1796829000,3830.5,3841.7,3828.5,3833.0],[1796829300,3832.9,3838.8,3830.2,3830.5],[1796829600,3830.4,3834.0,3824.7,3825.9],[1796829900,3826.1,3828.4,3820.8,3821.0],[1796830200,3821.2,3823.8,3817.2,3820.3],[1796830500,3820.0,3822.6,3813.6,3813.6],[1796830800,3813.7,3817.3,3812.2,3815.9],[1796831100,3816.2,3816.2,3808.2,3810.1],[1796831400,3810.2,3817.6,3809.8,3816.3],[1796831700,3816.1,3823.8,3816.0,3823.1],[1796832000,3823.0,3824.9,3813.0,3814.2],[1796832300,3814.2,3814.3,3810.7,3812.3],[1796832600,3812.1,3813.9,3810.5,3811.2],[1796832900,3811.0,3813.0,3804.8,3807.0],[1796833200,3806.7,3810.4,3806.3,3809.8],[1796833500,3809.9,3809.9,3806.5,3807.7],[1796833800,3807.5,3813.0,3807.4,3810.9],[1796834100,3810.6,3812.8,3810.6,3812.0],[1796834400,3811.7,3812.3,3809.3,3812.0],[1796834700,3811.8,3814.3,3811.2,3814.1],[1796835000,3814.3,3817.1,3813.9,3814.9],[1796835300,3814.8,3814.8,3810.9,3811.3],[1796835600,3811.6,3814.6,3810.4,3812.0],[1796835900,3812.1,3812.5,3806.2,3806.3],[1796836200,3806.4,3808.1,3805.7,3807.6],[1796836500,3808.1,3808.8,3806.6,3807.2],[1796836800,3807.2,3810.1,3806.8,3809.4],[1796837100,3809.2,3809.4,3806.3,3806.7],[1796837400,3806.5,3808.4,3806.3,3806.9],[1796837700,3806.9,3808.2,3805.1,3807.4],[1796838000,3807.9,3810.3,3807.7,3808.9],[1796838300,3809.2,3810.6,3809.0,3810.6],[1796838600,3810.2,3811.5,3809.1,3809.4],[1796838900,3809.7,3810.9,3805.6,3805.6],[1796839200,3805.2,3807.3,3805.0,3805.6],[1796839500,3805.5,3805.6,3801.2,3801.8],[1796839800,3801.6,3802.8,3798.0,3801.3],[1796840100,3801.3,3802.0,3800.2,3800.8],[1796840400,3801.2,3801.6,3799.2,3800.9],[1796840700,3801.5,3802.4,3800.1,3802.1],[1796841000,3802.3,3805.9,3801.6,3803.6],[1796841300,3803.8,3805.0,3801.0,3801.1],[1796841600,3801.0,3803.1,3800.5,3802.3],[1796841900,3802.5,3807.7,3802.5,3806.7],[1796842200,3806.7,3807.0,3803.8,3806.6],[1796842500,3806.8,3811.6,3805.9,3810.7],[1796842800,3809.4,3809.4,3771.0,3775.8],[1796843100,3777.1,3777.4,3740.0,3747.2],[1796843400,3747.4,3754.3,3743.7,3747.8],[1796843700,3746.0,3759.0,3741.4,3758.7],[1796844000,3759.0,3762.2,3749.4,3751.3],[1796844300,3752.0,3763.4,3751.8,3756.2],[1796844600,3755.8,3776.0,3755.3,3769.1],[1796844900,3768.8,3809.6,3751.3,3791.9],[1796845200,3792.1,3800.2,3775.5,3795.8],[1796845500,3795.9,3796.4,3780.7,3795.4],[1796845800,3794.4,3802.6,3786.9,3792.6],[1796846100,3791.5,3821.7,3791.4,3815.4],[1796846400,3815.8,3831.5,3804.2,3825.1],[1796846700,3825.0,3829.3,3804.2,3805.9],[1796847000,3806.8,3810.5,3800.3,3801.3],[1796847300,3802.2,3803.0,3777.5,3777.7],[1796847600,3777.7,3793.7,3766.3,3789.0],[1796847900,3789.5,3794.1,3785.9,3793.8],[1796848200,3793.9,3808.1,3793.9,3804.3],[1796848500,3805.6,3813.0,3797.5,3812.8],[1796848800,3813.4,3854.5,3812.7,3850.2],[1796849100,3849.9,3860.1,3849.9,3859.3],[1796849123,3857.7,3857.7,3857.7,3857.7]],"ratio":10.95369,"ratio_day":"2026-12-09","source":"COMEX gold futures (GC=F); levels are GLD levels x ratio"},"europe":{"session":"London","day":"2026-12-09","open":"08:00","entry_until":"12:00","flat_by":"14:15 London","source":"COMEX gold futures GC=F, 5-minute bars, about 10 minutes behind","status":"stop","phase":"closed","price":3807.4,"price_time":1796825700,"bar":"14:10","range":{"high":3793.4,"low":3782.7},"history":{"sessions":48,"triggered":97,"target":27,"stop":68,"close":2,"avg_R":-0.135,"long":{"sessions":48,"triggered":48,"target":14,"stop":33,"close":1,"avg_R":-0.109},"short":{"sessions":48,"triggered":49,"target":13,"stop":35,"close":1,"avg_R":-0.161}},"signals":[{"n":1,"side":"short","time":"08:30","entry":3781.2,"stop":3788.05,"target":3767.5,"flat_by":"14:15 London","stop_label":"or-mid","shares":"0.14 lots","lots":0.14,"oz":14,"value":52936.8,"margin":2646.84,"max_loss":95.9,"verdict":"FAIL","reasons":["margin 2647 is over the budget"],"outcome":"stop","exit":3788.05,"R":-1.0}],"setups":{"max":3,"done":1,"armed":false},"result":{"n":1,"side":"short","time":"08:30","entry":3781.2,"stop":3788.05,"target":3767.5,"flat_by":"14:15 London","stop_label":"or-mid","shares":"0.14 lots","lots":0.14,"oz":14,"value":52936.8,"margin":2646.84,"max_loss":95.9,"verdict":"FAIL","reasons":["margin 2647 is over the budget"],"outcome":"stop","exit":3788.05,"R":-1.0}},"newyork":{"session":"New York","day":"2026-12-09","open":"09:30","entry_until":"15:30","flat_by":"15:55 New York","source":"COMEX gold futures GC=F, 5-minute bars, about 10 minutes behind","status":"target","phase":"closed","price":3859.3,"price_time":1796849400,"bar":"15:45","range":{"high":3819.1,"low":3806.3},"history":{"sessions":48,"triggered":84,"target":23,"stop":44,"close":17,"avg_R":0.105,"long":{"sessions":48,"triggered":23,"target":8,"stop":9,"close":6,"avg_R":0.356},"short":{"sessions":48,"triggered":61,"target":15,"stop":35,"close":11,"avg_R":0.011}},"signals":[{"n":1,"side":"long","time":"10:10","entry":3830.8,"stop":3812.7,"target":3867.0,"flat_by":"15:55 New York","stop_label":"or-mid","shares":"0.05 lots","lots":0.05,"oz":5,"value":19154.0,"margin":957.7,"max_loss":90.5,"verdict":"PASS","reasons":[],"outcome":"stop","exit":3812.7,"R":-1.0},{"n":2,"side":"long","time":"11:00","entry":3823.1,"stop":3812.7,"target":3843.9,"flat_by":"15:55 New York","stop_label":"or-mid","shares":"0.09 lots","lots":0.09,"oz":9,"value":34407.9,"margin":1720.4,"max_loss":93.6,"verdict":"PASS","reasons":[],"outcome":"stop","exit":3812.7,"R":-1.0},{"n":3,"side":"short","time":"13:00","entry":3805.6,"stop":3812.7,"target":3791.4,"flat_by":"15:55 New York","stop_label":"or-mid","shares":"0.14 lots","lots":0.14,"oz":14,"value":53278.4,"margin":2663.92,"max_loss":99.4,"verdict":"FAIL","reasons":["margin 2664 is over the budget"],"outcome":"target","exit":3791.4,"R":2.0}],"setups":{"max":3,"done":3,"armed":false},"result":{"n":3,"side":"short","time":"13:00","entry":3805.6,"stop":3812.7,"target":3791.4,"flat_by":"15:55 New York","stop_label":"or-mid","shares":"0.14 lots","lots":0.14,"oz":14,"value":53278.4,"margin":2663.92,"max_loss":99.4,"verdict":"FAIL","reasons":["margin 2664 is over the budget"],"outcome":"target","exit":3791.4,"R":2.0}}}],"headlines":[{"sym":"GLD","time":"2026-12-09T17:31:51+00:00","title":"Gold Gains Ahead Of Fed Rate Decision — Strategist Says It’s Making Him ‘A Little Nervous’","url":"https://stocktwits.com/news-articles/markets/equity/gold-gains-ahead-of-fed-rate-decision-strategist-says-it-s-making-him-a-little-nervous/cN5kcgvR9wx?.tsrc=rss","source":"Yahoo Finance"},{"sym":"GLD","time":"2026-12-09T12:04:42+00:00","title":"Buy Gold Before The Fed Hike Or Wait?","url":"https://www.trefis.com/stock/gld/articles/632403/buy-gold-before-the-fed-hike-or-wait/2026-12-09?.tsrc=rss","source":"Yahoo Finance"},{"sym":"GLD","time":"2026-12-08T20:17:45+00:00","title":"Gold Is Down This Year and Up More Than 200% Over 10. Which Number Matters More For a Retiree Weighing Gold In Their IRA?","url":"https://247wallst.com/personal-finance/2026/12/08/gold-is-down-this-year-and-up-more-than-200-over-10-which-number-matters-more-for-a-retiree-weighing-gold-in-their-ira/?.tsrc=rss","source":"Yahoo Finance"},{"sym":"GLD","time":"2026-12-08T15:10:50+00:00","title":"Largest gold ETFs by market cap: fees, returns and key differences","url":"https://finance.yahoo.com/markets/commodities/articles/largest-gold-etfs-market-cap-151050945.html?.tsrc=rss","source":"Yahoo Finance"}],"market":{"phase":"open","data_time":"2026-12-09 15:55:17","next_open":null}}</script>
+<script type="application/json" id="seed-desk">{"updated":"2026-12-09T23:51:40+00:00","replay_of":null,"practice":true,"settings":{"agents":{"J":"GLD","A":"GLD","R":"GLD","V":"GLD","I":"GLD","S":"GLD"},"target_r":2.0,"stop_rule":"or-mid","max_loss":100.0,"budget":2500.0,"watch":["GLD"]},"rules":{"budget":2500.0,"max_loss":100.0,"flat_by":"15:55","trades_per_day":3},"crew":{"J":"sell signal over · stopped out at $3,788.05 (-1.00R) · 4 headlines","A":"today's sell signal: in $3,781.20, out at $3,788.05 (-1.00R)","R":"past London signals: 27/97 hit target, avg -0.14R · buys 14/48 · sells 13/49","V":"sell signal 3 over · target hit at $3,791.40 (+2.00R) · 4 headlines","I":"today's signals: #1 buy in $3,830.80, out at $3,812.70 (-1.00R) · #2 buy in $3,823.10, out at $3,812.70 (-1.00R) · #3 sell in $3,805.60, out at $3,791.40 (+2.00R)","S":"past New York signals: 23/84 hit target, avg +0.10R · buys 8/23 · sells 15/61"},"desk":{"J":{"sym":"GLD","name":"Gold CFD","team":"London"},"A":{"sym":"GLD","name":"Gold CFD","team":"London"},"R":{"sym":"GLD","name":"Gold CFD","team":"London"},"V":{"sym":"GLD","name":"Gold CFD","team":"New York"},"I":{"sym":"GLD","name":"Gold CFD","team":"New York"},"S":{"sym":"GLD","name":"Gold CFD","team":"New York"}},"names":{"GLD":"Gold CFD"},"watch":[{"sym":"GLD","status":"triggered","reason":"the 10:05 bar closed above the range high","price":352.77,"prev":344.61,"pct":2.37,"phase":"after-close","data_time":"2026-12-09 16:00:00","next_open":null,"last_close":false,"range":{"high":347.63,"low":346.42},"outcome":{"p_target":0.1368,"p_stop":0.5611,"p_neither":0.3021,"p_green":0.3604,"median_close":348.45,"p5_close":344.21,"p95_close":352.51,"avg_R":-0.141,"replays":10000,"bands":[[348.71,348.71,348.71,348.71,348.71],[347.4,348.16,348.58,348.96,349.53],[346.86,347.9,348.53,349.06,349.91],[346.6,347.83,348.55,349.24,350.3],[346.39,347.77,348.53,349.35,350.46],[346.24,347.6,348.45,349.36,350.59],[346.02,347.52,348.45,349.34,350.78],[345.9,347.43,348.43,349.39,350.82],[345.84,347.37,348.41,349.42,350.97],[345.64,347.27,348.38,349.41,350.9],[345.65,347.25,348.37,349.47,350.93],[345.56,347.25,348.41,349.53,351.05],[345.54,347.26,348.44,349.57,351.15],[345.42,347.29,348.44,349.61,351.29],[345.34,347.24,348.41,349.63,351.43],[345.27,347.11,348.35,349.55,351.38],[345.2,347.07,348.33,349.56,351.49],[345.17,347.03,348.34,349.58,351.48],[345.2,347.08,348.35,349.58,351.5],[345.15,347.11,348.33,349.65,351.64],[345.13,347.08,348.36,349.66,351.63],[345.03,347.05,348.37,349.74,351.67],[345.0,347.04,348.33,349.77,351.75],[345.06,347.04,348.4,349.88,351.79],[344.95,347.01,348.45,349.94,351.97],[344.9,347.02,348.5,349.95,352.14],[344.79,346.95,348.39,349.96,352.15],[344.71,346.93,348.35,349.99,352.18],[344.57,346.91,348.4,350.05,352.32],[344.34,346.88,348.35,349.96,352.27],[344.35,346.85,348.39,350.03,352.26],[344.39,346.83,348.43,350.02,352.44],[344.31,346.85,348.43,350.08,352.57],[344.17,346.88,348.43,350.14,352.52],[344.21,346.9,348.44,350.13,352.52],[344.05,346.88,348.46,350.15,352.54]],"history":{"sessions":58,"triggered":32,"target":9,"stop":17,"close":6,"avg_R":0.065},"verdict":"Leans toward the stop: at 2R the target has to come first in 33 % of the replays that hit one side; it did in 20 % (target first 13.7 % vs stop first 56.1 %).","entry":348.71,"stop":347.02,"target":352.09,"time":"10:10 AM","until":"16:00","kind":"breakout","blocked":false},"trade":{"time":"10:10 AM","entry":348.71,"stop":347.02,"target":352.09,"flat_by":"15:55","stop_label":"opening-range midpoint","shares":"5 shares","value":1743.55,"max_loss":8.45,"verdict":"BLOCK","reasons":["window: the market is closed (Wed 2026-12-09 18:51 New York; the session is 09:30 to 16:00)"]},"cfd":{"sym":"XAUUSD","name":"Gold CFD","price":3861.5,"prev":3862.0,"price_time":1796859696,"candles":[[1796827800,3818.8,3821.3,3815.6,3817.3],[1796828100,3817.2,3820.8,3815.6,3817.6],[1796828400,3817.7,3822.3,3815.8,3819.1],[1796828700,3820.0,3832.2,3817.7,3830.8],[1796829000,3830.5,3841.7,3828.5,3833.0],[1796829300,3832.9,3838.8,3830.2,3830.5],[1796829600,3830.4,3834.0,3824.7,3825.9],[1796829900,3826.1,3828.4,3820.8,3821.0],[1796830200,3821.2,3823.8,3817.2,3820.3],[1796830500,3820.0,3822.6,3813.6,3813.6],[1796830800,3813.7,3817.3,3812.2,3815.9],[1796831100,3816.2,3816.2,3808.2,3810.1],[1796831400,3810.2,3817.6,3809.8,3816.3],[1796831700,3816.1,3823.8,3816.0,3823.1],[1796832000,3823.0,3824.9,3813.0,3814.2],[1796832300,3814.2,3814.3,3810.7,3812.3],[1796832600,3812.1,3813.9,3810.5,3811.2],[1796832900,3811.0,3813.0,3804.8,3807.0],[1796833200,3806.7,3810.4,3806.3,3809.8],[1796833500,3809.9,3809.9,3806.5,3807.7],[1796833800,3807.5,3813.0,3807.4,3810.9],[1796834100,3810.6,3812.8,3810.6,3812.0],[1796834400,3811.7,3812.3,3809.3,3812.0],[1796834700,3811.8,3814.3,3811.2,3814.1],[1796835000,3814.3,3817.1,3813.9,3814.9],[1796835300,3814.8,3814.8,3810.9,3811.3],[1796835600,3811.6,3814.6,3810.4,3812.0],[1796835900,3812.1,3812.5,3806.2,3806.3],[1796836200,3806.4,3808.1,3805.7,3807.6],[1796836500,3808.1,3808.8,3806.6,3807.2],[1796836800,3807.2,3810.1,3806.8,3809.4],[1796837100,3809.2,3809.4,3806.3,3806.7],[1796837400,3806.5,3808.4,3806.3,3806.9],[1796837700,3806.9,3808.2,3805.1,3807.4],[1796838000,3807.9,3810.3,3807.7,3808.9],[1796838300,3809.2,3810.6,3809.0,3810.6],[1796838600,3810.2,3811.5,3809.1,3809.4],[1796838900,3809.7,3810.9,3805.6,3805.6],[1796839200,3805.2,3807.3,3805.0,3805.6],[1796839500,3805.5,3805.6,3801.2,3801.8],[1796839800,3801.6,3802.8,3798.0,3801.3],[1796840100,3801.3,3802.0,3800.2,3800.8],[1796840400,3801.2,3801.6,3799.2,3800.9],[1796840700,3801.5,3802.4,3800.1,3802.1],[1796841000,3802.3,3805.9,3801.6,3803.6],[1796841300,3803.8,3805.0,3801.0,3801.1],[1796841600,3801.0,3803.1,3800.5,3802.3],[1796841900,3802.5,3807.7,3802.5,3806.7],[1796842200,3806.7,3807.0,3803.8,3806.6],[1796842500,3806.8,3811.6,3805.9,3810.7],[1796842800,3809.4,3809.4,3771.0,3775.8],[1796843100,3777.1,3777.4,3740.0,3747.2],[1796843400,3747.4,3754.3,3743.7,3747.8],[1796843700,3746.0,3759.0,3741.4,3758.7],[1796844000,3759.0,3762.2,3749.4,3751.3],[1796844300,3752.0,3763.4,3751.8,3756.2],[1796844600,3755.8,3776.0,3755.3,3769.1],[1796844900,3768.8,3809.6,3751.3,3791.9],[1796845200,3792.1,3800.2,3775.5,3795.8],[1796845500,3795.9,3796.4,3780.7,3795.4],[1796845800,3794.4,3802.6,3786.9,3792.6],[1796846100,3791.5,3821.7,3791.4,3815.4],[1796846400,3815.8,3831.5,3804.2,3825.1],[1796846700,3825.0,3829.3,3804.2,3805.9],[1796847000,3806.8,3810.5,3800.3,3801.3],[1796847300,3802.2,3803.0,3777.5,3777.7],[1796847600,3777.7,3793.7,3766.3,3789.0],[1796847900,3789.5,3794.1,3785.9,3793.8],[1796848200,3793.9,3808.1,3793.9,3804.3],[1796848500,3805.6,3813.0,3797.5,3812.8],[1796848800,3813.4,3854.5,3812.7,3850.2],[1796849100,3850.8,3862.1,3841.0,3854.6],[1796849400,3856.5,3870.9,3854.7,3866.8],[1796849700,3867.2,3878.9,3865.3,3876.7],[1796850000,3876.9,3881.2,3868.2,3869.4],[1796850300,3868.7,3870.5,3860.6,3865.0],[1796850600,3865.8,3865.8,3860.4,3862.0],[1796850900,3862.1,3865.4,3852.2,3859.5],[1796851200,3860.6,3862.6,3854.2,3859.6],[1796851500,3858.2,3861.9,3855.5,3860.2],[1796851800,3860.2,3863.6,3857.0,3861.6],[1796852100,3862.1,3863.4,3859.2,3860.8],[1796852400,3860.3,3870.0,3841.0,3869.3],[1796852700,3868.8,3871.6,3861.2,3861.2],[1796853000,3861.0,3864.5,3859.0,3859.2],[1796853300,3859.0,3861.3,3857.8,3858.8],[1796857200,3861.9,3863.4,3845.0,3849.1],[1796857500,3849.3,3850.1,3840.6,3842.8],[1796857800,3843.2,3845.0,3841.5,3842.2],[1796858100,3842.4,3851.5,3840.1,3850.7],[1796858400,3851.0,3859.7,3850.7,3853.4],[1796858700,3853.2,3857.9,3850.3,3850.7],[1796859000,3851.1,3859.7,3848.5,3859.3],[1796859300,3858.3,3867.1,3856.7,3862.6],[1796859600,3862.3,3863.2,3861.0,3862.3],[1796859696,3861.5,3861.5,3861.5,3861.5]],"ratio":10.94951,"ratio_day":"2026-12-09","source":"COMEX gold futures (GC=F); levels are GLD levels x ratio"},"europe":{"session":"London","day":"2026-12-09","open":"08:00","entry_until":"12:00","flat_by":"14:15 London","source":"COMEX gold futures GC=F, 5-minute bars, about 10 minutes behind","status":"stop","phase":"closed","price":3807.4,"price_time":1796825700,"bar":"14:10","range":{"high":3793.4,"low":3782.7},"history":{"sessions":48,"triggered":97,"target":27,"stop":68,"close":2,"avg_R":-0.135,"long":{"sessions":48,"triggered":48,"target":14,"stop":33,"close":1,"avg_R":-0.109},"short":{"sessions":48,"triggered":49,"target":13,"stop":35,"close":1,"avg_R":-0.161}},"lessons":{"rules":[{"id":"short_late","label":"sells · signals later in the session","cond":{"early":false,"side":"short"},"verdict":"avoid","n":23,"avg_R":-0.387,"wins":5},{"id":"short_wide","label":"sells · signals on wide-range days","cond":{"wide":true,"side":"short"},"verdict":"avoid","n":22,"avg_R":-0.36,"wins":5}],"test":{"signals":56,"skipped":42,"all_avg_R":-0.199,"kept_avg_R":-0.357,"skipped_avg_R":-0.146,"helps":false},"width_mid":0.2098,"early_bars":15,"min_n":20,"memory":97,"recent":[{"day":"2026-12-08","n":2,"side":"long","outcome":"stop","R":-1.0,"warned":[]},{"day":"2026-12-08","n":1,"side":"short","outcome":"stop","R":-1.0,"warned":[]},{"day":"2026-12-07","n":2,"side":"short","outcome":"close","R":1.09,"warned":["sells · signals later in the session","sells · signals on wide-range days"]},{"day":"2026-12-07","n":1,"side":"long","outcome":"stop","R":-1.0,"warned":[]},{"day":"2026-12-04","n":2,"side":"long","outcome":"target","R":2.0,"warned":["signals right after a stopped-out one","signals later in the session"]}]},"signals":[{"n":1,"side":"short","time":"08:30","entry":3781.2,"stop":3788.05,"target":3767.5,"flat_by":"14:15 London","stop_label":"or-mid","shares":"0.14 lots","lots":0.14,"oz":14,"value":52936.8,"margin":2646.84,"max_loss":95.9,"verdict":"FAIL","reasons":["margin 2647 is over the budget"],"outcome":"stop","exit":3788.05,"R":-1.0,"lesson":{"act":"warn","rules":[{"label":"sells · signals on wide-range days","verdict":"avoid","n":22,"avg_R":-0.36}]}}],"setups":{"max":3,"done":1,"armed":false},"result":{"n":1,"side":"short","time":"08:30","entry":3781.2,"stop":3788.05,"target":3767.5,"flat_by":"14:15 London","stop_label":"or-mid","shares":"0.14 lots","lots":0.14,"oz":14,"value":52936.8,"margin":2646.84,"max_loss":95.9,"verdict":"FAIL","reasons":["margin 2647 is over the budget"],"outcome":"stop","exit":3788.05,"R":-1.0,"lesson":{"act":"warn","rules":[{"label":"sells · signals on wide-range days","verdict":"avoid","n":22,"avg_R":-0.36}]}}},"newyork":{"session":"New York","day":"2026-12-09","open":"09:30","entry_until":"15:30","flat_by":"15:55 New York","source":"COMEX gold futures GC=F, 5-minute bars, about 10 minutes behind","status":"target","phase":"closed","price":3866.8,"price_time":1796849700,"bar":"15:50","range":{"high":3819.1,"low":3806.3},"history":{"sessions":48,"triggered":84,"target":23,"stop":44,"close":17,"avg_R":0.105,"long":{"sessions":48,"triggered":23,"target":8,"stop":9,"close":6,"avg_R":0.356},"short":{"sessions":48,"triggered":61,"target":15,"stop":35,"close":11,"avg_R":0.011}},"lessons":{"rules":[{"id":"early","label":"signals in the first hour after the range","cond":{"early":true},"verdict":"favour","n":49,"avg_R":0.365,"wins":24},{"id":"short_late","label":"sells · signals later in the session","cond":{"early":false,"side":"short"},"verdict":"avoid","n":26,"avg_R":-0.436,"wins":4},{"id":"short_early","label":"sells · signals in the first hour after the range","cond":{"early":true,"side":"short"},"verdict":"favour","n":35,"avg_R":0.343,"wins":17},{"id":"long","label":"buys","cond":{"side":"long"},"verdict":"favour","n":23,"avg_R":0.356,"wins":13},{"id":"late","label":"signals later in the session","cond":{"early":false},"verdict":"avoid","n":35,"avg_R":-0.257,"wins":10},{"id":"short_after_stop","label":"sells · signals right after a stopped-out one","cond":{"after_stop":true,"side":"short"},"verdict":"avoid","n":20,"avg_R":-0.318,"wins":4}],"test":{"signals":46,"skipped":23,"all_avg_R":0.369,"kept_avg_R":0.265,"skipped_avg_R":0.473,"helps":false},"width_mid":0.4044,"early_bars":15,"min_n":20,"memory":84,"recent":[{"day":"2026-12-08","n":2,"side":"short","outcome":"close","R":1.12,"warned":["sells · second and third signals"]},{"day":"2026-12-08","n":1,"side":"short","outcome":"stop","R":-1.0,"warned":[]},{"day":"2026-12-07","n":3,"side":"long","outcome":"close","R":0.23,"warned":["signals later in the session"]},{"day":"2026-12-07","n":2,"side":"short","outcome":"stop","R":-1.0,"warned":["sells · signals later in the session","signals later in the session","sells · second and third signals"]},{"day":"2026-12-07","n":1,"side":"long","outcome":"target","R":2.0,"warned":[]}]},"signals":[{"n":1,"side":"long","time":"10:10","entry":3830.8,"stop":3812.7,"target":3867.0,"flat_by":"15:55 New York","stop_label":"or-mid","shares":"0.05 lots","lots":0.05,"oz":5,"value":19154.0,"margin":957.7,"max_loss":90.5,"verdict":"PASS","reasons":[],"outcome":"stop","exit":3812.7,"R":-1.0,"lesson":{"act":"favour","rules":[{"label":"signals in the first hour after the range","verdict":"favour","n":49,"avg_R":0.365},{"label":"buys","verdict":"favour","n":23,"avg_R":0.356}]}},{"n":2,"side":"long","time":"11:00","entry":3823.1,"stop":3812.7,"target":3843.9,"flat_by":"15:55 New York","stop_label":"or-mid","shares":"0.09 lots","lots":0.09,"oz":9,"value":34407.9,"margin":1720.4,"max_loss":93.6,"verdict":"PASS","reasons":[],"outcome":"stop","exit":3812.7,"R":-1.0,"lesson":{"act":"warn","rules":[{"label":"buys","verdict":"favour","n":23,"avg_R":0.356},{"label":"signals later in the session","verdict":"avoid","n":35,"avg_R":-0.257}]}},{"n":3,"side":"short","time":"13:00","entry":3805.6,"stop":3812.7,"target":3791.4,"flat_by":"15:55 New York","stop_label":"or-mid","shares":"0.14 lots","lots":0.14,"oz":14,"value":53278.4,"margin":2663.92,"max_loss":99.4,"verdict":"FAIL","reasons":["margin 2664 is over the budget"],"outcome":"target","exit":3791.4,"R":2.0,"lesson":{"act":"warn","rules":[{"label":"sells · signals later in the session","verdict":"avoid","n":26,"avg_R":-0.436},{"label":"signals later in the session","verdict":"avoid","n":35,"avg_R":-0.257},{"label":"sells · signals right after a stopped-out one","verdict":"avoid","n":20,"avg_R":-0.318}]}}],"setups":{"max":3,"done":3,"armed":false},"result":{"n":3,"side":"short","time":"13:00","entry":3805.6,"stop":3812.7,"target":3791.4,"flat_by":"15:55 New York","stop_label":"or-mid","shares":"0.14 lots","lots":0.14,"oz":14,"value":53278.4,"margin":2663.92,"max_loss":99.4,"verdict":"FAIL","reasons":["margin 2664 is over the budget"],"outcome":"target","exit":3791.4,"R":2.0,"lesson":{"act":"warn","rules":[{"label":"sells · signals later in the session","verdict":"avoid","n":26,"avg_R":-0.436},{"label":"signals later in the session","verdict":"avoid","n":35,"avg_R":-0.257},{"label":"sells · signals right after a stopped-out one","verdict":"avoid","n":20,"avg_R":-0.318}]}}}}],"headlines":[{"sym":"GLD","time":"2026-12-09T17:31:51+00:00","title":"Gold Gains Ahead Of Fed Rate Decision — Strategist Says It’s Making Him ‘A Little Nervous’","url":"https://stocktwits.com/news-articles/markets/equity/gold-gains-ahead-of-fed-rate-decision-strategist-says-it-s-making-him-a-little-nervous/cN5kcgvR9wx?.tsrc=rss","source":"Yahoo Finance"},{"sym":"GLD","time":"2026-12-09T12:04:42+00:00","title":"Buy Gold Before The Fed Hike Or Wait?","url":"https://www.trefis.com/stock/gld/articles/632403/buy-gold-before-the-fed-hike-or-wait/2026-12-09?.tsrc=rss","source":"Yahoo Finance"},{"sym":"GLD","time":"2026-12-08T20:17:45+00:00","title":"Gold Is Down This Year and Up More Than 200% Over 10. Which Number Matters More For a Retiree Weighing Gold In Their IRA?","url":"https://247wallst.com/personal-finance/2026/12/08/gold-is-down-this-year-and-up-more-than-200-over-10-which-number-matters-more-for-a-retiree-weighing-gold-in-their-ira/?.tsrc=rss","source":"Yahoo Finance"},{"sym":"GLD","time":"2026-12-08T15:10:50+00:00","title":"Largest gold ETFs by market cap: fees, returns and key differences","url":"https://finance.yahoo.com/markets/commodities/articles/largest-gold-etfs-market-cap-151050945.html?.tsrc=rss","source":"Yahoo Finance"}],"market":{"phase":"after-close","data_time":"2026-12-09 16:00:00","next_open":null}}</script>
 <script>
 {
 const ART='https://claude.ai/artifact/7xYiYZ7fSqirtJSxw3QqS7';
@@ -380,7 +382,7 @@ function hole(){
    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="6"/></filter>
    ${alienDefs()}
   </defs>
-  <rect width="600" height="540" fill="#000000"/><rect width="600" height="540" fill="url(#neb1)"/><rect width="600" height="540" fill="url(#neb2)"/>
+  <g class="svgbh"><rect width="600" height="540" fill="#000000"/><rect width="600" height="540" fill="url(#neb1)"/><rect width="600" height="540" fill="url(#neb2)"/>
   ${stars}
   <circle class="hb" cx="300" cy="270" r="230" fill="url(#halo)"/>
   <g transform="rotate(-8 300 270)">
@@ -394,7 +396,7 @@ function hole(){
    <circle class="pr" cx="300" cy="270" r="86.5" fill="none" stroke="#ffe8ea" stroke-width="1.6" stroke-opacity=".9"/>
    <circle class="pr2" cx="300" cy="270" r="86.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-dasharray="30 70 12 160" stroke-opacity=".8"/>
    <g clip-path="url(#frontc)"><g class="dsc">${disk}</g>${streaks}${hot}</g>
-  </g>
+  </g></g>
   <text id="big" x="300" y="240" text-anchor="middle" font-size="36" font-weight="700" fill="#f2f2f2">–</text>
   <text id="small" x="300" y="262" text-anchor="middle" font-size="12" fill="#9a9a9a">breakouts</text>
   <g id="stars"></g>`;
@@ -519,7 +521,8 @@ function proposal(s,r){
   const sh=side==='short',o=r.trade?r.outcome:sh?r.outcome_short:r.outcome;
   const set=D.settings||{},entry=livePx(r),stop=set.stop_rule==='or-low'?(sh?hi:lo):(hi+lo)/2,risk=sh?stop-entry:entry-stop,R_=+set.target_r||2;
   const p=o&&o.p_stop,pt=o&&o.p_target;
-  const x={s,n,side,entry,stop,target:sh?entry-R_*risk:entry+R_*risk,oz:risk>0?Math.floor((+set.max_loss||100)/risk+1e-9):0,p_stop:p,p_target:pt};
+  const x={s,n,side,entry,stop,target:sh?entry-R_*risk:entry+R_*risk,oz:risk>0?Math.floor((+set.max_loss||100)/risk+1e-9):0,p_stop:p,p_target:pt,
+    lesson:(r.trade?r.trade.lesson:o&&o.lesson)||null};
   if(p!=null&&p>MAX_STOP)x.blocked=`stop-first odds ${P(p)} are above the ${P(MAX_STOP)} limit`;
   else if(!(risk>0))x.blocked=sh?'the price is already back over the stop':'the price is already back under the stop';
   else if(p==null)x.blocked='no odds for this setup yet';
@@ -546,7 +549,8 @@ function autoSync(){
     for(const x of list){const n=+x.n||1,id=day+'-'+s+(n>1?'-'+n:'');
       if(sigTrade(s,n)||autoBusy.has(id)||!(+x.entry>0)||!(+x.stop>0)||!(+x.target>0))continue;
       const risk=Math.abs(x.entry-x.stop),oz=risk>0?Math.floor(ML/risk+1e-9):0;if(oz<1)continue;
-      const why=x.p_stop!=null&&x.p_stop>MAX_STOP?`stop-first odds ${P(x.p_stop)} over the limit`:x.verdict==='FAIL'?(x.reasons||[]).join(', ')||'desk check failed':'';
+      const lk=x.lesson&&x.lesson.act==='skip'&&x.lesson.rules.find(v=>v.verdict==='avoid');
+      const why=x.p_stop!=null&&x.p_stop>MAX_STOP?`stop-first odds ${P(x.p_stop)} over the limit`:x.verdict==='FAIL'?(x.reasons||[]).join(', ')||'desk check failed':lk?`lesson: ${lk.label} lose on average`:'';
       if(AUTO==='safe'&&why)continue;
       const [h,m]=String(x.time||'').split(':').map(Number),at=isFinite(h)&&isFinite(m)?zDay(S.zone,day,h,m):Math.round(Date.now()/1000),sg=x.side==='short'?-1:1;
       const doc={team:s,day,sig:n,session:S.zone==='Europe/London'?'London':'New York',side:x.side||'long',status:'open',
@@ -603,12 +607,14 @@ function sigStatus(s,r){ // one plain line: what this team is doing and when a s
 function drawProps(){
   const el=$('props');let live=0;
   const rows=desks().map(s=>{const r=row(s)||{},x=proposal(s,r),team=agentsOn(s).map(a=>a.k).join(' '),c=DCOL[s]||'#22e06b';
-    if(!x)return `<div class="sgl" style="--c:${c}"><em style="color:${c}">${esc(SHORT[s]||nameOf(s))} · ${esc(team)}</em><span>${sigStatus(s,r)}</span></div>`;
+    const ll=lessonsLine(s,r);
+    if(!x)return `<div class="sgl" style="--c:${c}"><em style="color:${c}">${esc(SHORT[s]||nameOf(s))} · ${esc(team)}</em><span>${sigStatus(s,r)}</span>${ll?`<small class="lsl">${esc(ll)}</small>`:''}</div>`;
     if(!x.blocked)live++;
     const sell=x.side==='short';
     return `<div class="prop${x.blocked?' blk':' go'}" style="--c:${c}"><em style="color:${c}">${esc(SHORT[s]||nameOf(s))} team (${esc(team)}) · ${SIG(x)}${x.n>1?` · signal ${x.n} of ${MAXSIG}`:''}${x.blocked?'':' · waiting for your OK'}</em>
       <b class="pt">${BS(x).toUpperCase()} ${x.oz>0?LOTS(x.oz):''} at ${usd(x.entry)}</b>
       <div class="oc"><span class="down"><small>Stop</small>${usd(x.stop)}</span><span class="up"><small>Target</small>${usd(x.target)}</span><span><small>Stop first</small>${P(x.p_stop)}</span></div>
+      ${x.lesson?`<p class="lsn ${x.lesson.act}">${esc(lessonTxt(s,x.lesson,!!x.blocked))}</p>`:''}
       ${x.blocked?`<p class="down">Not offered: ${esc(x.blocked)}.</p>`:`<p class="note">You could lose ${usd(Math.abs(x.entry-x.stop)*x.oz)} or win ${usd(Math.abs(x.target-x.entry)*x.oz)} · target first ${P(x.p_target)}</p>
       <div class="row"><button class="btn big ${sell?'sell':'take'}" type="button" data-take="${esc(s)}">${sell?'Sell':'Buy'} (practice)</button><button class="btn big" type="button" data-skip="${esc(s)}">Skip</button></div>`}</div>`;}).join('');
   el.innerHTML=`<div class="wh"><h2>Trade signals${live?` <span class="bdg">${live} waiting</span>`:''}</h2><span>the agents propose · you decide${db?'':' · taking trades needs the app version'}</span></div>${rows}`;
@@ -724,10 +730,14 @@ function report(i){
   const past=o&&o.history?hs(o.history,o.side==='short'?'sells':'buys')+(q?hs(q.history,'sells'):''):'';
   const sgs=r.signals&&r.signals.length?r.signals:r.result?[r.result]:[];
   const done=sgs.map(x=>li(`Today's ${sgs.length>1?`signal ${x.n||1}: `:''}${BS(x)} in ${usd(x.entry)} · ${esc(STAT[x.outcome]||x.outcome)} at ${usd(x.exit)} (${x.R>0?'+':''}${x.R}R)`,esc(x.shares||''))).join('');
+  const L=r.lessons,lr=L&&L.rules?L.rules.map(x=>li(`${x.verdict==='avoid'?'<span class="down">weak</span>':'<span class="up">strong</span>'} ${esc(x.label)}: avg ${RR(x.avg_R)}`,`${x.n} past · ${x.wins} won`)).join('')
+    +(L.test?li(esc(L.test.helps?'Proven: skipping the weak ones helped, so the team skips them':L.test.skipped?'Not proven: skipping them would not have helped yet, so the team only warns':'Still collecting signals'),`tested on ${L.test.signals} later signals`):''):'';
+  const OUT={target:'target',stop:'stop',close:'flat'};
+  const rv=L&&L.recent?L.recent.slice(0,3).map(x=>li(`${esc(x.day.slice(5).replace('-','/'))} #${x.n} ${BS(x)} · ${OUT[x.outcome]||x.outcome} ${RR(x.R)}`,x.warned.length?(x.R<0?'the lessons had warned':'warned, but it worked'):(x.R<0?'no warning: a normal loss':'no warning'))).join(''):'';
   switch(a.role){
-    case 'Scout':return status+done+nw;
+    case 'Scout':return status+done+(rv?li('<b>Last trades, reviewed</b>','')+rv:'')+nw;
     case 'Planner':return plan+size+done+li(`Target ${esc(set.target_r??2)}R · stop ${esc(set.stop_rule||'or-mid')} · max loss ${usd(set.max_loss)}`,'desk rules');
-    case 'Oracle':return plan+odds+past+done;
+    case 'Oracle':return plan+odds+past+done+(lr?li('<b>What the team learned</b>','')+lr:'');
     default:return status+plan+odds+size+news.slice(0,1).map(h=>li(esc(h.title),'news')).join('');
   }
 }
@@ -839,7 +849,8 @@ function teamFacts(s){const r=row(s)||{},S=SHORT[s]||s,team=agentsOn(s).map(a=>a
   else if(goldIdle(s,r))t=`between sessions; next range ${n.zone} (${n.at} the user's time)`;
   else t=`waiting for the range ${n.zone} (${n.at} the user's time); no levels and no signal yet`;
   if(x)t+=x.blocked?`; a ${BS(x)} was blocked (${x.blocked})`:`; a ${BS(x)} at about ${usd(x.entry)} is waiting for the user's OK in the app`;
-  return `${S} team (${team}): ${t}.`;}
+  const ll=lessonsLine(s,r),lx=x&&x.lesson?' '+lessonTxt(s,x.lesson):'';
+  return `${S} team (${team}): ${t}.${ll?' '+ll+'.':''}${lx}`;}
 function factSheet(){const now=new Date(),tz=z=>now.toLocaleTimeString('en-GB',{timeZone:z,hour:'2-digit',minute:'2-digit'});
   const B=bankStats(),px=pxNow(),age=D.updated?Math.round((Date.now()-Date.parse(D.updated))/60000):null;
   return [`Time now: ${now.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'})} for the user, ${tz('Europe/London')} London, ${tz('America/New_York')} New York, ${now.toLocaleDateString('en-US',{timeZone:'America/New_York',weekday:'long'})}.`,
@@ -1046,7 +1057,7 @@ function euRow(r,key='europe',sym='XAU-L',session='London'){ // a session block,
   x.outcome=mo(e.outcome);x.outcome_short=mo(e.outcome_short);
   x.trade=e.trade&&{...e.trade,entry:m(e.trade.entry),stop:m(e.trade.stop),target:m(e.trade.target)};
   const ms=v=>v&&{...v,entry:m(v.entry),stop:m(v.stop),target:m(v.target),exit:m(v.exit)};
-  x.signals=(e.signals||[]).map(ms);x.setups=e.setups||null;
+  x.signals=(e.signals||[]).map(ms);x.setups=e.setups||null;x.lessons=e.lessons||null;
   x.result=ms(e.result);return x;
 }
 /* ---------- live engine: the desk's rule on live spot candles, every minute (app version) ---------- */
@@ -1091,13 +1102,32 @@ function liveSim(PL,start,entry,stop,target,k,side,L){ // 10,000 replays drawn l
   const step=Math.max(1,Math.floor(bands.length/24)),picked=bands.filter((_,i)=>i%step===0);if((bands.length-1)%step)picked.push(bands[bands.length-1]);
   const r4=x=>Math.round(x*1e4)/1e4,r2=x=>Math.round(x*100)/100;
   return {p_target:r4(nt/N),p_stop:r4(ns/N),p_neither:r4((N-nt-ns)/N),p_green:r4(green/N),median_close:r2(q(srt,.5)),p5_close:r2(q(srt,.05)),p95_close:r2(q(srt,.95)),avg_R:Math.round(sumR/N*1000)/1000,replays:N,bands:picked};}
+/* ---------- lessons: what each team learned from every signal it played (desk/learn.py) ---------- */
+function advise(L,sig,prev,hi,lo){ // the lessons that fit one signal; act: skip (proven), warn (not proven yet) or favour
+  if(!L||!L.rules||!sig||!(+sig.entry>0))return null;
+  const w=(hi-lo)/sig.entry*100,f={side:sig.side,first:(+sig.n||1)===1,after_stop:!!(prev&&(prev.status||prev.outcome)==='stop'),early:+sig.bar<=(L.early_bars||15),wide:L.width_mid==null?null:w>L.width_mid};
+  const hit=L.rules.filter(x=>Object.entries(x.cond).every(([k,v])=>f[k]===v));if(!hit.length)return null;
+  const av=hit.some(x=>x.verdict==='avoid');
+  return {act:av?(L.test&&L.test.helps?'skip':'warn'):'favour',rules:hit.slice(0,3).map(({label,verdict,n,avg_R})=>({label,verdict,n,avg_R}))};}
+const oracleOf=s=>(agentsOn(s).find(a=>a.role==='Oracle')||{}).k||'The oracle';
+const RR=x=>`${x>0?'+':x<0?'−':''}${Math.abs(+x).toFixed(2)}R`;
+function lessonTxt(s,l,blocked){ // one line on a signal card
+  if(!l)return '';const o=oracleOf(s),r=l.rules[0];
+  if(l.act==='favour')return `${o} learned: ${r.label} have done well (${r.n} past, avg ${RR(r.avg_R)}).`;
+  const bad=l.rules.find(x=>x.verdict==='avoid');
+  return l.act==='skip'?`${o} learned to skip this kind: ${bad.label} lost on average (${bad.n} past, avg ${RR(bad.avg_R)}).`
+    :`${o}'s warning: ${bad.label} lost on average (${bad.n} past, avg ${RR(bad.avg_R)}). Not proven yet${blocked?'':', so it\'s still offered'}.`;}
+function lessonsLine(s,r){ // what this team learned so far, in one line
+  const L=r&&r.lessons;if(!L||!L.test)return '';const t=L.test,bad=L.rules.filter(x=>x.verdict==='avoid'),good=L.rules.filter(x=>x.verdict==='favour');
+  const top=[bad[0]&&`weak: ${bad[0].label} (avg ${RR(bad[0].avg_R)})`,good[0]&&`strong: ${good[0].label} (avg ${RR(good[0].avg_R)})`].filter(Boolean).join(' · ');
+  return `Learned from ${L.memory} past signals${top?': '+top:': no clear pattern yet'} · ${t.helps?`tested on ${t.signals} later signals: skipping the weak ones helped (avg ${RR(t.kept_avg_R)} instead of ${RR(t.all_avg_R)}), so the team skips them`:t.skipped?`tested on ${t.signals} later signals: skipping would not have helped (avg ${RR(t.kept_avg_R)} instead of ${RR(t.all_avg_R)}), so it only warns`:'still collecting'}`;}
 function liveRow(s,x){ // the desk row, with status, levels and odds worked out now from live spot candles
   const L=LIVE_S[s];if(!LG||!L)return x;
   const st=zToday(L.zone,...L.o),now=Date.now()/1000,B=[];
   for(const b of LG.bars){const i=(b[0]-st)/300;if(Number.isInteger(i)&&i>=0&&i<L.nb&&b[0]+300<=now)B[i]=b;}
   let n=0;while(B[n])n++;
   if(n<3)return x; // no live range yet: the desk's view stands
-  const set=D.settings||{},key=[s,B[n-1][0],n,set.target_r,set.stop_rule,set.max_loss,set.budget,!!POOL].join('|');
+  const set=D.settings||{},key=[s,B[n-1][0],n,set.target_r,set.stop_rule,set.max_loss,set.budget,!!POOL,(((s==='XAU-L'?x.europe:x.newyork)||{}).lessons||{}).memory].join('|');
   if(!LIVE_C[key]){
     const Bs=B.slice(0,n),r=liveRun(Bs,L),k=n-1,PL=POOL&&POOL[L.name],ok=!!(PL&&PL.sessions>=15&&Array.isArray(PL.p)&&PL.p.length===L.nb);
     const H=((s==='XAU-L'?x.europe:x.newyork)||{}).history||{};
@@ -1109,13 +1139,15 @@ function liveRow(s,x){ // the desk row, with status, levels and odds worked out 
     const mk=(o,side,e,sp,tg,time,kind)=>{const z={...(o||none),side,entry:e,stop:sp,target:tg,time,until:L.flat,kind,history:H[side]||H};if(z.p_stop!=null)z.blocked=z.p_stop>MAX_STOP;return z;};
     const y={_live:1,status:r.status,range:{high:r.high,low:r.low},trade:null,result:null,outcome:null,outcome_short:null,reason:null,last_close:false,pct:null,live_bar:hm(k)};
     const plan=v=>({n:v.n,side:v.side,time:hm(v.bar),entry:v.entry,stop:v.stop,target:v.target,flat_by:L.flat,stop_label:set.stop_rule,...sz(v.entry,v.stop)});
-    y.signals=r.signals.map(v=>({...plan(v),outcome:v.status,exit:v.exit,R:Math.round(v.R*100)/100}));
+    const LS=((s==='XAU-L'?x.europe:x.newyork)||{}).lessons||x.lessons;
+    y.signals=r.signals.map((v,j)=>({...plan(v),outcome:v.status,exit:v.exit,R:Math.round(v.R*100)/100,lesson:advise(LS,v,r.signals[j-1],r.high,r.low)}));
     y.setups={max:MAXSIG,done:r.signals.length,armed:r.armed};if(y.signals.length)y.result=y.signals[y.signals.length-1];
     if(r.status==='waiting'&&k<L.eu){
       for(const [side,f,e,kind] of [['long','outcome',r.high,'if it breaks out'],['short','outcome_short',r.low,'if it breaks down']]){
-        const [sp,tg,risk]=lvls(r.high,r.low,e,side);y[f]=mk(ok&&risk>0&&k<L.last?liveSim(PL,e,e,sp,tg,k,side,L):null,side,e,sp,tg,hm(k+1),kind);}
+        const [sp,tg,risk]=lvls(r.high,r.low,e,side);y[f]=mk(ok&&risk>0&&k<L.last?liveSim(PL,e,e,sp,tg,k,side,L):null,side,e,sp,tg,hm(k+1),kind);
+        y[f].lesson=advise(LS,{n:r.signals.length+1,side,bar:k+1,entry:e},r.signals[r.signals.length-1],r.high,r.low);}
     }else if(r.status==='triggered'){
-      const t=y.trade=plan(r);
+      const t=y.trade=plan(r);t.lesson=advise(LS,r,r.signals[r.signals.length-1],r.high,r.low);
       y.outcome=mk(ok&&k<L.last?liveSim(PL,Bs[k][4],r.entry,r.stop,r.target,k,r.side,L):null,r.side,r.entry,r.stop,r.target,t.time,r.side==='long'?'breakout':'breakdown');
       if(y.outcome.blocked){t.verdict='FAIL';t.reasons=t.reasons.concat([`stop-first odds ${P(y.outcome.p_stop)} are above the 67% limit`]);}}
     for(const k2 of Object.keys(LIVE_C))if(k2.startsWith(s+'|'))delete LIVE_C[k2];
@@ -1233,8 +1265,102 @@ function nyClock(){
 
 /* ---------- events ---------- */
 $('bh').innerHTML=hole();
+/* ---------- the black hole, ray-traced on the graphics card (WebGL) ----------
+   Light is bent by the hole's gravity on its way to you (Schwarzschild geodesics, integrated per pixel):
+   the disk behind the hole shows above and below it, a thin photon ring hugs the shadow, the side of the
+   disk that spins towards you is brighter and bluer (Doppler beaming) and the stars behind are lensed.
+   Falls back to the drawn (SVG) black hole if WebGL is missing; pauses off-screen; 30 frames a second at most. */
+var BHGL=null;
+(function(){
+  const cv=$('bhgl'),svg=$('bh'),box=svg.closest('.hole');let gl=null;
+  try{gl=cv.getContext('webgl',{alpha:false,antialias:false,depth:false,powerPreference:'low-power',preserveDrawingBuffer:false});}catch(_){}
+  if(!gl)return;
+  const VS='attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
+  const FS=`
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+uniform vec2 C;uniform float K;uniform float T;uniform int Q;
+const float D0=22.,F=700.,RIN=3.,ROUT=8.5;
+float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+float h31(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*vn(p);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.5;}return s;}
+vec3 bb(float t){t=clamp(t,10.,400.);/* kelvin / 100 to rgb */
+  float r=t<=66.?1.:clamp(1.2929*pow(t-60.,-.1332),0.,1.);
+  float g=t<=66.?clamp(.39*log(t)-.6318,0.,1.):clamp(1.1299*pow(t-60.,-.0755),0.,1.);
+  float b=t>=66.?1.:t<=19.?0.:clamp(.5432*log(t-10.)-1.1963,0.,1.);return vec3(r,g,b);}
+float stars(vec3 d,float n,float th){vec3 q=d*n,id=floor(q),f=fract(q)-.5;float h=h31(id);if(h<th)return 0.;
+  vec3 o=vec3(h31(id+7.1),h31(id+3.7),h31(id+1.3))-.5;float r=length(f-o*.6);
+  return smoothstep(.16,0.,r)*(h-th)/(1.-th);}
+vec3 sky(vec3 d){
+  float s=stars(d,140.,.985)*2.2+stars(d,330.,.975)*.9+stars(d,700.,.97)*.35;
+  float tw=.75+.25*sin(T*2.+h31(floor(d*140.))*40.);
+  vec3 c=vec3(s*tw)*mix(vec3(1.,.85,.75),vec3(.8,.9,1.),h31(floor(d*140.)+2.));
+  float n=fbm(d.xy*2.2+d.z*1.3),m=fbm(d.yz*3.1-5.);
+  c+=vec3(.01,.06,.035)*smoothstep(.5,.9,n)+vec3(.09,.01,.025)*smoothstep(.55,.95,m);
+  return c;}
+vec4 disk(vec3 p,vec3 rd){
+  float r=length(p.xz);if(r<RIN||r>ROUT)return vec4(0.);
+  float ph=atan(p.z,p.x),w=.9*pow(r,-1.5),P=40.,t1=mod(T,P),t2=mod(T+P*.5,P),k=abs(t1/P*2.-1.);
+  vec2 a=vec2(cos(ph-w*t1),sin(ph-w*t1))*r,b=vec2(cos(ph-w*t2),sin(ph-w*t2))*r;
+  float lr=log(r);
+  float nz=mix(fbm(a*1.3+vec2(lr*6.)),fbm(b*1.3+vec2(lr*6.)+19.),k);
+  float rings=.55+.45*sin(lr*38.+nz*5.);
+  float dens=smoothstep(RIN,RIN+.5,r)*smoothstep(ROUT,ROUT-3.5,r)*(.35+.9*nz*rings);
+  float temp=pow(r/RIN,-.75)*pow(max(1.-sqrt(RIN/r),0.)+.02,.25);       /* thin-disk temperature profile */
+  vec3 tg=normalize(vec3(-p.z,0.,p.x));float v=sqrt(.5/(r-1.)),cs=dot(tg,-rd);
+  float g=sqrt(1.-1./r)/(inversesqrt(1.-v*v)*(1.-v*cs));           /* Doppler and gravitational shift */
+  vec3 col=bb(48.*temp*g*1.25)*pow(g,4.)*temp*temp*3.2;
+  return vec4(col*dens,clamp(dens*1.2,0.,1.));}
+void main(){
+  vec2 x=(gl_FragCoord.xy-C)/K;float ro=.1396;x=mat2(cos(ro),sin(ro),-sin(ro),cos(ro))*x;
+  float el=.2;vec3 cam=vec3(0.,sin(el),-cos(el))*D0,fw=normalize(-cam),rt=normalize(cross(vec3(0,1,0),fw)),up=cross(fw,rt);
+  vec3 rd=normalize(fw+(x.x*rt+x.y*up)/F),p=cam;
+  vec3 col=vec3(0.);float al=0.,rmin=1e3;bool hole=false;
+  vec3 h=cross(p,rd);float h2=dot(h,h);
+  for(int i=0;i<300;i++){
+    if(i>=Q)break;
+    float r=length(p);rmin=min(rmin,r);
+    if(r<1.){hole=true;break;}
+    if(r>D0+6.&&dot(p,rd)>0.)break;
+    float dt=clamp(.07*r*min(1.,r-.8),.02,1.6);
+    vec3 acc=-1.5*h2*p/pow(r,5.);
+    vec3 np=p+rd*dt+.5*acc*dt*dt;rd=normalize(rd+acc*dt);
+    if(p.y*np.y<0.){vec3 hp=mix(p,np,p.y/(p.y-np.y));vec4 d=disk(hp,rd);col+=(1.-al)*d.rgb;al+=(1.-al)*d.a;if(al>.97)break;}
+    p=np;}
+  if(!hole&&al<.97)col+=(1.-al)*sky(rd);
+  if(!hole)col+=vec3(1.,.6,.4)*.9*exp(-abs(rmin-1.5)*14.)*(1.-al);          /* glow of light skimming the photon sphere */
+  col=1.-exp(-col*1.9);col=pow(col,vec3(.9));
+  gl_FragColor=vec4(col,1.);}`;
+  const sh=(t,src)=>{const s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){console.warn(gl.getShaderInfoLog(s));return null;}return s;};
+  const vs=sh(gl.VERTEX_SHADER,VS),fs=sh(gl.FRAGMENT_SHADER,FS);if(!vs||!fs)return;
+  const pr=gl.createProgram();gl.attachShader(pr,vs);gl.attachShader(pr,fs);gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))return;
+  gl.useProgram(pr);const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+  const ap=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(ap);gl.vertexAttribPointer(ap,2,gl.FLOAT,false,0,0);
+  const U={C:gl.getUniformLocation(pr,'C'),K:gl.getUniformLocation(pr,'K'),T:gl.getUniformLocation(pr,'T'),Q:gl.getUniformLocation(pr,'Q')};
+  let q=Math.min(devicePixelRatio||1,1.5)*(innerWidth<700?.6:.75),steps=220,run=false,raf=0,last=0,t0=performance.now(),slow=0,frames=0,lost=false;
+  function size(){const w=svg.clientWidth,h=svg.clientHeight;if(!w||!h)return;
+    cv.style.left=svg.offsetLeft+'px';cv.style.top=svg.offsetTop+'px';cv.style.width=w+'px';cv.style.height=h+'px';
+    cv.width=Math.max(1,Math.round(w*q));cv.height=Math.max(1,Math.round(h*q));gl.viewport(0,0,cv.width,cv.height);
+    const k=Math.min(w/600,h/560),ox=(w-600*k)/2,oy=(h-560*k)/2;
+    gl.uniform2f(U.C,(ox+300*k)*q,cv.height-(oy+280*k)*q);gl.uniform1f(U.K,k*q);}
+  function draw(now){if(lost)return;gl.uniform1f(U.T,(now-t0)/1000);gl.uniform1i(U.Q,steps);gl.drawArrays(gl.TRIANGLES,0,3);}
+  function loop(now){raf=0;if(!run)return;raf=requestAnimationFrame(loop);
+    const dt=now-last;if(dt<32)return;
+    if(last&&dt>90&&++slow>8&&(q>.35||steps>120)){slow=0;if(q>.35){q*=.8;size();}else steps-=40;} // a slow device: fewer pixels, then fewer steps
+    else if(dt<60)slow=Math.max(0,slow-1);
+    last=now;draw(now);}
+  box.classList.add('gl');size();draw(performance.now());
+  if('ResizeObserver' in window)new ResizeObserver(()=>{size();draw(performance.now());}).observe(svg);else addEventListener('resize',()=>{size();draw(performance.now());});
+  cv.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;run=false;box.classList.remove('gl');});
+  BHGL={run(on){run=on&&!lost;if(run&&!raf){last=0;raf=requestAnimationFrame(loop);}}};
+})();
 (function(){const svg=$('bh'),box=svg.closest('.hole'),rm=matchMedia('(prefers-reduced-motion: reduce)');let vis=true;
-  const set=()=>{const go=vis&&!document.hidden&&!rm.matches;box.classList.toggle('still',!go);try{go?svg.unpauseAnimations():svg.pauseAnimations();}catch(_){}};
+  const set=()=>{const go=vis&&!document.hidden&&!rm.matches;box.classList.toggle('still',!go);try{go?svg.unpauseAnimations():svg.pauseAnimations();}catch(_){}BHGL&&BHGL.run(go);};
   if('IntersectionObserver' in window)new IntersectionObserver(e=>{vis=e[0].isIntersecting;set();}).observe(box);
   document.addEventListener('visibilitychange',set);rm.addEventListener&&rm.addEventListener('change',set);set();})();
 $('stars').addEventListener('click',e=>{const g=e.target.closest('.star');if(g){e.stopPropagation();AM===+g.dataset.i?closeMenu():openMenu(+g.dataset.i);}});

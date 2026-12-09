@@ -30,6 +30,8 @@ import statistics
 import urllib.request
 from zoneinfo import ZoneInfo
 
+from learn import advice, learn
+
 OR_BARS = 3
 REPLAYS, BAND_PATHS, WINDOW = 10000, 2000, 2
 BAND_Q = (0.05, 0.25, 0.5, 0.75, 0.95)
@@ -259,7 +261,8 @@ def session_desk(S, st, now_utc=None, bars=None):
         return dict(base, status="error", reason=str(e)[:120])
     nb = S["bars"]
     days = sessions(bars, now, S)
-    past = [f for d, D in sorted(days.items()) if d < day and (f := filled(D, nb)) and sum(b is not None for b in D) >= nb - 5]
+    past_d = [(d, f) for d, D in sorted(days.items()) if d < day and (f := filled(D, nb)) and sum(b is not None for b in D) >= nb - 5]
+    past = [f for d, f in past_d]
     pool = [[] for _ in range(nb)]
     for D in past:
         for i in range(1, nb):
@@ -269,7 +272,9 @@ def session_desk(S, st, now_utc=None, bars=None):
                    "open": list(S["open"]), "zone": str(S["zone"]),
                    # each slot: flat [high, low, close, ...] as (ratio to the previous close - 1) x 100,000
                    "p": [[round((x - 1) * 1e5) for o, h, l, c in pool[i] for x in (h, l, c)] for i in range(nb)]}
-    sigs = [x for D in past for x in run_rule(D, st, S)["signals"]]
+    runs = [dict(run_rule(D, st, S), day=d) for d, D in past_d]
+    sigs = [x for r in runs for x in r["signals"]]
+    lessons = learn(runs)
     history = _hist(sigs, len(past))
     history["long"] = _hist([h for h in sigs if h["side"] == "long"], len(past))
     history["short"] = _hist([h for h in sigs if h["side"] == "short"], len(past))
@@ -295,7 +300,10 @@ def session_desk(S, st, now_utc=None, bars=None):
         t.update(size(x["entry"], x["stop"], st))
         return t
 
-    done = [dict(plan(x), outcome=x["status"], exit=r2(x["exit"]), R=round(x["R"], 2)) for x in s["signals"]]
+    done = [dict(plan(x), outcome=x["status"], exit=r2(x["exit"]), R=round(x["R"], 2),
+                 lesson=advice(lessons, x, s["signals"][j - 1] if j else None, s["high"], s["low"]))
+            for j, x in enumerate(s["signals"])]
+    out["lessons"] = lessons
     out["signals"] = done
     out["setups"] = {"max": MAX_SETUPS, "done": len(done), "armed": s["armed"]}
     if done:
@@ -310,10 +318,13 @@ def session_desk(S, st, now_utc=None, bars=None):
             stop, target, risk = levels(s["high"], s["low"], entry, st, side)
             o = simulate(pool, entry, entry, stop, target, k, side, S) if ok and risk > 0 and k < S["last"] else None
             out[key] = dict(o or none, side=side, entry=r2(entry), stop=r2(stop), target=r2(target), time=hm(k + 1, S),
-                            until=S["flat_txt"], kind=kind, history=history[side])
+                            until=S["flat_txt"], kind=kind, history=history[side],
+                            lesson=advice(lessons, {"n": len(s["signals"]) + 1, "side": side, "bar": k + 1, "entry": entry},
+                                          s["signals"][-1] if s["signals"] else None, s["high"], s["low"]))
     elif s["status"] == "triggered":
         side = s["side"]
         t = out["trade"] = plan(s)
+        t["lesson"] = advice(lessons, s, s["signals"][-1] if s["signals"] else None, s["high"], s["low"])
         o = simulate(pool, last["c"], s["entry"], s["stop"], s["target"], k, side, S) if ok and k < S["last"] else None
         out["outcome"] = dict(o or none, side=side, entry=t["entry"], stop=t["stop"], target=t["target"], time=t["time"],
                               until=S["flat_txt"], kind="breakout" if side == "long" else "breakdown", history=history[side])

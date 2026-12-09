@@ -90,3 +90,26 @@ The practice account has an "Auto-take signals" switch (stored in the app's data
 ## Your own trades, taken by themselves
 
 In "+ New trade" you can pick **At my price** instead of **Now**: set the entry price, stop, target and size, tap "Auto-buy/Auto-sell … when gold reaches …", and the order waits in your practice account. The app takes it by itself the moment gold reaches that price: it checks the live price every minute while the app is open, and the 5-minute candles since the order when you come back, so a touch while the app was closed still counts (filled at your entry price). From then on it is an ordinary open trade with the usual stop/target check. A waiting order lasts 24 hours; "Cancel order" (tap twice) removes it sooner. Practice money only.
+
+## Lessons: the teams learn from every trade
+
+`desk/learn.py` remembers every signal each team has played (London and New York
+learn separately) with a few plain facts: buy or sell, first signal or a repeat,
+right after a stopped-out one, first hour or later, narrow or wide range day.
+Groups of at least 20 signals that averaged -0.25R or worse become "weak", +0.25R
+or better "strong". Each desk run adds the newest days, so the lessons keep moving.
+
+A lesson only changes what a team does once it is proven: the lessons are
+replayed walk-forward (each day only knows the days before it). If skipping the
+weak signals would have improved the average R, the team skips them (and
+"Safe ones" auto-take leaves them out); until then the oracle only warns on the
+signal card. The Scout reviews the last trades ("the lessons had warned" or "a
+normal loss"), the Oracle lists what the team learned, and the chat knows it too.
+
+## The black hole
+
+Drawn on the graphics card (WebGL): every pixel follows a light ray bent by the
+hole's gravity, so the disk behind the hole shows above and below it, the side
+spinning towards you is brighter and bluer, and the stars behind are lensed. It
+runs at most 30 frames a second, lowers its resolution on slow devices, pauses
+when off-screen, and falls back to the drawn version without WebGL.
