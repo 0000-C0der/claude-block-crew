@@ -71,6 +71,9 @@ h1{font:700 clamp(22px,3.6vw,34px)/1 Sora,system-ui,sans-serif;margin:0;color:va
 .to button[aria-selected=true]{background:var(--c);color:#000;border-color:var(--c)}
 .msg .who{font:700 13px Sora,sans-serif;margin-right:4px}
 /* own trade */
+.auto{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:2px 0 6px}.auto small{color:var(--mute);font:600 13px Inter,sans-serif;margin-right:4px}
+.auto button{font:700 13px Sora,sans-serif;min-height:38px;padding:0 14px;border-radius:999px;border:1px solid #ffffff26;background:none;color:var(--mute);cursor:pointer}
+.auto button[aria-pressed=true]{background:var(--holo);border-color:var(--holo);color:#000}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 10px}
 .seg button{font:700 14px Sora,sans-serif;min-height:44px;border-radius:3px;border:1px solid #ffffff26;background:none;color:var(--mute);cursor:pointer}
 .seg [data-side=long][aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#000}
@@ -528,6 +531,29 @@ async function decide(s,take){
     entry:+x.entry.toFixed(2),stop:+x.stop.toFixed(2),target:+x.target.toFixed(2),oz:x.oz,p_stop:x.p_stop,p_target:x.p_target??null,
     taken_at:Math.round(Date.now()/1000),src:feed(),practice:true};
   try{await db.doc('trades/'+day+'-'+s+(x.n>1?'-'+x.n:'')).set(doc);}catch(e){note('Could not save the trade.');}}
+/* auto-take: every signal the teams find goes into the practice account by itself (practice money only).
+   Signals that ran while the app was closed are added the next time it opens, at the signal's own prices. */
+var AUTO='all',prefsIn=false,tradesIn=false;const autoBusy=new Set();
+const AUTO_TXT={off:'Off',safe:'Safe ones',all:'All'};
+function setAuto(v){if(!AUTO_TXT[v])return;AUTO=v;drawBank();if(db)db.doc('desk/prefs').set({auto:v,at:new Date().toISOString()}).catch(()=>{});autoSync();}
+function autoSync(){
+  if(!db||!tradesIn||!prefsIn||AUTO==='off')return;
+  const set=D.settings||{},ML=+set.max_loss||100;
+  for(const s of ['XAU-L','XAU-N']){const r=row(s),S=SESS[s];if(!r||!S||r.status==='idle'||r.last_close)continue;
+    const day=tday(s),o=r.outcome||{};
+    const list=(r.signals||[]).map(x=>({...x,done:true})).concat(r.status==='triggered'&&r.trade?[{...r.trade,n:sigNo(r),p_stop:o.p_stop,p_target:o.p_target}]:[]);
+    for(const x of list){const n=+x.n||1,id=day+'-'+s+(n>1?'-'+n:'');
+      if(sigTrade(s,n)||autoBusy.has(id)||!(+x.entry>0)||!(+x.stop>0)||!(+x.target>0))continue;
+      const risk=Math.abs(x.entry-x.stop),oz=risk>0?Math.floor(ML/risk+1e-9):0;if(oz<1)continue;
+      const why=x.p_stop!=null&&x.p_stop>MAX_STOP?`stop-first odds ${P(x.p_stop)} over the limit`:x.verdict==='FAIL'?(x.reasons||[]).join(', ')||'desk check failed':'';
+      if(AUTO==='safe'&&why)continue;
+      const [h,m]=String(x.time||'').split(':').map(Number),at=isFinite(h)&&isFinite(m)?zDay(S.zone,day,h,m):Math.round(Date.now()/1000),sg=x.side==='short'?-1:1;
+      const doc={team:s,day,sig:n,session:S.zone==='Europe/London'?'London':'New York',side:x.side||'long',status:'open',
+        entry:+(+x.entry).toFixed(2),stop:+(+x.stop).toFixed(2),target:+(+x.target).toFixed(2),oz,p_stop:x.p_stop??null,p_target:x.p_target??null,
+        taken_at:at,src:feed(),practice:true,auto:true,flagged:why||null};
+      if(x.done){const st={stop:'stop',target:'target',close:'flat'}[x.outcome];if(!st||!(+x.exit>0))continue;
+        Object.assign(doc,{status:st,exit:+(+x.exit).toFixed(2),exit_at:null,R:+(+x.R||0).toFixed(2),pnl:+((x.exit-doc.entry)*oz*sg).toFixed(2)});}
+      autoBusy.add(id);db.doc('trades/'+id).set(doc).catch(()=>autoBusy.delete(id));}}}
 function settle(){ // check your open trades against the live 5-minute candles; close them on stop, target or the session's end
   if(!db)return;
   for(const t of trades.filter(t=>t.status==='open')){const BARS=barsFor(t);if(!BARS||BARS.length<2)continue;
@@ -588,11 +614,13 @@ function drawBank(){ // the practice account: balance, today, open trades, and e
   const tl=trades.filter(t=>t.status!=='skipped').slice(0,20).map(t=>{const op=t.status==='open',v=op?pnlOpen(t):pnl(t),px=op?pxOf(t):null;
     return `<span class="${op?'o':v>0?'w':v<0?'l':''}${tradePick()===t?' on':''}" data-tg="${esc(t.id)}" tabindex="0" role="button" aria-label="Show the chart of this trade">
       <em>${op?'<i class="tglv"></i>Open':esc(TST[t.status]||t.status)}</em><b>${money(v||0)}</b>
-      <small>${BS(t).toUpperCase()} ${LOTS(+t.oz||0)} · ${t.own?'my own':esc(SHORT[t.team]||t.session||'')} · ${esc(String(t.day||'').slice(5).replace('-','/'))}</small>
+      <small>${BS(t).toUpperCase()} ${LOTS(+t.oz||0)} · ${t.own?'my own':esc(SHORT[t.team]||t.session||'')+(t.sig>1?' #'+t.sig:'')+(t.auto?' · auto':'')+(t.flagged?' · flagged':'')} · ${esc(String(t.day||'').slice(5).replace('-','/'))}</small>
       <small>${usd(t.entry)} → ${op?(px!=null?usd(px):'–'):usd(t.exit)}</small>
       ${op&&db?`<button type="button" class="btn sm${armed('close:'+t.id)?' armed':''}" data-close="${esc(t.id)}">${armed('close:'+t.id)?`Tap again: close at ${px!=null?usd(px):'–'}`:'Close now'}</button>`:''}</span>`;}).join('');
   const skipped=trades.filter(t=>t.status==='skipped').length,stuck=open.filter(t=>!barsFor(t));
   $('bank').innerHTML=`<div class="wh"><h2>Practice account</h2><button class="btn main" type="button" id="ownbtn">+ New trade</button></div>
+   ${db?`<div class="auto" role="group" aria-label="Auto-take the crew's signals"><small>Auto-take signals</small>${Object.keys(AUTO_TXT).map(v=>`<button type="button" data-auto="${v}" aria-pressed="${AUTO===v}">${AUTO_TXT[v]}</button>`).join('')}</div>
+   <p class="note">${AUTO==='all'?'Every signal the London and New York teams find goes into this account by itself, also the ones the safety rules flag (marked "flagged").':AUTO==='safe'?'Signals that pass the safety rules go into this account by itself; flagged ones wait for your OK.':'Off: you take or skip each signal yourself.'}</p>`:''}
    <div class="bk">
     <div class="main"><small>Balance</small><b class="${cl(net)}">${usd(start+net)}</b></div>
     <div><small>Today</small><b class="${cl(day)}">${money(day)}</b></div>
@@ -1163,7 +1191,7 @@ function draw(d){
   $('big').textContent=W().length?`${T.length}/${desks().length}`:'–';
   $('small').textContent='in a trade';
   $('fine').textContent=(D.replay_of?`Replay ${D.replay_of} NY · `:'')+'Practice only · no broker · delayed data · not financial advice';
-  choose(who);nyClock();settle();updateOwn();briefMaybe();
+  choose(who);nyClock();settle();autoSync();updateOwn();briefMaybe();
   {const t=$('atask');if(t&&!t.hidden&&t.dataset.i!=null)showTask(+t.dataset.i,true);}
 }
 function nyClock(){
@@ -1192,7 +1220,7 @@ document.addEventListener('click',e=>{if(AM>=0&&!e.target.closest('#amenu,.star'
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&AM>=0){const i=AM;closeMenu();const g=document.querySelector(`.star[data-i="${i}"]`);g&&g.focus();}});
 $('desks').addEventListener('click',e=>{const b=e.target.closest('.dk');if(!b)return;const s=b.dataset.s;if(symOf(AG[who].k)!==s){const i=AG.findIndex(a=>symOf(a.k)===s);if(i>=0)choose(i);}});
 $('mkt').addEventListener('click',e=>{if(e.target.id==='rf'){liveNow(true);refresh();}});
-document.addEventListener('click',e=>{if(e.target.id==='ownbtn'){openOwn();return;}const c=e.target.closest('[data-close]');if(c){closeNow(c.dataset.close);return;}
+document.addEventListener('click',e=>{if(e.target.id==='ownbtn'){openOwn();return;}const au=e.target.closest('[data-auto]');if(au){setAuto(au.dataset.auto);return;}const c=e.target.closest('[data-close]');if(c){closeNow(c.dataset.close);return;}
   const g=e.target.closest('[data-tg]');if(g){TG=g.dataset.tg;drawBank();const n=$('tg');n&&n.scrollIntoView({block:'nearest',behavior:'smooth'});}});
 document.addEventListener('keydown',e=>{const g=e.target.closest&&e.target.closest('[data-tg]');if(g&&(e.key==='Enter'||e.key===' ')&&e.target===g){e.preventDefault();g.click();}});
 $('sigbar').addEventListener('click',()=>$('props').scrollIntoView({behavior:'smooth',block:'start'}));
@@ -1346,7 +1374,9 @@ if(window.claude&&claude.use){
       try{const x=sn&&(typeof sn.data==='function'?sn.data():sn);if(!x||typeof x.json!=='string')return;
         const n=JSON.parse(x.json);if(!D.updated||String(n.updated)>=String(D.updated)){if(busy&&n.updated!==D.updated)busy=0;draw(n);}}catch(_){}
     },()=>{});
-    d.collection('trades').orderBy('taken_at','desc').limit(200).onSnapshot(snap=>{trades=snap.docs.map(x=>({id:x.id,...x.data()}));BR.loaded=true;draw(RAW);},()=>{});
+    d.collection('trades').orderBy('taken_at','desc').limit(200).onSnapshot(snap=>{trades=snap.docs.map(x=>({id:x.id,...x.data()}));tradesIn=true;BR.loaded=true;draw(RAW);},()=>{});
+    d.doc('desk/prefs').onSnapshot(sn=>{try{const x=sn&&(typeof sn.data==='function'?sn.data():sn);if(x&&AUTO_TXT[x.auto])AUTO=x.auto;}catch(_){}
+      prefsIn=true;drawBank();autoSync();},()=>{prefsIn=true;autoSync();});
     d.collection('chats').onSnapshot(snap=>{for(const x of snap.docs){const v=x.data()||{};if(!thinking[x.id])loadChat(x.id,v.msgs,v.at);}drawAgent();},()=>{});
     d.collection('orders').orderBy('at','desc').limit(12).onSnapshot(snap=>{orders=snap.docs.map(x=>({id:x.id,...x.data()}));drawAgent();},()=>{});
     drawAgent();
