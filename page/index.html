@@ -33,6 +33,7 @@ h1{font:700 clamp(22px,3.6vw,34px)/1 Sora,system-ui,sans-serif;margin:0;color:va
 .mkt{font:600 15px Inter,sans-serif;color:var(--mute);display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px}
 .mkt b{font:500 18px Sora,sans-serif;color:var(--ink)}
 .age.old{color:var(--gold)}
+.age.lv{color:#22e06b}
 .rf,.tv{display:inline-flex;align-items:center;min-height:38px;padding:0 12px;border:1px solid var(--holo);border-radius:3px;background:none;color:var(--holo);text-decoration:none;font:700 12px Sora,sans-serif;white-space:nowrap;cursor:pointer}
 .rf:disabled{opacity:.6;cursor:default}
 .grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
@@ -917,6 +918,18 @@ function parseLive(payload){
     const v=a.slice(1,5).map(Number);return v.every(x=>isFinite(x)&&x>0&&x<1e6)&&v[1]>=v[2]?[t,...v]:null;}).filter(Boolean).sort((x,y)=>x[0]-y[0]);
   return bars.length>1?bars:null;
 }
+function liveFresh(){ // is the newest live candle current? (gold trades about 23 h a day on weekdays)
+  if(!LG)return {ok:false,min:null};const b=LG.bars[LG.bars.length-1],min=Math.max(0,Math.round((Date.now()/1000-b[0]-300)/60));
+  return {ok:!goldOpen()||min<=10,min};}
+let LGcall=0;
+async function liveNow(force){ // one direct fetch of the live candles, besides the every-minute watch
+  if(!mcp||(!force&&Date.now()-LGcall<45000))return;LGcall=Date.now();
+  try{const r=await mcp.callTool('Twelve Data','get_time_series',{symbol:'XAU/USD',interval:'5min',outputsize:600});
+    const bars=parseLive(r&&r.payload);
+    if(bars&&(!LG||bars[bars.length-1][0]>=LG.bars[LG.bars.length-1][0])){LG={bars,at:Date.now()};LGerr='';draw(RAW);}
+    else if(!bars&&!LG){LGerr='Twelve Data sent no candles';nyClock();}}
+  catch(e){if(!LG){const c=e&&e.code;LGerr=c==='needs_reauth'?'reconnect Twelve Data in Settings → Connectors':c==='server_not_connected'?'add Twelve Data in Settings → Connectors':c==='approval_required'||c==='not_in_manifest'?'allow Twelve Data for this page':'Twelve Data did not answer';}nyClock();}
+}
 function liveAdj(r){ // spot/futures ratio at the desk's price time, so the futures-based levels sit on the spot price
   const c=r&&r.cfd;if(!LG||!c||!c.price)return 1;
   const pt=c.price_time||0;let b=null;for(const x of LG.bars){if(x[0]<=pt)b=x;}
@@ -1159,7 +1172,10 @@ function nyClock(){
   const open=usOpen(),gold=goldOpen();
   const age=D.updated?Math.round((Date.now()-Date.parse(D.updated))/60000):null;
   const ago=age==null?'':age<1?'now':age<60?age+' min ago':age<1440?Math.round(age/60)+' h ago':Math.round(age/1440)+' d ago';
-  $('mkt').innerHTML=`<span>Gold ${gold?'<span class="up">● open</span>':'○ closed'} · US stocks ${open?'<span class="up">● open</span>':'○ closed'} · New York <b>${f}</b></span>${ago?`<span class="age${age>90&&open?' old':''}">data ${ago}</span>`:''}${mcp?`<button class="rf" id="rf" type="button" aria-label="Fetch live data"${busy?' disabled':''}>${busy?'fetching…':'⟳ live'}</button>`:''}`;
+  const lf=liveFresh(),tm=x=>new Date(x).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'});
+  const live=LG?(lf.ok?`<span class="age lv">● gold live ${tm(LG.at)}</span>`:`<span class="age old">gold feed ${lf.min} min behind · re-checking</span>`)
+    :mcp?`<span class="age old">live gold off${LGerr?': '+esc(LGerr):' · loading'} · prices from the desk</span>`:'';
+  $('mkt').innerHTML=`<span>Gold ${gold?'<span class="up">● open</span>':'○ closed'} · US stocks ${open?'<span class="up">● open</span>':'○ closed'} · New York <b>${f}</b></span>${live}${ago?`<span class="age${!LG&&age>75&&gold?' old':''}">signals checked ${ago}</span>`:''}${mcp?`<button class="rf" id="rf" type="button" aria-label="Fetch live gold now and start a desk run"${busy?' disabled':''}>${busy?'fetching…':'⟳ live'}</button>`:''}`;
 }
 
 /* ---------- events ---------- */
@@ -1175,7 +1191,7 @@ $('atask').addEventListener('click',e=>{const b=e.target.closest('[data-at]');if
 document.addEventListener('click',e=>{if(AM>=0&&!e.target.closest('#amenu,.star'))closeMenu();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&AM>=0){const i=AM;closeMenu();const g=document.querySelector(`.star[data-i="${i}"]`);g&&g.focus();}});
 $('desks').addEventListener('click',e=>{const b=e.target.closest('.dk');if(!b)return;const s=b.dataset.s;if(symOf(AG[who].k)!==s){const i=AG.findIndex(a=>symOf(a.k)===s);if(i>=0)choose(i);}});
-$('mkt').addEventListener('click',e=>{if(e.target.id==='rf')refresh();});
+$('mkt').addEventListener('click',e=>{if(e.target.id==='rf'){liveNow(true);refresh();}});
 document.addEventListener('click',e=>{if(e.target.id==='ownbtn'){openOwn();return;}const c=e.target.closest('[data-close]');if(c){closeNow(c.dataset.close);return;}
   const g=e.target.closest('[data-tg]');if(g){TG=g.dataset.tg;drawBank();const n=$('tg');n&&n.scrollIntoView({block:'nearest',behavior:'smooth'});}});
 document.addEventListener('keydown',e=>{const g=e.target.closest&&e.target.closest('[data-tg]');if(g&&(e.key==='Enter'||e.key===' ')&&e.target===g){e.preventDefault();g.click();}});
@@ -1202,6 +1218,7 @@ fetch('pools.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{ // 
   if(d&&typeof d==='object'&&['London','New York'].every(n=>!d[n]||Array.isArray(d[n].p)&&d[n].p.every(a=>Array.isArray(a)&&a.every(Number.isFinite)))){POOL=d;draw(RAW);}}).catch(()=>{});
 fetch('trading.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&(!D.updated||String(d.updated)>=String(D.updated)))draw(d)}).catch(()=>{});
 setInterval(nyClock,15000);
+setInterval(()=>{if(!mcp||document.hidden)return;const lf=liveFresh();if(!LG||!lf.ok||Date.now()-LG.at>150000)liveNow();},60000); // the watch can stall: fetch directly
 
 /* ---------- home screen ---------- */
 {
@@ -1312,13 +1329,16 @@ if(window.claude&&claude.use){
     let first=true;
     const unwatch=m.watchTool('Twelve Data','get_time_series',{symbol:'XAU/USD',interval:'5min',outputsize:600},ev=>{
       if(ev.type==='data'){const bars=parseLive(ev.result&&ev.result.payload);if(!bars)return;
-        LG={bars,at:(ev.result.cache&&ev.result.cache.storedAt)||Date.now()};LGerr='';draw(RAW);first=false;return;}
+        if(LG&&bars[bars.length-1][0]<LG.bars[LG.bars.length-1][0])return; // an older cached copy: keep the newer candles
+        LG={bars,at:(ev.result.cache&&ev.result.cache.storedAt)||Date.now()};if(!liveFresh().ok)liveNow();LGerr='';draw(RAW);first=false;return;}
       const c=ev.error&&ev.error.code;
       if(['needs_reauth','server_not_connected','blocked_by_policy','approval_required','not_in_manifest','not_granted','capability_disabled','selection_required'].includes(c)){
         LG=null;LGerr=c==='needs_reauth'?'reconnect Twelve Data in Settings → Connectors':c==='server_not_connected'?'add Twelve Data in Settings → Connectors':c==='approval_required'||c==='not_in_manifest'?'allow Twelve Data for this page':'not available here';draw(RAW);
       }else if(first){LGerr='Twelve Data did not answer';drawChart();} // transient: keep last good data
     },{refetchInterval:60000,cache:{staleTime:50000,gcTime:600000}});
     window.addEventListener('pagehide',()=>{try{unwatch()}catch(_){}});
+    setTimeout(()=>{if(!LG||!liveFresh().ok)liveNow(true);},10000);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden&&(!LG||!liveFresh().ok||Date.now()-LG.at>90000))liveNow();});
   }).catch(()=>{});
   claude.use('db').then(d=>{
     db=d;if(!d){drawAgent();return;}
