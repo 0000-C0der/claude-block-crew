@@ -76,6 +76,7 @@ h1{font:700 clamp(22px,3.6vw,34px)/1 Sora,system-ui,sans-serif;margin:0;color:va
 .auto button[aria-pressed=true]{background:var(--holo);border-color:var(--holo);color:#000}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 10px}
 .seg button{font:700 14px Sora,sans-serif;min-height:44px;border-radius:3px;border:1px solid #ffffff26;background:none;color:var(--mute);cursor:pointer}
+.seg [data-ent][aria-pressed=true]{background:var(--holo);border-color:var(--holo);color:#000}
 .seg [data-side=long][aria-pressed=true]{background:var(--ok);border-color:var(--ok);color:#000}
 .seg [data-side=short][aria-pressed=true]{background:var(--bad);border-color:var(--bad);color:#000}
 .ofs{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:10px;margin:0 0 8px}
@@ -554,6 +555,18 @@ function autoSync(){
       if(x.done){const st={stop:'stop',target:'target',close:'flat'}[x.outcome];if(!st||!(+x.exit>0))continue;
         Object.assign(doc,{status:st,exit:+(+x.exit).toFixed(2),exit_at:null,R:+(+x.R||0).toFixed(2),pnl:+((x.exit-doc.entry)*oz*sg).toFixed(2)});}
       autoBusy.add(id);db.doc('trades/'+id).set(doc).catch(()=>autoBusy.delete(id));}}}
+/* your own waiting orders: taken by themselves when gold reaches the entry price (practice only) */
+function fillOrders(){
+  if(!db)return;const now=Date.now()/1000;
+  for(const t of trades.filter(t=>t.status==='pending')){if(settling.has(t.id))continue;
+    if(t.expires_at&&now>t.expires_at){settling.add(t.id);db.doc('trades/'+t.id).update({status:'cancelled',exit_at:Math.round(now),why:'not reached within 24 hours'}).catch(()=>settling.delete(t.id));continue;}
+    const BARS=barsFor(t),px=pxOf(t),up=!!t.above;let at=null;
+    if(BARS)for(const b of BARS){if(b[0]<Math.ceil(t.placed_at/300)*300)continue;if(up?b[2]>=t.entry:b[3]<=t.entry){at=b[0];break;}} // whole bars after the order
+    if(at==null&&px!=null&&(up?px>=t.entry:px<=t.entry))at=Math.round(now);
+    if(at==null)continue;
+    settling.add(t.id);db.doc('trades/'+t.id).update({status:'open',taken_at:at,filled_at:Math.round(now)}).then(()=>{settling.delete(t.id);note(`Your order filled: practice ${BS(t)} at ${usd(t.entry)}.`);}).catch(()=>settling.delete(t.id));}}
+async function cancelOrder(id){const t=trades.find(x=>x.id===id);if(!t||t.status!=='pending'||!db)return;if(!arm('cancel:'+id,drawBank))return;
+  try{await db.doc('trades/'+id).update({status:'cancelled',exit_at:Math.round(Date.now()/1000),why:'cancelled by you'});}catch(e){note('Could not cancel the order.');}}
 function settle(){ // check your open trades against the live 5-minute candles; close them on stop, target or the session's end
   if(!db)return;
   for(const t of trades.filter(t=>t.status==='open')){const BARS=barsFor(t);if(!BARS||BARS.length<2)continue;
@@ -568,7 +581,7 @@ function settle(){ // check your open trades against the live 5-minute candles; 
     if(!out)continue;
     const [st,ex,at]=out,R_=(ex-t.entry)/(t.entry-t.stop);settling.add(t.id);
     db.doc('trades/'+t.id).update({status:st,exit:+(+ex).toFixed(2),exit_at:at,R:+R_.toFixed(2),pnl:+((ex-t.entry)*t.oz*sgn(t)).toFixed(2)}).catch(()=>settling.delete(t.id));}}
-const TST={open:'open',stop:'stopped out',target:'target hit',flat:'closed at session end',closed:'closed by you',skipped:'skipped'};
+const TST={pending:'waiting',cancelled:'cancelled',open:'open',stop:'stopped out',target:'target hit',flat:'closed at session end',closed:'closed by you',skipped:'skipped'};
 const sgn=t=>t&&t.side==='short'?-1:1,BS=x=>x&&x.side==='short'?'sell':'buy',SIG=x=>x&&x.side==='short'?'breakdown':'breakout';
 function money(n){n=Math.round(n*100)/100;return (n>0?'+':n<0?'−':'')+usd(Math.abs(n));}
 const hm=sec=>new Date(sec*1000).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'});
@@ -611,7 +624,12 @@ function bankStats(){
 function drawBank(){ // the practice account: balance, today, open trades, and every trade you took
   const {start,done,open,pnl,win,loss,prof,lost,net,live,day}=bankStats();
   const cl=n=>n>0?'up':n<0?'down':'';
-  const tl=trades.filter(t=>t.status!=='skipped').slice(0,20).map(t=>{const op=t.status==='open',v=op?pnlOpen(t):pnl(t),px=op?pxOf(t):null;
+  const wl=trades.filter(t=>t.status==='pending').map(t=>`<span class="o">
+      <em><i class="tglv"></i>Waiting</em><b>at ${usd(t.entry)}</b>
+      <small>${BS(t).toUpperCase()} ${LOTS(+t.oz||0)} · my own · taken by itself when gold gets there</small>
+      <small>stop ${usd(t.stop)} · target ${usd(t.target)} · now ${pxOf(t)!=null?usd(pxOf(t)):'–'}</small>
+      ${db?`<button type="button" class="btn sm${armed('cancel:'+t.id)?' armed':''}" data-cancel="${esc(t.id)}">${armed('cancel:'+t.id)?'Tap again to cancel':'Cancel order'}</button>`:''}</span>`).join('');
+  const tl=wl+trades.filter(t=>!['skipped','pending','cancelled'].includes(t.status)).slice(0,20).map(t=>{const op=t.status==='open',v=op?pnlOpen(t):pnl(t),px=op?pxOf(t):null;
     return `<span class="${op?'o':v>0?'w':v<0?'l':''}${tradePick()===t?' on':''}" data-tg="${esc(t.id)}" tabindex="0" role="button" aria-label="Show the chart of this trade">
       <em>${op?'<i class="tglv"></i>Open':esc(TST[t.status]||t.status)}</em><b>${money(v||0)}</b>
       <small>${BS(t).toUpperCase()} ${LOTS(+t.oz||0)} · ${t.own?'my own':esc(SHORT[t.team]||t.session||'')+(t.sig>1?' #'+t.sig:'')+(t.auto?' · auto':'')+(t.flagged?' · flagged':'')} · ${esc(String(t.day||'').slice(5).replace('-','/'))}</small>
@@ -632,7 +650,7 @@ function drawBank(){ // the practice account: balance, today, open trades, and e
    <p class="note">Practice only · no real money · starts at ${usd(start)}${skipped?` · ${skipped} skipped`:''}${db?'':' · trades need the app version'}</p>`;
   drawTrade();}
 var TG=null; // the trade shown in the trade chart (null: the open one, else the newest)
-function tradePick(){const ok=trades.filter(t=>t.status!=='skipped'&&+t.entry>0);return ok.find(t=>t.id===TG)||ok.find(t=>t.status==='open')||ok[0]||null;}
+function tradePick(){const ok=trades.filter(t=>!['skipped','pending','cancelled'].includes(t.status)&&+t.entry>0);return ok.find(t=>t.id===TG)||ok.find(t=>t.status==='open')||ok[0]||null;}
 function tradeBars(t,maxN){ // live 5-minute gold candles around the trade, merged into bigger candles when the trade ran long
   const all=barsFor(t);if(!all||!t.taken_at)return null;
   const t1=t.status==='open'?Date.now()/1000:(+t.exit_at||t.taken_at);
@@ -1117,7 +1135,7 @@ function liveSay(k,r){ // the crew's lines from the live view (same wording as t
   if(o&&o.p_target!=null)return `${side(o)}: target ${P(o.p_target)} · stop ${P(o.p_stop)}`+tag;
   return null;}
 /* ---------- your own trades: your setup, long or short, checked and confirmed by you ---------- */
-const OWN={side:'long',key:''};
+const OWN={side:'long',key:'',ent:'now'};
 const pxNow=()=>{if(LG)return LG.bars[LG.bars.length-1][4];const c=futRow();return c.price!=null?+c.price:(row('XAU-L')||row('XAU-N')||{}).price;};
 function openOwn(v){ // v: an optional suggestion {side, stop, target, lots} (from the chat); you still confirm
   const el=$('own');el.hidden=false;OWN.key='';buildOwn();
@@ -1130,7 +1148,9 @@ function openOwn(v){ // v: an optional suggestion {side, stop, target, lots} (fr
 function buildOwn(){const el=$('own');if(el.dataset.built)return;el.dataset.built=1;
   el.innerHTML=`<div class="wh"><h2>New practice trade</h2><button type="button" class="x" id="ocancel" aria-label="Close">✕</button></div>
    <div class="seg" role="group" aria-label="Buy or sell"><button type="button" data-side="long">Buy<small id="opxb"></small></button><button type="button" data-side="short">Sell<small id="opxs"></small></button></div>
+   <div class="seg ent" role="group" aria-label="When to enter"><button type="button" data-ent="now">Now<small>at the live price</small></button><button type="button" data-ent="at">At my price<small>taken by itself</small></button></div>
    <div class="ofs">
+    <label id="oenl" hidden>Entry price<input id="oen" type="number" inputmode="decimal" step="0.1"></label>
     <label class="lots">Size<span class="step"><button type="button" data-lot="-1" aria-label="Smaller">−</button><input id="ooz" type="number" inputmode="decimal" step="0.01" min="0.01" max="10" aria-label="Size in lots"><button type="button" data-lot="1" aria-label="Bigger">+</button></span><small>lots · 1 lot = 100 oz</small></label>
     <label>Stop<input id="ost" type="number" inputmode="decimal" step="0.1"></label>
     <label>Target<input id="otg" type="number" inputmode="decimal" step="0.1"></label></div>
@@ -1139,18 +1159,20 @@ function buildOwn(){const el=$('own');if(el.dataset.built)return;el.dataset.buil
   el.addEventListener('click',e=>{const b=e.target.closest('[data-side]');
     if(b&&b.dataset.side!==OWN.side){const p=pxNow(),s=+$('ost').value,t=+$('otg').value;OWN.side=b.dataset.side;
       if(p!=null&&isFinite(s)&&isFinite(t)){$('ost').value=+(2*p-s).toFixed(1);$('otg').value=+(2*p-t).toFixed(1);}updateOwn();}
+    const en=e.target.closest('[data-ent]');if(en&&en.dataset.ent!==OWN.ent){OWN.ent=en.dataset.ent;const p=pxNow();if(OWN.ent==='at'&&!(+$('oen').value>0)&&p!=null)$('oen').value=+p.toFixed(1);updateOwn();}
     const l=e.target.closest('[data-lot]');if(l){const v=Math.min(10,Math.max(0.01,Math.round(((+$('ooz').value||0)+ +l.dataset.lot*0.01)*100)/100));$('ooz').value=v.toFixed(2);updateOwn();}
     if(e.target.closest('#ocancel'))el.hidden=true;
     if(e.target.id==='otake')takeOwn();});
   el.addEventListener('input',()=>updateOwn());}
 function ownCheck(){ // the numbers, the rule checks and (during a session) the odds
-  const p=pxNow(),lt=+$('ooz').value,oz=Math.round(lt*LOT*100)/100,stop=+$('ost').value,target=+$('otg').value,side=OWN.side,d=side==='short'?-1:1,set=D.settings||{};
-  const x={side,entry:p,oz,stop,target,err:[],warn:[]};
-  if(p==null){x.err.push('no gold price yet');return x;}
+  const live=pxNow(),at=OWN.ent==='at',p=at?+$('oen').value:live,lt=+$('ooz').value,oz=Math.round(lt*LOT*100)/100,stop=+$('ost').value,target=+$('otg').value,side=OWN.side,d=side==='short'?-1:1,set=D.settings||{};
+  const x={side,entry:p,oz,stop,target,at,live,err:[],warn:[]};
+  if(live==null){x.err.push('no gold price yet');return x;}
+  if(at&&!(p>0)){x.err.push('set the entry price');return x;}
   if(!(lt>=0.01&&lt<=10))x.err.push('size must be 0.01 to 10 lots');
   if(!(stop>0)||!(target>0))x.err.push('set a stop and a target');
-  else{if(d*(p-stop)<=0)x.err.push(side==='long'?'a buy needs its stop below the price':'a sell needs its stop above the price');
-    if(d*(target-p)<=0)x.err.push(side==='long'?'a buy needs its target above the price':'a sell needs its target below the price');}
+  else{if(d*(p-stop)<=0)x.err.push(side==='long'?`a buy needs its stop below the ${OWN.ent==='at'?'entry':'price'}`:`a sell needs its stop above the ${OWN.ent==='at'?'entry':'price'}`);
+    if(d*(target-p)<=0)x.err.push(side==='long'?`a buy needs its target above the ${OWN.ent==='at'?'entry':'price'}`:`a sell needs its target below the ${OWN.ent==='at'?'entry':'price'}`);}
   if(x.err.length)return x;
   x.risk=Math.abs(p-stop)*oz;x.reward=Math.abs(target-p)*oz;x.rr=Math.abs(target-p)/Math.abs(p-stop);
   if(x.risk>(+set.max_loss||100)+0.005)x.warn.push(`you could lose ${usd(x.risk)}, more than your ${usd(+set.max_loss||100)} limit per trade`);
@@ -1166,20 +1188,23 @@ function ownCheck(){ // the numbers, the rule checks and (during a session) the 
 let ownT;
 function updateOwn(){const el=$('own');if(!el||el.hidden||!el.dataset.built)return;
   el.querySelectorAll('[data-side]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.side===OWN.side));
+  el.querySelectorAll('[data-ent]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ent===OWN.ent));$('oenl').hidden=OWN.ent!=='at';
   clearTimeout(ownT);ownT=setTimeout(()=>{const x=ownCheck(),p=pxNow(),buy=x.side!=='short';
     $('opxb').textContent=$('opxs').textContent=p!=null?usd(p):'';
     $('ocalc').innerHTML=(x.risk!=null?`<div class="oc"><span class="down"><small>If the stop hits</small>${money(-x.risk)}</span><span class="up"><small>If the target hits</small>${money(x.reward)}</span><span><small>Reward : risk</small>${x.rr.toFixed(1)} : 1</span></div>`:'')
      +(x.odds?`<p class="note">Odds (${esc(x.odds.session)} session): target first <b class="up">${P(x.odds.p_target)}</b> · stop first <b class="down">${P(x.odds.p_stop)}</b></p>`:'')
+     +(x.at&&x.live!=null&&x.entry>0?`<p class="note">Gold is at ${usd(x.live)} now. The app takes this trade by itself as soon as gold ${x.entry>=x.live?'rises to':'falls to'} ${usd(x.entry)} (checked every minute while the app is open, and from the 5-minute candles when you come back). It waits up to 24 hours; you can cancel it in your practice account.</p>`:'')
      +(LG?'':`<p class="note">Live gold prices are off${LGerr?' ('+esc(LGerr)+')':''}: this trade uses the desk's gold futures price, about 10 minutes behind and updated each desk run.</p>`)
      +x.err.map(m=>`<p class="down">✕ ${esc(m)}</p>`).join('')+x.warn.map(m=>`<p class="warn">! ${esc(m)}</p>`).join('');
     const t=$('otake');t.disabled=!!x.err.length||!db;t.className='btn big '+(buy?'take':'sell');
-    t.textContent=!db?'Trades need the app version':x.err.length?'Check the numbers':`${x.warn.length?'Take anyway: ':''}${buy?'Buy':'Sell'} ${LOTS(x.oz)} at ${usd(x.entry)}`;},120);}
+    t.textContent=!db?'Trades need the app version':x.err.length?'Check the numbers':x.at?`${x.warn.length?'Set anyway: ':''}Auto-${buy?'buy':'sell'} ${LOTS(x.oz)} when gold reaches ${usd(x.entry)}`:`${x.warn.length?'Take anyway: ':''}${buy?'Buy':'Sell'} ${LOTS(x.oz)} at ${usd(x.entry)}`;},120);}
 async function takeOwn(){const x=ownCheck();if(x.err.length||!db)return; // any warning is shown on the button itself, so no pop-up is needed
   const now=Math.round(Date.now()/1000),id='own-'+now,doc={team:'XAU-M',own:true,day:lonParts(Date.now()).date,session:'Own',side:x.side,status:'open',
     entry:+x.entry.toFixed(2),stop:+x.stop.toFixed(2),target:+x.target.toFixed(2),oz:Math.round(x.oz*100)/100,
     p_stop:x.odds?x.odds.p_stop:null,p_target:x.odds?x.odds.p_target:null,taken_at:now,src:feed(),practice:true};
+  if(x.at)Object.assign(doc,{status:'pending',placed_at:now,above:x.entry>=x.live,expires_at:now+86400,auto:true});
   $('otake').disabled=true;$('otake').textContent='Saving…';
-  try{await db.doc('trades/'+id).set(doc);$('own').hidden=true;TG=id;note(`Practice ${BS(doc)} taken at ${usd(doc.entry)}.`);}catch(e){note('Could not save the trade.');$('otake').disabled=false;updateOwn();}}
+  try{await db.doc('trades/'+id).set(doc);$('own').hidden=true;if(x.at)note(`Order set: practice ${BS(doc)} ${LOTS(doc.oz)} when gold reaches ${usd(doc.entry)}.`);else{TG=id;note(`Practice ${BS(doc)} taken at ${usd(doc.entry)}.`);}}catch(e){note('Could not save the trade.');$('otake').disabled=false;updateOwn();}}
 async function closeNow(id){ // close an open trade of yours at the live price
   const t=trades.find(x=>x.id===id),px=pxOf(t);if(!t||t.status!=='open'||!db)return;
   if(px==null){note('No price for this trade right now, so it cannot be closed yet.');return;}
@@ -1191,7 +1216,7 @@ function draw(d){
   $('big').textContent=W().length?`${T.length}/${desks().length}`:'–';
   $('small').textContent='in a trade';
   $('fine').textContent=(D.replay_of?`Replay ${D.replay_of} NY · `:'')+'Practice only · no broker · delayed data · not financial advice';
-  choose(who);nyClock();settle();autoSync();updateOwn();briefMaybe();
+  choose(who);nyClock();fillOrders();settle();autoSync();updateOwn();briefMaybe();
   {const t=$('atask');if(t&&!t.hidden&&t.dataset.i!=null)showTask(+t.dataset.i,true);}
 }
 function nyClock(){
@@ -1220,7 +1245,7 @@ document.addEventListener('click',e=>{if(AM>=0&&!e.target.closest('#amenu,.star'
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&AM>=0){const i=AM;closeMenu();const g=document.querySelector(`.star[data-i="${i}"]`);g&&g.focus();}});
 $('desks').addEventListener('click',e=>{const b=e.target.closest('.dk');if(!b)return;const s=b.dataset.s;if(symOf(AG[who].k)!==s){const i=AG.findIndex(a=>symOf(a.k)===s);if(i>=0)choose(i);}});
 $('mkt').addEventListener('click',e=>{if(e.target.id==='rf'){liveNow(true);refresh();}});
-document.addEventListener('click',e=>{if(e.target.id==='ownbtn'){openOwn();return;}const au=e.target.closest('[data-auto]');if(au){setAuto(au.dataset.auto);return;}const c=e.target.closest('[data-close]');if(c){closeNow(c.dataset.close);return;}
+document.addEventListener('click',e=>{if(e.target.id==='ownbtn'){openOwn();return;}const au=e.target.closest('[data-auto]');if(au){setAuto(au.dataset.auto);return;}const c=e.target.closest('[data-close]');if(c){closeNow(c.dataset.close);return;}const cx=e.target.closest('[data-cancel]');if(cx){cancelOrder(cx.dataset.cancel);return;}
   const g=e.target.closest('[data-tg]');if(g){TG=g.dataset.tg;drawBank();const n=$('tg');n&&n.scrollIntoView({block:'nearest',behavior:'smooth'});}});
 document.addEventListener('keydown',e=>{const g=e.target.closest&&e.target.closest('[data-tg]');if(g&&(e.key==='Enter'||e.key===' ')&&e.target===g){e.preventDefault();g.click();}});
 $('sigbar').addEventListener('click',()=>$('props').scrollIntoView({behavior:'smooth',block:'start'}));
