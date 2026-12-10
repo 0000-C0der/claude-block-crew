@@ -313,6 +313,12 @@ body{background:radial-gradient(1100px 600px at 90% -10%,#22e06b14,transparent 6
 .shipwin svg{border-radius:16px}
 #own .bk2,#own .tkq button{border-radius:14px}
 [hidden]{display:none!important}
+/* agent reports: the right-hand note never runs past the card; on phones it goes under the line */
+.rep li,.atask li{align-items:baseline;overflow-wrap:anywhere}
+.rep li>span,.atask li>span{flex:1 1 auto}
+.rep li>small,.atask li>small{flex:0 1 auto;max-width:45%;white-space:normal;text-align:right;font-size:13px}
+.rep li>small:empty,.atask li>small:empty{display:none}
+@media (max-width:640px){.rep{font-size:15px}.rep li{padding:7px 0}.rep li,.atask li{display:block}.rep li>small,.atask li>small{display:block;max-width:none;text-align:left;margin-top:2px}}
 /* active trades: impossible to miss */
 .live{border-color:var(--ok);animation:livepulse 2.4s ease-in-out infinite;margin-bottom:16px}
 @keyframes livepulse{0%,100%{box-shadow:0 0 0 1px #22e06b99,0 0 44px #22e06b45,0 24px 70px #000d}50%{box-shadow:0 0 0 1px #22e06b55,0 0 16px #22e06b22,0 24px 70px #000d}}
