@@ -5,6 +5,7 @@
 Sessions (weekdays, local time of each session):
   London    08:00-08:15 range · entries until 12:00 · flat 14:15
   New York  09:30-09:45 range · entries until 15:30 · flat 15:55
+  Tokyo     09:00-09:15 range · entries until 14:00 · flat 15:00
 
 Rule: after the range, the first 5-minute close above the range high is a buy,
 the first close below the range low is a sell, whichever comes first. Up to
@@ -53,6 +54,7 @@ def _sess(name, zone, open_hm, until_hm, flat_hm):
 
 LONDON = _sess("London", "Europe/London", (8, 0), (12, 0), (14, 15))
 NEW_YORK = _sess("New York", "America/New_York", (9, 30), (15, 30), (15, 55))
+TOKYO = _sess("Tokyo", "Asia/Tokyo", (9, 0), (14, 0), (15, 0))  # the Asian session: 00:00-06:00 UTC
 # kept for older imports
 LON, OPEN, ENTRY_UNTIL, LAST, SESSION_BARS = LONDON["zone"], LONDON["open"], LONDON["entry_until"], LONDON["last"], LONDON["bars"]
 
@@ -287,7 +289,7 @@ def session_desk(S, st, now_utc=None, bars=None):
     if not D or n < OR_BARS:
         return dict(base, status="waiting", phase="pre-open" if mins < 0 else "range",
                     reason="the %s range is set %s-%s" % (name, S["open_txt"], hm(OR_BARS, S)) if mins < 15 else "waiting for gold bars",
-                    price=r2(bars[-1][4]) if bars else None, history=history)
+                    price=r2(bars[-1][4]) if bars else None, history=history, lessons=lessons)
     s = run_rule(D, st, S)
     last = D[-1]
     out = dict(base, status=s["status"], phase="session" if n < nb and mins < nb * 5 else "closed",
@@ -337,6 +339,10 @@ def europe(st, now_utc=None, bars=None):
 
 def newyork(st, now_utc=None, bars=None):
     return session_desk(NEW_YORK, st, now_utc, bars)
+
+
+def asia(st, now_utc=None, bars=None):
+    return session_desk(TOKYO, st, now_utc, bars)
 
 
 if __name__ == "__main__":

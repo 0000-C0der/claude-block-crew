@@ -4,12 +4,14 @@
 Runs the vendored day-trader tools and writes page/trading.json for the
 Crew Command page. Each agent owns one asset (desk/settings.json "agents"):
 
-  All six trade the Gold CFD (XAU/USD), in two teams of three:
+  All nine trade the Gold CFD (XAU/USD), in three teams of three:
     London    J scout · A planner · R oracle   (desk/europe.py: range 08:00-08:15
               London on 5-minute gold futures bars, entries until 12:00, flat 14:15)
     New York  V scout · I planner · S oracle   (desk/europe.py: range 9:30-9:45
               New York, same bars, entries until 15:30, flat 15:55)
-  Both teams trade both ways: a close above the range is a buy, a close below
+    Tokyo     T scout · O planner · K oracle   (range 09:00-09:15 Tokyo,
+              entries until 14:00, flat 15:00)
+  All teams trade both ways: a close above the range is a buy, a close below
   it a sell. The vendored tools still read GLD for the market clock and news.
   Scout: breakout and headlines. Planner: entry, stop, target, size. Oracle:
   10,000 replays of the plan plus the rule on past sessions.
@@ -32,17 +34,20 @@ import tempfile
 import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # -I leaves the script's folder out
-from europe import LON, POOLS, europe, fetch_bars, newyork  # noqa: E402
+from europe import LON, POOLS, asia, europe, fetch_bars, newyork  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 TOOLS = os.path.join(ROOT, "vendor", "day-trader-skill")
 SETTINGS = os.path.join(HERE, "settings.json")
-AGENTS = ("J", "A", "R", "V", "I", "S")
-# two gold teams of three: London session and New York session
-TEAMS = {"J": "London", "A": "London", "R": "London", "V": "New York", "I": "New York", "S": "New York"}
-ROLES = {"J": "scout", "A": "planner", "R": "oracle", "V": "scout", "I": "planner", "S": "oracle"}
-DEFAULTS = {"agents": {"J": "GLD", "A": "GLD", "R": "GLD", "V": "GLD", "I": "GLD", "S": "GLD"},
+AGENTS = ("J", "A", "R", "V", "I", "S", "T", "O", "K")
+# three gold teams of three, one per session of the gold CFD day: Tokyo, London, New York
+TEAMS = {"J": "London", "A": "London", "R": "London", "V": "New York", "I": "New York", "S": "New York",
+         "T": "Tokyo", "O": "Tokyo", "K": "Tokyo"}
+ROLES = {"J": "scout", "A": "planner", "R": "oracle", "V": "scout", "I": "planner", "S": "oracle",
+         "T": "scout", "O": "planner", "K": "oracle"}
+SESSION_KEY = {"London": "europe", "New York": "newyork", "Tokyo": "asia"}
+DEFAULTS = {"agents": {k: "GLD" for k in AGENTS},
             "target_r": 2.0, "stop_rule": "or-mid", "max_loss": 50, "budget": 5000}
 NAMES = {"GLD": "Gold CFD", "AAPL": "Apple", "UUP": "US Dollar", "SPY": "S&P 500", "QQQ": "Nasdaq 100",
          "SLV": "Silver", "USO": "Oil", "MSFT": "Microsoft", "NVDA": "Nvidia", "TSLA": "Tesla",
@@ -288,8 +293,9 @@ def main():
                     bars = None  # each desk retries and reports the error
                 r["europe"] = europe(st, bars=bars)
                 r["newyork"] = newyork(st, bars=bars)
-                block_if_stop_first(r["europe"])
-                block_if_stop_first(r["newyork"])
+                r["asia"] = asia(st, bars=bars)
+                for key in ("europe", "newyork", "asia"):
+                    block_if_stop_first(r[key])
     news, _ = tool("trader-news/news.py", "--tickers", *st["watch"], "--hours", "72", "--no-sec",
                    "--dry-run", "--json", cwd=workdir(base, "_news", cfg))
     heads, per = [], {}
@@ -393,8 +399,8 @@ def main():
         sym = st["agents"][k]
         r = by.get(sym)
         hk = [h for h in heads if h["sym"] == sym]
-        if sym == "GLD":  # two gold teams: London (J A R) and New York (V I S)
-            e = (r or {}).get("europe" if TEAMS[k] == "London" else "newyork") or {}
+        if sym == "GLD":  # three gold teams: London (J A R), New York (V I S), Tokyo (T O K)
+            e = (r or {}).get(SESSION_KEY[TEAMS[k]]) or {}
             r = eu_row(e)
             hist = {"history": e.get("history")}
             role = ROLES[k]

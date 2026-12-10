@@ -113,3 +113,23 @@ hole's gravity, so the disk behind the hole shows above and below it, the side
 spinning towards you is brighter and bluer, and the stars behind are lensed. It
 runs at most 30 frames a second, lowers its resolution on slow devices, pauses
 when off-screen, and falls back to the drawn version without WebGL.
+
+## Three sessions: the gold CFD day, as TradingView shows it
+
+XAUUSD trades Sunday 18:00 to Friday 17:00 New York, with a one-hour break each
+day. The crew covers that day with three teams, one session each: Tokyo
+(T scout, O planner, K oracle: range 09:00-09:15 Tokyo, entries until 14:00,
+flat 15:00), then London (J A R), then New York (V I S). When a team is done,
+the app names the next team and when it starts.
+
+## The order ticket
+
+"+ New trade" opens a ticket like a trading platform's: Sell at the bid and Buy
+at the ask (an estimated 0.40 XAUUSD spread around the live mid price, close to
+TradingView's OANDA:XAUUSD), Market, Limit or Stop orders, quantity in lots
+(units shown in ounces), a stop loss (required here) and an optional take profit,
+each set as a price or in dollars, and the order info (value, 5% margin, P&L at
+the stop and the take profit, reward:risk, value of a $1 move, spread cost).
+Orders that need more margin than your free funds are refused. The practice
+account shows balance, equity, unrealized and realized P&L, margin used and
+available funds, with Positions, Orders and History tabs.
