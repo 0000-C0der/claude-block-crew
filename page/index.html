@@ -1014,7 +1014,7 @@ async function liveNow(force){ // one direct fetch of the live candles, besides 
     const bars=parseLive(r&&r.payload);
     if(bars&&(!LG||bars[bars.length-1][0]>=LG.bars[LG.bars.length-1][0])){LG={bars,at:Date.now()};LGerr='';draw(RAW);}
     else if(!bars&&!LG){LGerr='Twelve Data sent no candles';nyClock();}}
-  catch(e){if(!LG){const c=e&&e.code;LGerr=c==='needs_reauth'?'reconnect Twelve Data in Settings → Connectors':c==='server_not_connected'?'add Twelve Data in Settings → Connectors':c==='approval_required'||c==='not_in_manifest'?'allow Twelve Data for this page':'Twelve Data did not answer';}nyClock();}
+  catch(e){const c=e&&e.code;LGerr=c==='needs_reauth'?'reconnect Twelve Data in Settings → Connectors':c==='server_not_connected'?'add Twelve Data in Settings → Connectors':c==='approval_required'||c==='not_in_manifest'?'allow Twelve Data for this page':'Twelve Data is not answering (a problem on their side)';nyClock();drawBank();}
 }
 function liveAdj(r){ // spot/futures ratio at the desk's price time, so the futures-based levels sit on the spot price
   const c=r&&r.cfd;if(!LG||!c||!c.price)return 1;
@@ -1202,6 +1202,7 @@ function liveSay(k,r){ // the crew's lines from the live view (same wording as t
 const SPREAD=0.40; // a typical XAUUSD CFD spread in dollars (estimated: the live feed is a mid price)
 const ORDT={market:'Market',limit:'Limit',stop:'Stop'};
 const OWN={side:'long',key:'',type:'market',tp:true};
+const futAge=()=>{const c=futRow();return c.price_time?Math.max(0,Math.round((Date.now()/1000-c.price_time)/60)):null;};
 const pxNow=()=>{if(LG)return LG.bars[LG.bars.length-1][4];const c=futRow();return c.price!=null?+c.price:(row('XAU-L')||row('XAU-N')||row('XAU-A')||{}).price;};
 const quote=()=>{const m=pxNow();return m==null?null:{bid:Math.round((m-SPREAD/2)*100)/100,ask:Math.round((m+SPREAD/2)*100)/100,mid:m};};
 function openOwn(v){ // v: an optional suggestion {side, stop, target, lots} (from the chat); you still confirm
@@ -1326,8 +1327,9 @@ function nyClock(){
   const age=D.updated?Math.round((Date.now()-Date.parse(D.updated))/60000):null;
   const ago=age==null?'':age<1?'now':age<60?age+' min ago':age<1440?Math.round(age/60)+' h ago':Math.round(age/1440)+' d ago';
   const lf=liveFresh(),tm=x=>new Date(x).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'});
-  const live=LG?(lf.ok?`<span class="age lv">● gold live ${tm(LG.at)}</span>`:`<span class="age old">gold feed ${lf.min} min behind · re-checking</span>`)
-    :mcp?`<span class="age old">live gold off${LGerr?': '+esc(LGerr):' · loading'} · prices from the desk</span>`:'';
+  const fa=futAge(),fut=fa!=null?` · using the desk's gold futures (${fa} min old)`:'';
+  const live=LG?(lf.ok?`<span class="age lv">● gold live ${tm(LG.at)}</span>`:`<span class="age old">gold feed ${lf.min} min behind${LGerr?' · '+esc(LGerr):''} · retrying every minute${fa!=null&&fa<lf.min?fut:''}</span>`)
+    :mcp?`<span class="age old">live gold off${LGerr?': '+esc(LGerr)+' · retrying every minute':' · loading'}${fut||' · prices from the desk'}</span>`:'';
   $('mkt').innerHTML=`<span>Gold ${gold?'<span class="up">● open</span>':'○ closed'} · US stocks ${open?'<span class="up">● open</span>':'○ closed'} · New York <b>${f}</b></span>${live}${ago?`<span class="age${!LG&&age>75&&gold?' old':''}">signals checked ${ago}</span>`:''}${mcp?`<button class="rf" id="rf" type="button" aria-label="Fetch live gold now and start a desk run"${busy?' disabled':''}>${busy?'fetching…':'⟳ live'}</button>`:''}`;
 }
 
@@ -1582,7 +1584,7 @@ if(window.claude&&claude.use){
       const c=ev.error&&ev.error.code;
       if(['needs_reauth','server_not_connected','blocked_by_policy','approval_required','not_in_manifest','not_granted','capability_disabled','selection_required'].includes(c)){
         LG=null;LGerr=c==='needs_reauth'?'reconnect Twelve Data in Settings → Connectors':c==='server_not_connected'?'add Twelve Data in Settings → Connectors':c==='approval_required'||c==='not_in_manifest'?'allow Twelve Data for this page':'not available here';draw(RAW);
-      }else if(first){LGerr='Twelve Data did not answer';drawChart();} // transient: keep last good data
+      }else if(first){LGerr='Twelve Data is not answering (a problem on their side)';drawChart();} // transient: keep last good data
     },{refetchInterval:60000,cache:{staleTime:50000,gcTime:600000}});
     window.addEventListener('pagehide',()=>{try{unwatch()}catch(_){}});
     setTimeout(()=>{if(!LG||!liveFresh().ok)liveNow(true);},10000);
