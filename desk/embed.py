@@ -22,3 +22,7 @@ for name, tag in (("data.json", "seed"), ("trading.json", "seed-desk")):
         sys.exit("no %s block in index.html" % tag)
 open(html_path, "w", encoding="utf-8").write(html)
 print("embedded into", html_path)
+
+# Jatok, the Telegram bot: a short message only if something new happened since the last commit
+import subprocess
+subprocess.run([sys.executable, "-I", os.path.join(os.path.dirname(os.path.abspath(__file__)), "notify.py")])

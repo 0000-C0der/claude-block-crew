@@ -1,0 +1,144 @@
+"""Jatok: short Telegram updates about the practice desk.
+
+Compares the previous page/trading.json (from git HEAD) with the new one and sends a
+message only when something new happened: a new signal, a trade that closed (TP, SL or
+end of session), an open trade that moved by at least half a risk unit since the last run, and each session's day result.
+
+Usage: python3 -I desk/notify.py [OLD.json NEW.json] [--dry]
+(no files: git HEAD's page/trading.json vs the current one; desk/embed.py runs it that way)
+Reads TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID from the environment. Without them, or
+with --dry, it only prints the message. It only ever calls sendMessage: it cannot trade.
+Practice only: nothing here connects to a broker.
+"""
+import json
+import math
+import os
+import subprocess
+import sys
+import urllib.parse
+import urllib.request
+
+SESS = (("asia", "Tokyo"), ("europe", "London"), ("newyork", "New York"))
+
+
+def usd(x):
+    return f"${x:,.2f}"
+
+
+def money(x):
+    return ("+" if x >= 0 else "−") + f"${abs(x):,.0f}"
+
+
+def side(s):
+    return "SELL" if s.get("side") == "short" else "BUY"
+
+
+def pnl(s, px):
+    d = 1 if s.get("side") != "short" else -1
+    return d * (px - s["entry"]) * (s.get("oz") or 0)
+
+
+def r_of(s, px):
+    risk = abs(s["entry"] - s["stop"]) or 1
+    d = 1 if s.get("side") != "short" else -1
+    return d * (px - s["entry"]) / risk
+
+
+def rr(x):
+    return f"{x + 0.0:+.1f}R".replace("-", "−") if round(x, 1) else "0.0R"
+
+
+def key(sess, s):
+    return (sess.get("day"), s.get("n"))
+
+
+def load(p):
+    try:
+        with open(p) as f:
+            return (json.load(f).get("watch") or [{}])[0]
+    except Exception:
+        return {}
+
+
+def events(old, new):
+    out = []
+    for k, name in SESS:
+        o, n = old.get(k) or {}, new.get(k) or {}
+        if not n:
+            continue
+        o_sigs = {key(o, s): s for s in o.get("signals") or []}
+        o_open = o.get("trade")
+        o_keys = set(o_sigs) | ({key(o, o_open)} if o_open else set())
+        # new signals (open now, or opened and closed since the last run)
+        for s in ([n["trade"]] if n.get("trade") else []) + list(n.get("signals") or []):
+            if key(n, s) in o_keys:
+                continue
+            o_keys.add(key(n, s))
+            risk = pnl(s, s["stop"])
+            gain = pnl(s, s["target"])
+            out.append(f"🛸 {name} #{s.get('n')}: {side(s)} gold at {usd(s['entry'])} · "
+                       f"SL {usd(s['stop'])} ({money(risk)}) · TP {usd(s['target'])} ({money(gain)}) · {s.get('shares', '')}")
+        # closed trades
+        for s in n.get("signals") or []:
+            if not s.get("outcome") or s.get("exit") is None:
+                continue
+            was = o_sigs.get(key(n, s))
+            if was and was.get("outcome"):
+                continue
+            how = {"target": "TP hit ✅", "stop": "SL hit ❌"}.get(s["outcome"], "closed at session end")
+            out.append(f"{name} #{s.get('n')} {side(s).lower()}: {how} at {usd(s['exit'])} · "
+                       f"{rr(s.get('R') or 0)} ({money(pnl(s, s['exit']))})")
+        # open trade moved by at least half a risk unit since the last run
+        t, px = n.get("trade"), (n.get("cfd") or {}).get("price") or n.get("price")
+        if t and px and o_open and key(o, o_open) == key(n, t):
+            opx = (o.get("cfd") or {}).get("price") or o.get("price")
+            if opx and abs(r_of(t, px) - r_of(t, opx)) >= 0.5:
+                out.append(f"📈 {name} #{t.get('n')} {side(t).lower()} open: gold {usd(px)} · "
+                           f"{rr(r_of(t, px))} ({money(pnl(t, px))})")
+        # day result once the session is over
+        done = [s for s in n.get("signals") or [] if s.get("outcome") and s.get("exit") is not None]
+        if done and not n.get("trade") and n.get("phase") == "closed" and o.get("phase") != "closed":
+            tot = sum(pnl(s, s["exit"]) for s in done)
+            totr = sum(s.get("R") or 0 for s in done)
+            out.append(f"🏁 {name} day: {len(done)} trade{'s' if len(done) != 1 else ''} · {rr(totr)} ({money(tot)})")
+    return out
+
+
+def send(text):
+    tok, chat = os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID")
+    if not tok or not chat:
+        return "no token/chat set: not sent"
+    data = urllib.parse.urlencode({"chat_id": chat, "text": text, "disable_web_page_preview": "true"}).encode()
+    with urllib.request.urlopen(f"https://api.telegram.org/bot{tok}/sendMessage", data=data, timeout=20) as r:
+        return "sent" if json.load(r).get("ok") else "Telegram refused"
+
+
+def main():
+    a = [x for x in sys.argv[1:] if not x.startswith("--")]
+    if not a:  # default: last committed desk data vs the one desk.py just wrote
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        try:
+            old = json.loads(subprocess.run(["git", "-C", root, "show", "HEAD:page/trading.json"],
+                                            capture_output=True, check=True).stdout)
+            old = (old.get("watch") or [{}])[0]
+        except Exception:
+            old = {}
+        ev = events(old, load(os.path.join(root, "page", "trading.json")))
+    elif len(a) == 2:
+        ev = events(load(a[0]), load(a[1]))
+    else:
+        sys.exit(__doc__)
+    if not ev:
+        print("Jatok: nothing new")
+        return
+    text = "Jatok · practice\n" + "\n".join(ev)
+    print(text)
+    if "--dry" not in sys.argv:
+        try:
+            print(send(text))
+        except Exception as e:  # never print the URL: it holds the token
+            print("not sent:", type(e).__name__)
+
+
+if __name__ == "__main__":
+    main()
