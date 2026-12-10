@@ -277,6 +277,23 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .brief .ft{position:absolute;left:20px;right:20px;bottom:16px;display:flex;justify-content:space-between;align-items:center;gap:10px;z-index:2}
 .brief .ft .note{margin:0}
 @media (prefers-reduced-motion:reduce){.brief,.brief .bx,.brief .sl,.brief .wr b{transition:none}.brief .sl>*,.brief .sl.cur>*{animation:none;opacity:1;transform:none}.brief .tm.hot{animation:none}}
+.ship{position:fixed;inset:0;z-index:60;background:#020308;display:flex;align-items:center;justify-content:center}
+.ship[hidden]{display:none}
+.ship svg{width:100%;height:100%;max-height:100vh}
+.ship .x{position:absolute;top:12px;right:12px;width:44px;height:44px;border-radius:50%;border:1px solid #ffffff33;background:#0008;color:#fff;font-size:18px;cursor:pointer}
+.shipsay{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);max-width:min(92vw,560px);margin:0;padding:8px 14px;border-radius:10px;background:#000c;border:1px solid #ffffff22;color:#f2f2f2;font-size:14px;text-align:center}
+.shipsay:empty{display:none}
+@media (orientation:portrait){.shipsay{top:14px;bottom:auto;left:14px;transform:none;max-width:calc(100vw - 84px);text-align:left}}
+.ship .flow{animation:flow 6s linear infinite}.ship .flow2{animation:flow 14s linear infinite}
+@keyframes flow{from{transform:translateX(0)}to{transform:translateX(-960px)}}
+.ship .hand{animation:tap .32s ease-in-out infinite alternate}.ship .hand.b{animation-delay:.16s}
+@keyframes tap{from{transform:translateY(0)}to{transform:translateY(-4px)}}
+.ship .idle .hand{animation:none}
+.ship .scr{animation:scr 3s ease-in-out infinite}@keyframes scr{50%{opacity:.82}}
+.ship .led{animation:led 1.4s steps(2) infinite}@keyframes led{50%{opacity:.15}}
+.ship .zz{animation:zz 3s ease-in-out infinite;opacity:0}@keyframes zz{0%{opacity:0;transform:translate(0,0)}40%{opacity:.8}100%{opacity:0;transform:translate(10px,-22px)}}
+.ship .seat{cursor:pointer}.ship .seat:focus{outline:none}.ship .seat:focus .ring{opacity:1}
+@media (prefers-reduced-motion:reduce){.ship *{animation:none!important}}
 </style>
 </head>
 <body>
@@ -284,8 +301,14 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
   <header class="top">
     <h1>Crew Command</h1>
     <div class="mkt" id="mkt">New York<b>--:--</b></div>
+    <button class="tv" id="shipbtn" type="button" aria-haspopup="dialog">🚀 Ship</button>
     <button class="tv" id="inst" type="button" hidden>Home screen</button>
   </header>
+  <div class="ship" id="ship" hidden role="dialog" aria-modal="true" aria-label="The crew at work on the ship">
+    <svg id="shipsvg" viewBox="0 0 960 600" preserveAspectRatio="xMidYMid meet"></svg>
+    <button class="x" type="button" id="shipx" aria-label="Close the ship">✕</button>
+    <p class="shipsay" id="shipsay" aria-live="polite"></p>
+  </div>
   <dialog id="instd" aria-labelledby="insth"><h2 id="insth">Add to home screen</h2><div id="instb"></div><form method="dialog"><button class="btn main">OK</button></form></dialog>
 
   <div class="brief" id="brief" hidden role="dialog" aria-modal="true" aria-label="Today's briefing"><div class="bx" id="bbx">
@@ -425,13 +448,8 @@ function alienDefs(){ // skin, eyes and suit shading for the six alien agents
    <radialGradient id="ajaw" cx=".5" cy=".1" r=".95"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient>
    <linearGradient id="asuit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#30343c"/><stop offset="1" stop-color="#050506"/></linearGradient>`;}
 const HEAD='M0 -36 C17 -36 25 -24 24 -9 C23 5 12 19 0 21 C-12 19 -23 5 -24 -9 C-25 -24 -17 -36 0 -36Z';
-function star(i){
-  const [x,y]=STARS[i],a=AG[i],below=true,s=symOf(a.k),ly=56,lt=shade(a.c,.65);
-  return `<g class="star${i===who?' on':''}" data-i="${i}" tabindex="0" role="button" aria-haspopup="menu" aria-label="${a.k}, ${a.role}, ${esc(nameOf(s))}. Choose chat or task." transform="translate(${x} ${y})">
-   <circle r="42" fill="transparent"/>
-   <circle class="sel" r="40" fill="none" stroke="${a.c}" stroke-width="2" stroke-dasharray="4 5" opacity="0"/>
-   <circle class="halo" r="32" fill="${a.c}" opacity=".16"/>
-   <g class="al" style="animation-delay:-${(i*.7).toFixed(1)}s">
+function alienBody(i){const a=AG[i],lt=shade(a.c,.65);
+  return `<g class="al" style="animation-delay:-${(i*.7).toFixed(1)}s">
     <path d="M-27 42 C-26 28 -13 23 0 23 C13 23 26 28 27 42Z" fill="url(#asuit)" stroke="${a.c}" stroke-opacity=".55"/>
     <path d="M-5.5 10 L-4.5 25 L4.5 25 L5.5 10Z" fill="url(#sk${i})"/><path d="M-5 24 L5 24" stroke="#000" stroke-opacity=".35"/>
     <path d="${HEAD}" fill="url(#sk${i})"/><path d="${HEAD}" fill="url(#ajaw)"/>
@@ -444,10 +462,74 @@ function star(i){
      <ellipse cx="-14" cy="-10.5" rx="2.6" ry="1.5" fill="#fff" opacity=".85"/><ellipse cx="10" cy="-10.5" rx="2.6" ry="1.5" fill="#fff" opacity=".85"/>
      <circle cx="-9" cy="-6" r=".9" fill="#fff" opacity=".4"/><circle cx="15" cy="-6" r=".9" fill="#fff" opacity=".4"/></g>
     <ellipse cx="-2" cy="6" rx=".8" ry="1.2" fill="#000" opacity=".55"/><ellipse cx="2" cy="6" rx=".8" ry="1.2" fill="#000" opacity=".55"/>
-    <path d="M-4.5 12.5 Q0 14 4.5 12.5" stroke="#000" stroke-opacity=".5" fill="none" stroke-width="1.1" stroke-linecap="round"/></g>
+    <path d="M-4.5 12.5 Q0 14 4.5 12.5" stroke="#000" stroke-opacity=".5" fill="none" stroke-width="1.1" stroke-linecap="round"/></g>`;}
+function star(i){
+  const [x,y]=STARS[i],a=AG[i],below=true,s=symOf(a.k),ly=56,lt=shade(a.c,.65);
+  return `<g class="star${i===who?' on':''}" data-i="${i}" tabindex="0" role="button" aria-haspopup="menu" aria-label="${a.k}, ${a.role}, ${esc(nameOf(s))}. Choose chat or task." transform="translate(${x} ${y})">
+   <circle r="42" fill="transparent"/>
+   <circle class="sel" r="40" fill="none" stroke="${a.c}" stroke-width="2" stroke-dasharray="4 5" opacity="0"/>
+   <circle class="halo" r="32" fill="${a.c}" opacity=".16"/>
+   ${alienBody(i)}
    <text y="${ly}" text-anchor="middle" font-size="17" font-weight="700" fill="${a.c}">${a.k}</text>
    <text y="${ly+(below?15:14)}" text-anchor="middle" font-size="10.5" fill="${DCOL[s]||'#9a9a9a'}" font-weight="600" letter-spacing=".06em">${esc((SHORT[s]||nameOf(s)).toUpperCase())}</text></g>`;
 }
+/* ---------- the ship: all nine agents at their own little computers ---------- */
+const POD={A:170,L:480,N:790},SEATX=[-100,0,100];
+const working=(s,r)=>!goldIdle(s,r)&&r.phase!=='closed'&&r.phase!=='pre-open'&&!['closed','expired','no-data'].includes(r.status);
+function shipBars(){const b=LG&&LG.bars||(((RAW.watch||[])[0]||{}).cfd||{}).candles||[];return b.slice(-40);}
+function screenOf(a,r){ // what this agent has on its screen right now
+  const o=r&&r.outcome,t=r&&r.trade,c=a.c,sx=-31,sy=-17,W=62,H=34,tx=(y,txt,col,sz)=>`<text x="0" y="${y}" text-anchor="middle" font-size="${sz||9}" font-weight="700" fill="${col||c}">${esc(txt)}</text>`;
+  if(a.role==='Scout'){const b=shipBars();if(b.length<2)return tx(4,'no data','#9a9a9a');
+    const cl=b.map(x=>x[4]),hi=r&&r.range&&r.range.high,lo=r&&r.range&&r.range.low,all=cl.concat(hi&&lo?[hi,lo]:[]),mn=Math.min(...all),mx=Math.max(...all),k=mx-mn||1;
+    const X=i=>sx+3+i/(cl.length-1)*(W-6),Y=v=>sy+3+(1-(v-mn)/k)*(H-6);
+    const lv=v=>`<line x1="${sx+2}" x2="${sx+W-2}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="#ffffff" stroke-opacity=".45" stroke-dasharray="2 2" stroke-width=".7"/>`;
+    return (hi&&lo?lv(hi)+lv(lo):'')+`<path d="${cl.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join('')}" fill="none" stroke="${c}" stroke-width="1.6"/><circle cx="${X(cl.length-1).toFixed(1)}" cy="${Y(cl[cl.length-1]).toFixed(1)}" r="2" fill="#fff"/>`;}
+  const x=t||o;
+  if(a.role==='Planner'){if(!x)return tx(-2,'no plan','#9a9a9a')+tx(10,'yet','#9a9a9a');
+    const f=v=>Math.round(v).toString();return `<text x="${sx+5}" y="${sy+11}" font-size="9" font-weight="700" fill="#22e06b">T ${f(x.target)}</text><text x="${sx+5}" y="${sy+21}" font-size="9" font-weight="700" fill="#f2f2f2">${x.side==='short'?'SELL':'BUY'} ${f(x.entry)}</text><text x="${sx+5}" y="${sy+31}" font-size="9" font-weight="700" fill="#ff3b4e">S ${f(x.stop)}</text>`;}
+  if(!o||o.p_target==null)return tx(4,'no odds','#9a9a9a');
+  const g=Math.round(o.p_target*(W-8)),bd=Math.round(o.p_stop*(W-8));
+  return tx(-3,'TP '+P(o.p_target),'#22e06b',10)+`<rect x="${sx+4}" y="5" width="${W-8}" height="6" rx="2" fill="#333"/><rect x="${sx+4}" y="5" width="${g}" height="6" rx="2" fill="#22e06b"/><rect x="${sx+W-4-bd}" y="5" width="${bd}" height="6" rx="2" fill="#ff3b4e"/>`;}
+function seat(i){const a=AG[i],s=symOf(a.k),r=row(s)||{},x=SEATX[i%3],busy=working(s,r),d=(i*.37).toFixed(2);
+  return `<g class="seat${busy?'':' idle'}" data-i="${i}" tabindex="0" role="button" aria-label="${a.k}, ${a.role}, ${esc(TEAMNAME[a.team])}: ${esc(sayText(a.k))}" transform="translate(${x} 0)">
+   <ellipse class="ring" cx="0" cy="452" rx="46" ry="8" fill="none" stroke="${a.c}" stroke-width="2" opacity="0"/>
+   <path d="M-30 330 L-26 445 L26 445 L30 330Z" fill="#14161c" stroke="#262a33"/>
+   <g transform="translate(0 312) scale(1.05)" opacity="${busy?1:.75}">${alienBody(i)}</g>
+   ${busy?'':`<text class="zz" x="26" y="292" font-size="14" fill="${a.c}" style="animation-delay:-${d}s">z</text><text class="zz" x="32" y="284" font-size="11" fill="${a.c}" style="animation-delay:-${(+d+1.5).toFixed(2)}s">z</text>`}
+   <g transform="translate(0 372)">
+    <rect x="-38" y="-24" width="76" height="48" rx="5" fill="#0b0d12" stroke="${a.c}" stroke-opacity=".7" stroke-width="1.5"/>
+    <g class="scr" style="animation-delay:-${d}s" opacity="${busy?1:.45}"><rect x="-33" y="-19" width="66" height="38" rx="3" fill="${shade(a.c,-.85)}"/>${screenOf(a,r)}</g>
+    <rect x="-6" y="24" width="12" height="10" fill="#1d2027"/></g>
+   <path d="M-58 410 L58 410 L66 428 L-66 428Z" fill="#1b1e25" stroke="#2c313b"/>
+   <rect x="-26" y="413" width="52" height="8" rx="2" fill="#0e1015" stroke="#333944"/>
+   <circle class="hand" cx="-14" cy="412" r="5" fill="url(#sk${i})"/><circle class="hand b" cx="14" cy="412" r="5" fill="url(#sk${i})"/>
+   <circle class="led" cx="50" cy="419" r="2.2" fill="${busy?a.c:'#555'}" style="animation-delay:-${d}s"/>
+   <text x="0" y="478" text-anchor="middle" font-size="17" font-weight="700" fill="${a.c}">${a.k}</text>
+   <text x="0" y="494" text-anchor="middle" font-size="10" fill="#9a9a9a" letter-spacing=".08em">${a.role.toUpperCase()}</text></g>`;}
+function drawShip(){const el=$('shipsvg');if(!el||$('ship').hidden)return;
+  let sd=7,st='',st2='';const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
+  for(let k=0;k<70;k++){const x=rnd()*960,y=46+rnd()*150,r=.4+rnd()*1.1,o=(.3+rnd()*.7).toFixed(2);const c=`<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${r.toFixed(1)}" fill="#fff" opacity="${o}"/>`,c2=c.replace(/cx="(\d+)"/,(m,v)=>`cx="${+v+960}"`);(k%3?st2+=c+c2:st+=c+c2);}
+  const tall=innerHeight>innerWidth*1.1,VW=tall?420:960,VH=tall?920:600;el.setAttribute('viewBox',`0 0 ${VW} ${VH}`);
+  const pods=['A','L','N'].map((t,k)=>{const s=TEAMSYM[t],r=row(s)||{},c=DCOL[s],on=working(s,r);
+    return `<g transform="${tall?`translate(210 ${-66+k*258}) scale(.88)`:`translate(${POD[t]} 0)`}"><ellipse cx="0" cy="452" rx="150" ry="22" fill="${c}" opacity="${on?.14:.05}"/>
+     <text x="0" y="232" text-anchor="middle" font-size="16" font-weight="700" fill="${c}" letter-spacing=".12em">${esc(TEAMNAME[t].toUpperCase())}</text>
+     <text x="0" y="250" text-anchor="middle" font-size="11" fill="#9a9a9a">${esc(on?(STAT[r.status]||r.status||'working'):'resting · next '+nextSession(s).at)}</text>
+     ${AG.map((a,i)=>a.team===t?seat(i):'').join('')}</g>`;}).join('');
+  const WX=tall?16:40,WY=tall?16:40,WW=VW-2*WX,WH=tall?110:160;
+  el.innerHTML=`<defs>${alienDefs()}<linearGradient id="shwall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#11141c"/><stop offset="1" stop-color="#07080c"/></linearGradient>
+   <linearGradient id="shfloor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#151820"/><stop offset="1" stop-color="#050608"/></linearGradient><clipPath id="shwin"><rect x="${WX}" y="${WY}" width="${WW}" height="${WH}" rx="${WH*.44}"/></clipPath></defs>
+   <rect width="${VW}" height="${VH}" fill="url(#shwall)"/>
+   <g clip-path="url(#shwin)"><rect x="${WX}" y="${WY}" width="${WW}" height="${WH}" fill="#000"/><g class="flow2">${st2}</g><g class="flow">${st}</g>
+    <circle cx="${WX+WW*.82}" cy="${WY+WH*.68}" r="${WH*.44}" fill="#3a1630" opacity=".55"/><circle cx="${WX+WW*.8}" cy="${WY+WH*.58}" r="${WH*.44}" fill="#000" opacity=".35"/></g>
+   <rect x="${WX}" y="${WY}" width="${WW}" height="${WH}" rx="${WH*.44}" fill="none" stroke="#2c3240" stroke-width="10"/>
+   <path d="M${WX+WW/3} ${WY} L${WX+WW/3} ${WY+WH} M${WX+WW*2/3} ${WY} L${WX+WW*2/3} ${WY+WH}" stroke="#2c3240" stroke-width="6"/>
+   ${tall?'':`<rect x="0" y="440" width="960" height="160" fill="url(#shfloor)"/><path d="M0 440 L960 440" stroke="#2c3240" stroke-width="3"/>
+   ${[0,1,2,3,4,5,6,7].map(k=>`<path d="M${120*k} 600 L${480+(120*k-480)*.35} 440" stroke="#ffffff" stroke-opacity=".04"/>`).join('')}`}
+   <text x="${VW/2}" y="${VH-12}" text-anchor="middle" font-size="11" fill="#55606f" letter-spacing=".2em">CREW COMMAND · PRACTICE ONLY</text>
+   ${pods}`;}
+function openShip(){$('ship').hidden=false;$('shipsay').textContent='Tap an agent to see what it is doing.';drawShip();$('shipx').focus();}
+addEventListener('resize',()=>{clearTimeout(drawShip.t);drawShip.t=setTimeout(drawShip,120);});
+function closeShip(){$('ship').hidden=true;$('shipsvg').innerHTML='';$('shipbtn').focus();}
 var AM=-1; // the alien whose Chat / Task menu is open
 function openMenu(i){const svg=$('bh'),box=svg.closest('.hole'),m=$('amenu'),a=AG[i],[x,y]=STARS[i];
   m.innerHTML=`<b style="color:${a.c}">${a.k} · ${esc(a.role)}</b><small>${esc(TEAMNAME[a.team]+' team')}</small><div><button type="button" class="btn main" role="menuitem" data-am="chat">Chat</button><button type="button" class="btn" role="menuitem" data-am="task">Task</button></div>`;
@@ -1350,6 +1432,7 @@ function draw(d){
   $('fine').textContent=(D.replay_of?`Replay ${D.replay_of} NY · `:'')+'Practice only · no broker · delayed data · not financial advice';
   choose(who);nyClock();fillOrders();settle();autoSync();updateOwn();briefMaybe();
   {const t=$('atask');if(t&&!t.hidden&&t.dataset.i!=null)showTask(+t.dataset.i,true);}
+  drawShip();
 }
 function nyClock(){
   const d=new Date(),f=d.toLocaleTimeString('en-GB',{timeZone:'America/New_York',hour:'2-digit',minute:'2-digit'});
@@ -1472,6 +1555,10 @@ document.addEventListener('click',e=>{if(AM>=0&&!e.target.closest('#amenu,.star'
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&AM>=0){const i=AM;closeMenu();const g=document.querySelector(`.star[data-i="${i}"]`);g&&g.focus();}});
 $('desks').addEventListener('click',e=>{const b=e.target.closest('.dk');if(!b)return;const s=b.dataset.s;if(symOf(AG[who].k)!==s){const i=AG.findIndex(a=>symOf(a.k)===s);if(i>=0)choose(i);}});
 $('mkt').addEventListener('click',e=>{if(e.target.id==='rf'){liveNow(true);refresh();}});
+$('shipbtn').addEventListener('click',openShip);$('shipx').addEventListener('click',closeShip);
+$('shipsvg').addEventListener('click',e=>{const g=e.target.closest('.seat');if(!g)return;const a=AG[+g.dataset.i];$('shipsay').textContent=`${a.k} · ${a.role} · ${TEAMNAME[a.team]}: ${sayText(a.k)||'resting'}`;});
+$('shipsvg').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('.seat')){e.preventDefault();e.target.closest('.seat').dispatchEvent(new MouseEvent('click',{bubbles:true}));}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('ship').hidden)closeShip();});
 document.addEventListener('click',e=>{if(e.target.id==='ownbtn'){openOwn();return;}const au=e.target.closest('[data-auto]');if(au){setAuto(au.dataset.auto);return;}const c=e.target.closest('[data-close]');if(c){closeNow(c.dataset.close);return;}const cx=e.target.closest('[data-cancel]');if(cx){cancelOrder(cx.dataset.cancel);return;}
   const bt=e.target.closest('[data-btab]');if(bt){BTAB=bt.dataset.btab;drawBank();return;}
   const g=e.target.closest('[data-tg]');if(g){TG=g.dataset.tg;drawBank();const n=$('tg');n&&n.scrollIntoView({block:'nearest',behavior:'smooth'});}});
