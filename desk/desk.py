@@ -401,7 +401,7 @@ def main():
             role = ROLES[k]
             res = (r or {}).get("result")
             if role == "scout":
-                crew[k] = status_line(r) + (f" · {pl(len(hk), 'headline')}" if hk else "")
+                crew[k] = status_line(r)
             elif role == "planner":
                 sigs = r.get("signals") or []
                 one = lambda x: f"#{x.get('n') or 1} {'sell' if x.get('side') == 'short' else 'buy'} {x['R']:+g}R"
