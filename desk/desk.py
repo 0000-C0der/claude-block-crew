@@ -188,20 +188,12 @@ def check_symbol(sym, base, now, st, cfg):
     return row
 
 
-MAX_STOP_FIRST = 0.67  # the user's rule: no trade whose stop-first odds are above 67%
-
-
 def block_if_stop_first(row):
-    """Mark a breakout as not tradable when the replays put the stop first more than 67% of the time.
-    Nothing is ever taken by the desk: the user confirms each trade in the app."""
-    o, t = row.get("outcome") or {}, row.get("trade")
-    for x in (o, row.get("outcome_short") or {}):  # both sides of a waiting setup
-        if x.get("p_stop") is not None:
-            x["blocked"] = x["p_stop"] > MAX_STOP_FIRST
-    p = o.get("p_stop")
-    if t and p is not None and p > MAX_STOP_FIRST:
-        t["verdict"] = "FAIL"
-        t["reasons"] = (t.get("reasons") or []) + ["stop-first odds %.0f%% are above the 67%% limit" % (p * 100)]
+    """No stop-first limit any more (the user's choice): every setup the crew finds is offered and taken in
+    practice, and the lessons learn from how each one ended. The odds are still shown, never used to block.
+    Nothing is ever taken by the desk itself: trades live only in the app's practice account."""
+    for x in (row.get("outcome") or {}, row.get("outcome_short") or {}):
+        x.pop("blocked", None)
 
 
 def yahoo_daily(sym):
@@ -323,10 +315,7 @@ def main():
             return f"market closed · last {U(c['price']) if c.get('price') else UC(r, r.get('price'))}"
         rg = r.get("range") or {}
         if r.get("trade"):
-            ps = (r.get("outcome") or {}).get("p_stop")
             sig = "sell" if r["trade"].get("side") == "short" else "buy"
-            if (r.get("outcome") or {}).get("blocked") or (ps is not None and ps > MAX_STOP_FIRST):
-                return f"{sig} at {UC(r, r['trade']['entry'])} · blocked (stop-first odds too high)"
             return f"{sig} at {UC(r, r['trade']['entry'])} · waiting for your OK"
         if r.get("status") == "waiting" and rg.get("high"):
             return f"waiting · range {UC(r, rg['low'])}–{UC(r, rg['high'])}"
