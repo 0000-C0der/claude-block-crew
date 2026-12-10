@@ -587,6 +587,11 @@ function sayText(k){let t=(D.crew||{})[k]||'';const s=symOf(k),r=row(s)||{};
   if(goldIdle(s,r)){const n=nextSession(s);t=`between sessions · gold ${usd(r.price)}${r.live?' live':''} · next setup ${n.zone} (${n.at})`;}
   else if(isGold(s)&&!goldOpen())t=`market closed · next setup ${nextSession(s).zone}`;
   else if(r._live)t=liveSay(k,r)||t;
+  const a=AG.find(x=>x.k===k)||{},sg=(r.signals||[]).length?r.signals:r.result?[r.result]:[];
+  if(isGold(s)&&goldOpen()&&!goldIdle(s,r)){
+    if(a.role==='Scout'&&r.trade&&sigAt(s,r.trade))t+=` · ${sigAt(s,r.trade)} your time`;
+    else if(a.role==='Scout'&&sg.length){const x=sg[sg.length-1],tk=sigTrade(s,+x.n||1);t+=` · ${tk&&tk.status!=='skipped'?'taken':'signal at'} ${sigAt(s,x)} your time`;}
+    if(a.role==='Planner'&&sg.length&&!r.trade)t=`today: ${sg.map(x=>`#${x.n||1} ${x.side==='short'?'sell':'buy'} ${sigAt(s,x)} ${x.R>0?'+':''}${+(+x.R).toFixed(2)}R`).join(' · ')} (your time)`;}
   return t;}
 
 /* ---------- your trades: proposals, confirmation, tracking ---------- */
@@ -709,14 +714,17 @@ const TST={pending:'waiting',cancelled:'cancelled',open:'open',stop:'SL hit',tar
 const sgn=t=>t&&t.side==='short'?-1:1,BS=x=>x&&x.side==='short'?'sell':'buy',SIG=x=>x&&x.side==='short'?'breakdown':'breakout';
 function money(n){n=Math.round(n*100)/100;return (n>0?'+':n<0?'−':'')+usd(Math.abs(n));}
 const hm=sec=>new Date(sec*1000).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'});
+function myHM(s,txt){const S=SESS[s],m=/(\d{1,2}):(\d{2})/.exec(String(txt||''));if(!S||!m)return '';
+  try{return hm(zDay(S.zone,tday(s),+m[1],+m[2]));}catch(_){return '';}}
+function sigAt(s,x){if(!x)return '';const t=sigTrade(s,+x.n||1);return t&&+t.taken_at>0&&!t.own?hm(+t.taken_at):myHM(s,x.time);}
 function sigStatus(s,r){ // short: what happened today (and whether it is in your account), then what comes next
   const S=SESS[s],mine=dayTrades(s),op=mine.find(t=>t.status==='open'),now=Date.now()/1000,n=nextSession(s);
   if(op)return `In your account now: ${BS(op)} at ${usd(op.entry)} · <b class="${pnlOpen(op)>0?'up':pnlOpen(op)<0?'down':''}">${money(pnlOpen(op))}</b>`;
   if(!goldOpen())return `Market closed · next range ${n.zone} (${n.at} your time)`;
   const sg=(r&&r.signals)||[];
   const one=x=>{const t=sigTrade(s,+x.n||1),k=t&&['stop','target','flat','closed'].includes(t.status);
-    if(k){const w=TST[t.status]||t.status,d=STAT[x.outcome]||x.outcome;return `#${x.n||1} ${BS(t)} · ${esc(w)} → <b class="${+t.pnl>0?'up':+t.pnl<0?'down':''}">${money(+t.pnl||0)}</b> in your account${w!==d?` (filled at ${usd(t.entry)}; the team's signal: ${esc(d)})`:''}`;}
-    return `#${x.n||1} ${BS(x)} · ${esc(STAT[x.outcome]||x.outcome)} → ${k?`<b class="${+t.pnl>0?'up':+t.pnl<0?'down':''}">${money(+t.pnl||0)}</b> in your account`:t&&t.status==='skipped'?'you skipped it':`${x.R>0?'+':''}${x.R}R, not your trade`}`;};
+    if(k){const w=TST[t.status]||t.status,d=STAT[x.outcome]||x.outcome;return `#${x.n||1} ${BS(t)} taken ${sigAt(s,x)} · ${esc(w)} → <b class="${+t.pnl>0?'up':+t.pnl<0?'down':''}">${money(+t.pnl||0)}</b> in your account${w!==d?` (filled at ${usd(t.entry)}; the team's signal: ${esc(d)})`:''}`;}
+    return `#${x.n||1} ${BS(x)} at ${sigAt(s,x)} · ${esc(STAT[x.outcome]||x.outcome)} → ${k?`<b class="${+t.pnl>0?'up':+t.pnl<0?'down':''}">${money(+t.pnl||0)}</b> in your account`:t&&t.status==='skipped'?'you skipped it':`${x.R>0?'+':''}${x.R}R, not your trade`}`;};
   const today=sg.length?sg.map(one).join('<br>'):'';
   if(!S)return today;
   const o=zToday(S.zone,...S.open),u=zToday(S.zone,...S.until),hi=r&&r.range&&r.range.high,lo=r&&r.range&&r.range.low;
@@ -740,7 +748,7 @@ function drawProps(){
     if(!x)return `<div class="sgl" style="--c:${c}"><em style="color:${c}">${esc(SHORT[s]||nameOf(s))} · ${esc(team)}</em><span>${sigStatus(s,r)}</span>${tn?`<small class="lsl">${esc(tn)}</small>`:''}</div>`;
     if(!x.blocked)live++;
     const sell=x.side==='short';
-    return `<div class="prop${x.blocked?' blk':' go'}" style="--c:${c}"><em style="color:${c}">${esc(SHORT[s]||nameOf(s))} · signal ${x.n||1} of ${MAXOF(r)}${x.blocked?'':' · waiting for your OK'}</em>
+    return `<div class="prop${x.blocked?' blk':' go'}" style="--c:${c}"><em style="color:${c}">${esc(SHORT[s]||nameOf(s))} · signal ${x.n||1} of ${MAXOF(r)}${(sigAt(s,x)||sigAt(s,r.trade))?' · '+(sigAt(s,x)||sigAt(s,r.trade)):''}${x.blocked?'':' · waiting for your OK'}</em>
       <b class="pt">${BS(x).toUpperCase()} ${x.oz>0?LOTS(x.oz):''} at ${usd(x.entry)}</b>
       <div class="oc"><span class="down"><small>Stop</small>${usd(x.stop)}</span><span class="up"><small>Target</small>${usd(x.target)}</span><span><small>Stop first</small>${P(x.p_stop)}</span></div>
       ${x.lesson?`<p class="lsn ${x.lesson.act}">${esc(lessonTxt(s,x.lesson,!!x.blocked))}</p>`:''}
@@ -770,7 +778,7 @@ function drawBank(){ // the practice account: balance, today, open trades, and e
   const tl=BTAB==='orders'?wl+cx:trades.filter(pick).slice(0,BTAB==='history'?5:20).map(t=>{const op=t.status==='open',v=op?pnlOpen(t):pnl(t),px=op?pxOf(t):null;
     return `<span class="${op?'o':v>0?'w':v<0?'l':''}${tradePick()===t?' on':''}" data-tg="${esc(t.id)}" tabindex="0" role="button" aria-label="Show the chart of this trade">
       <em>${op?'<i class="tglv"></i>Open':esc(TST[t.status]||t.status)}</em><b>${money(v||0)}</b>
-      <small>${BS(t).toUpperCase()} ${LOTS(+t.oz||0)} · ${t.own?'my own':esc(SHORT[t.team]||t.session||'')+(t.sig>1?' #'+t.sig:'')+(t.auto?' · auto':'')+(t.flagged?' · flagged':'')} · ${esc(String(t.day||'').slice(5).replace('-','/'))}</small>
+      <small>${BS(t).toUpperCase()} ${LOTS(+t.oz||0)} · ${t.own?'my own':esc(SHORT[t.team]||t.session||'')+(t.sig>1?' #'+t.sig:'')+(t.auto?' · auto':'')+(t.flagged?' · flagged':'')} · ${esc(String(t.day||'').slice(5).replace('-','/'))}${+t.taken_at>0?' '+hm(+t.taken_at):''}</small>
       <small>${usd(t.entry)} → ${op?(px!=null?usd(px):'–'):usd(t.exit)}</small>
       ${op&&db?`<button type="button" class="btn sm${armed('close:'+t.id)?' armed':''}" data-close="${esc(t.id)}">${armed('close:'+t.id)?`Tap again: close at ${px!=null?usd(px):'–'}`:'Close now'}</button>`:''}</span>`;}).join('');
   const skipped=trades.filter(t=>t.status==='skipped').length,stuck=open.filter(t=>!barsFor(t));
@@ -863,7 +871,7 @@ function report(i){
   const hs=(h,w)=>h&&h.triggered?li(`Past ${h.triggered} ${w}: ${h.target} hit target · ${h.stop} hit stop${h.avg_R!=null?` · avg ${h.avg_R>0?'+':''}${h.avg_R}R`:''}`,`${h.sessions} days`):'';
   const past=o&&o.history?hs(o.history,o.side==='short'?'sells':'buys')+(q?hs(q.history,'sells'):''):'';
   const sgs=r.signals&&r.signals.length?r.signals:r.result?[r.result]:[];
-  const done=sgs.map(x=>li(`Today's ${sgs.length>1?`signal ${x.n||1}: `:''}${BS(x)} in ${usd(x.entry)} · ${esc(STAT[x.outcome]||x.outcome)} at ${usd(x.exit)} (${x.R>0?'+':''}${x.R}R)`,esc(x.shares||''))).join('');
+  const done=sgs.map(x=>li(`Today's ${sgs.length>1?`signal ${x.n||1}: `:''}${BS(x)} in ${usd(x.entry)} at ${sigAt(s,x)} · ${esc(STAT[x.outcome]||x.outcome)} at ${usd(x.exit)} (${x.R>0?'+':''}${x.R}R)`,esc(x.shares||''))).join('');
   const L=r.lessons,lr=L&&L.rules?L.rules.map(x=>li(`${x.verdict==='avoid'?'<span class="down">weak</span>':'<span class="up">strong</span>'} ${esc(x.label)}: avg ${RR(x.avg_R)}`,`${x.n} past · ${x.wins} won`)).join('')
     +(L.test?li(esc(L.test.helps?'Weak ones: proven, skipping them helped, so the team skips them':L.test.skipped?'Weak ones: not proven, skipping would not have helped, so the team only warns':'Weak ones: none to skip yet'),`tested on ${L.test.signals} later signals`)
       +(L.test.backed!=null?li(esc(L.test.backs?`Strong ones: proven, they did better (avg ${RR(L.test.backed_avg_R)}), so the team backs them`:L.test.backed?`Strong ones: not proven, they did not do better yet (avg ${RR(L.test.backed_avg_R)})`:'Strong ones: none to back yet'),`${L.test.backed} later signals`):''):''):'';
@@ -984,6 +992,8 @@ function teamFacts(s){const r=row(s)||{},S=SHORT[s]||s,team=agentsOn(s).map(a=>a
   else if(goldIdle(s,r))t=`between sessions; next range ${n.zone} (${n.at} the user's time)`;
   else t=`waiting for the range ${n.zone} (${n.at} the user's time); no levels and no signal yet`;
   if(x)t+=x.blocked?`; a ${BS(x)} was blocked (${x.blocked})`:`; a ${BS(x)} at about ${usd(x.entry)} is waiting for the user's OK in the app`;
+  const sgl=(r.signals||[]).map(v=>{const tk=sigTrade(s,+v.n||1);return `#${v.n||1} ${BS(v)} at ${sigAt(s,v)}${tk&&tk.status!=='skipped'?' (in the user\'s account)':''}: ${STAT[v.outcome]||v.outcome} (${v.R>0?'+':''}${v.R}R)`;}).join('; ');
+  if(sgl)t+=`; today's signals, times in the user's own time zone: ${sgl}`;if(r.trade&&sigAt(s,r.trade))t+=`; the live signal came at ${sigAt(s,r.trade)} the user's time`;
   const ll=lessonsLine(s,r),lx=x&&x.lesson?' '+lessonTxt(s,x.lesson):'',lb=labLine(r);
   return `${S} team (${team}): ${t}.${ll?' '+ll+'.':''}${lx}${lb?' '+lb+'.':''}`;}
 function factSheet(){const now=new Date(),tz=z=>now.toLocaleTimeString('en-GB',{timeZone:z,hour:'2-digit',minute:'2-digit'});
@@ -1064,7 +1074,7 @@ Desk data (JSON): ${JSON.stringify(ctx)}
 /* ---------- outcome, chart ---------- */
 function drawOut(){
   const s=sel(),r=row(s),o=r&&r.outcome,name=nameOf(s);
-  if(!o){const x=r&&r.result,n=nextSession(s);$('out').innerHTML=`<div class="wh"><h2>Outcome · ${esc(name)}</h2></div><p class="note">${x?`Today's ${esc(r.session||'')} ${BS(x)} signal (not a trade of yours): in ${usd(x.entry)} at ${esc(x.time)} London, ${esc(STAT[x.outcome]||x.outcome)} at ${usd(x.exit)} (${x.R>0?'+':''}${x.R}R, ${x.R*x.max_loss>=0?'+':'−'}${usd(Math.abs(x.R*x.max_loss))} practice). Next setup: ${n.zone}, ${esc(n.at)} your time.`:r&&r.status==='expired'?`No ${esc(r.session||'')} signal before ${s==='XAU-L'?'12:00':'15:30'} today. Next setup: ${n.zone}, ${esc(n.at)} your time.`:r&&r.status==='waiting'?(s==='XAU-L'?'The London range is set 08:00-08:15 London. Odds come after that.':'The New York range is set 9:30-9:45 New York. Odds come after that.'):goldIdle(s,r)?`Gold is trading now. This team's next setup: ${n.zone}, ${esc(n.at)} your time. Odds come then.`:r&&r.last_close?'Market closed. Odds come after the next open.':'No opening range yet. Odds come after the range is set.'}</p>`;return;}
+  if(!o){const x=r&&r.result,n=nextSession(s);$('out').innerHTML=`<div class="wh"><h2>Outcome · ${esc(name)}</h2></div><p class="note">${x?`Today's ${esc(r.session||'')} ${BS(x)} signal (not a trade of yours): in ${usd(x.entry)} at ${sigAt(s,x)} your time, ${esc(STAT[x.outcome]||x.outcome)} at ${usd(x.exit)} (${x.R>0?'+':''}${x.R}R, ${x.R*x.max_loss>=0?'+':'−'}${usd(Math.abs(x.R*x.max_loss))} practice). Next setup: ${n.zone}, ${esc(n.at)} your time.`:r&&r.status==='expired'?`No ${esc(r.session||'')} signal before ${s==='XAU-L'?'12:00':'15:30'} today. Next setup: ${n.zone}, ${esc(n.at)} your time.`:r&&r.status==='waiting'?(s==='XAU-L'?'The London range is set 08:00-08:15 London. Odds come after that.':'The New York range is set 9:30-9:45 New York. Odds come after that.'):goldIdle(s,r)?`Gold is trading now. This team's next setup: ${n.zone}, ${esc(n.at)} your time. Odds come then.`:r&&r.last_close?'Market closed. Odds come after the next open.':'No opening range yet. Odds come after the range is set.'}</p>`;return;}
   const t=r.trade,h=o.history||{},lk=likely(o),q=r.outcome_short;
   const seg=(p,c)=>p?`<i style="width:${(p*100).toFixed(1)}%;background:${c}"></i>`:'';
   const P1=v=>(v*100).toFixed(1)+'%',gd=x=>x.p_stop!=null?`<p class="gd ${x.p_stop>MAX_STOP?'no':'ok'}">${x.p_stop>MAX_STOP?`Stop first ${P(x.p_stop)}: over the 67% limit, not offered`:`Stop first ${P(x.p_stop)}: under the 67% limit`}</p>`:'';
@@ -1089,7 +1099,7 @@ function fan(){
   const lvl=(v,c,lab)=>`<line x1="${L}" x2="${Wd-R}" y1="${y(v)}" y2="${y(v)}" stroke="${c}" stroke-dasharray="5 5" stroke-width="1.5"/><text x="${Wd-R+6}" y="${y(v)+4}" fill="${c}">${lab} ${Number(v).toFixed(2)}</text>`;
   s.innerHTML=`<path d="${area(0,4)}" fill="#22e06b" fill-opacity=".12"/><path d="${area(1,3)}" fill="#22e06b" fill-opacity=".22"/><path d="${line(2)}" fill="none" stroke="#22e06b" stroke-width="2"/>
    ${lvl(o.target,'#22e06b','T')}${lvl(o.stop,'#ff3b4e','S')}${lvl(o.entry,'#f2f2f2','E')}
-   <text x="${L}" y="${H-4}" fill="#9a9a9a">${esc(o.time||'entry')}</text><text x="${Wd-R}" y="${H-4}" text-anchor="end" fill="#9a9a9a">${esc(o.until||'close')}</text>`;
+   <text x="${L}" y="${H-4}" fill="#9a9a9a">${esc(myHM(sel(),o.time)||'entry')}</text><text x="${Wd-R}" y="${H-4}" text-anchor="end" fill="#9a9a9a">${esc(myHM(sel(),o.until)?myHM(sel(),o.until)+' your time':'close')}</text>`;
 }
 const HOME=/github\.io$|^localhost$|^127\./.test(location.hostname);
 /* live spot gold (XAU/USD) from the viewer's Twelve Data connector, Claude version only */
