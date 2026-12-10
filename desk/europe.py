@@ -31,6 +31,7 @@ import statistics
 import urllib.request
 from zoneinfo import ZoneInfo
 
+from lab import search
 from learn import advice, learn
 
 OR_BARS = 3
@@ -106,8 +107,16 @@ def filled(D, n):
     return out
 
 
-def levels(hi, lo, entry, st, side="long"):
-    """(stop, target, risk per ounce). A sell's stop sits above the entry, its target below."""
+def levels(hi, lo, entry, st, side="long", fade=False):
+    """(stop, target, risk per ounce). A sell's stop sits above the entry, its target below.
+    A fade trades against the break: the risk is the distance from the entry back to the range
+    midpoint (or-mid) or to the far edge (or-low), with the stop that far on the other side."""
+    if fade:
+        ref = (hi + lo) / 2 if st["stop_rule"] == "or-mid" else (lo if side == "short" else hi)
+        risk = abs(entry - ref)
+        if side == "short":
+            return entry + risk, entry - st["target_r"] * risk, risk
+        return entry - risk, entry + st["target_r"] * risk, risk
     if side == "short":
         stop = (hi + lo) / 2 if st["stop_rule"] == "or-mid" else hi
         risk = stop - entry
@@ -117,15 +126,27 @@ def levels(hi, lo, entry, st, side="long"):
     return stop, entry + st["target_r"] * risk, risk
 
 
-def run_rule(D, st, S=LONDON, max_setups=MAX_SETUPS):
+DEFAULT_METHOD = {"range": OR_BARS, "mode": "breakout", "sides": "both", "max": MAX_SETUPS}
+
+
+def method_st(st, m):
+    """The settings a method plays with: its own stop and target if it has them."""
+    return dict(st, **{k: m[k] for k in ("stop_rule", "target_r") if k in m})
+
+
+def run_rule(D, st, S=LONDON, max_setups=MAX_SETUPS, m=None):
     """Play the rule over bars D[0..]. Returns the state at the last bar: "signals" holds every
     finished signal of the session; the top level is the open signal (status "triggered"), or
-    "waiting" while another one can still come, or else the last signal's end ("expired" if none)."""
-    hi = max(b["h"] for b in D[:OR_BARS])
-    lo = min(b["l"] for b in D[:OR_BARS])
+    "waiting" while another one can still come, or else the last signal's end ("expired" if none).
+    `m` is the team's method (desk/lab.py): range length, breakout or fade, which sides, how many signals."""
+    m = m or DEFAULT_METHOD
+    st, orb, fade = method_st(st, m), m.get("range", OR_BARS), m.get("mode") == "fade"
+    max_setups = min(max_setups, m.get("max", max_setups))
+    hi = max(b["h"] for b in D[:orb])
+    lo = min(b["l"] for b in D[:orb])
     s = {"high": hi, "low": lo, "status": "waiting", "signals": [], "armed": True}
     cur = None
-    for i in range(OR_BARS, len(D)):
+    for i in range(orb, len(D)):
         b = D[i]
         if cur is None:
             if len(s["signals"]) >= max_setups or i >= S["entry_until"]:
@@ -134,9 +155,13 @@ def run_rule(D, st, S=LONDON, max_setups=MAX_SETUPS):
                 s["armed"] = lo <= b["c"] <= hi
                 continue
             side = "long" if b["c"] > hi else "short" if b["c"] < lo else None
+            if side and fade:
+                side = "short" if side == "long" else "long"
+            if side and m.get("sides", "both") not in ("both", side):
+                continue  # this method leaves that side alone
             if side:  # a 5-minute close outside the range: in at that close
                 entry = b["c"]
-                stop, target, risk = levels(hi, lo, entry, st, side)
+                stop, target, risk = levels(hi, lo, entry, st, side, fade)
                 if risk <= 0:
                     continue
                 cur = {"n": len(s["signals"]) + 1, "side": side, "bar": i + 1, "entry": entry, "stop": stop,
@@ -274,7 +299,10 @@ def session_desk(S, st, now_utc=None, bars=None):
                    "open": list(S["open"]), "zone": str(S["zone"]),
                    # each slot: flat [high, low, close, ...] as (ratio to the previous close - 1) x 100,000
                    "p": [[round((x - 1) * 1e5) for o, h, l, c in pool[i] for x in (h, l, c)] for i in range(nb)]}
-    runs = [dict(run_rule(D, st, S), day=d) for d, D in past_d]
+    lab = search(past_d, st, S, run_rule, dict(DEFAULT_METHOD, stop_rule=st["stop_rule"], target_r=st["target_r"]))
+    m = lab["method"]
+    mst, orb, fade = method_st(st, m), m["range"], m["mode"] == "fade"
+    runs = [dict(run_rule(D, st, S, m=m), day=d) for d, D in past_d]
     sigs = [x for r in runs for x in r["signals"]]
     lessons = learn(runs)
     history = _hist(sigs, len(past))
@@ -286,11 +314,11 @@ def session_desk(S, st, now_utc=None, bars=None):
         n += 1
     D = filled(today, n) if n else None
     mins = ln.hour * 60 + ln.minute - (S["open"][0] * 60 + S["open"][1])
-    if not D or n < OR_BARS:
+    if not D or n < orb:
         return dict(base, status="waiting", phase="pre-open" if mins < 0 else "range",
-                    reason="the %s range is set %s-%s" % (name, S["open_txt"], hm(OR_BARS, S)) if mins < 15 else "waiting for gold bars",
-                    price=r2(bars[-1][4]) if bars else None, history=history, lessons=lessons)
-    s = run_rule(D, st, S)
+                    reason="the %s range is set %s-%s" % (name, S["open_txt"], hm(orb, S)) if mins < orb * 5 else "waiting for gold bars",
+                    price=r2(bars[-1][4]) if bars else None, history=history, lessons=lessons, lab=lab)
+    s = run_rule(D, st, S, m=m)
     last = D[-1]
     out = dict(base, status=s["status"], phase="session" if n < nb and mins < nb * 5 else "closed",
                price=r2(last["c"]), price_time=last["t"] + 300, bar=hm(n - 1, S),
@@ -298,7 +326,7 @@ def session_desk(S, st, now_utc=None, bars=None):
 
     def plan(x):
         t = {"n": x["n"], "side": x["side"], "time": hm(x["bar"], S), "entry": r2(x["entry"]), "stop": r2(x["stop"]),
-             "target": r2(x["target"]), "flat_by": S["flat_txt"], "stop_label": st["stop_rule"]}
+             "target": r2(x["target"]), "flat_by": S["flat_txt"], "stop_label": mst["stop_rule"]}
         t.update(size(x["entry"], x["stop"], st))
         return t
 
@@ -306,8 +334,10 @@ def session_desk(S, st, now_utc=None, bars=None):
                  lesson=advice(lessons, x, s["signals"][j - 1] if j else None, s["high"], s["low"]))
             for j, x in enumerate(s["signals"])]
     out["lessons"] = lessons
+    out["lab"] = lab
     out["signals"] = done
-    out["setups"] = {"max": MAX_SETUPS, "done": len(done), "armed": s["armed"]}
+    mx = min(MAX_SETUPS, m["max"])
+    out["setups"] = {"max": mx, "done": len(done), "armed": s["armed"]}
     if done:
         out["result"] = done[-1]
     ok = len(past) >= 15
@@ -315,9 +345,12 @@ def session_desk(S, st, now_utc=None, bars=None):
     none = {"p_target": None, "p_stop": None, "p_neither": None, "bands": [],
             "no_odds": "fewer than 15 past %s sessions" % name}
     if s["status"] == "waiting" and k < S["entry_until"]:
-        for side, key, entry, kind in (("long", "outcome", s["high"], "if it breaks out"),
-                                       ("short", "outcome_short", s["low"], "if it breaks down")):
-            stop, target, risk = levels(s["high"], s["low"], entry, st, side)
+        sides = (("long", "outcome", s["low"], "if it breaks down (fade)"), ("short", "outcome_short", s["high"], "if it breaks out (fade)")) if fade \
+            else (("long", "outcome", s["high"], "if it breaks out"), ("short", "outcome_short", s["low"], "if it breaks down"))
+        for side, key, entry, kind in sides:
+            if m["sides"] not in ("both", side) or len(s["signals"]) >= mx:
+                continue
+            stop, target, risk = levels(s["high"], s["low"], entry, mst, side, fade)
             o = simulate(pool, entry, entry, stop, target, k, side, S) if ok and risk > 0 and k < S["last"] else None
             out[key] = dict(o or none, side=side, entry=r2(entry), stop=r2(stop), target=r2(target), time=hm(k + 1, S),
                             until=S["flat_txt"], kind=kind, history=history[side],
@@ -329,7 +362,8 @@ def session_desk(S, st, now_utc=None, bars=None):
         t["lesson"] = advice(lessons, s, s["signals"][-1] if s["signals"] else None, s["high"], s["low"])
         o = simulate(pool, last["c"], s["entry"], s["stop"], s["target"], k, side, S) if ok and k < S["last"] else None
         out["outcome"] = dict(o or none, side=side, entry=t["entry"], stop=t["stop"], target=t["target"], time=t["time"],
-                              until=S["flat_txt"], kind="breakout" if side == "long" else "breakdown", history=history[side])
+                              until=S["flat_txt"], kind=("fade " if fade else "") + ("breakout" if (side == "long") != fade else "breakdown"),
+                              history=history[side])
     return out
 
 

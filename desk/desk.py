@@ -346,7 +346,8 @@ def main():
     def plan_line(r):
         o, q = (r or {}).get("outcome"), (r or {}).get("outcome_short")
         if o and q:
-            return f"buy over {UC(r, o['entry'])} · sell under {UC(r, q['entry'])}"
+            up = o["entry"] >= q["entry"]  # a fade buys under the range and sells over it
+            return f"buy {'over' if up else 'under'} {UC(r, o['entry'])} · sell {'under' if up else 'over'} {UC(r, q['entry'])}"
         word = "sell" if o and o.get("side") == "short" else "buy"
         return f"{word} {UC(r, o['entry'])} · stop {UC(r, o['stop'])} · target {UC(r, o['target'])}" if o else "no plan yet"
 
@@ -418,6 +419,10 @@ def main():
             else:
                 o = (r or {}).get("outcome")
                 crew[k] = odds_line(r) if o and o.get("p_target") is not None else past_line(hist, TEAMS[k])
+                lab = e.get("lab") or {}
+                if lab.get("tested"):
+                    crew[k] += (f" · own method found ({lab['test']['avg_R']:+.2f}R on unseen days)" if lab.get("works")
+                                else f" · method search: {lab['tested']} tested, none passed on unseen days yet")
             desk[k] = {"sym": sym, "name": NAMES.get(sym, sym), "team": TEAMS[k]}
             continue
         if k == "J":

@@ -133,3 +133,19 @@ the stop and the take profit, reward:risk, value of a $1 move, spread cost).
 Orders that need more margin than your free funds are refused. The practice
 account shows balance, equity, unrealized and realized P&L, margin used and
 available funds, with Positions, Orders and History tabs.
+
+## The method lab: each team searches for its own method
+
+On every desk run, each gold team (`desk/lab.py`) replays its past sessions with 288 methods:
+a range of the first 15, 30 or 60 minutes; breakout (trade with the break) or fade (trade
+against it); stop at the range midpoint or the far edge; target 1, 1.5, 2 or 3R; buys and sells,
+buys only or sells only; 1 or 3 signals a session. Every trade pays the $0.40 spread.
+
+With 288 tries, one always looks great on the past by luck, so that alone proves nothing. The test
+that counts is walk-forward: on each day the team picks the method that was best on the days
+before it, then plays that pick on a day it has not seen. Only if those unseen days pass
+(30+ trades, average +0.10R or better, t 1.65+) does the team switch to its best method. Until
+then it trades the standard method and searches again on the next run, with new days in its
+memory. A method it switched to is dropped as soon as it stops passing. The Oracle's panel shows
+the search; the team line under each signal card sums it up. Practice only: passing the test
+does not mean a method will keep working.
