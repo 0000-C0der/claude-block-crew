@@ -324,9 +324,9 @@ def main():
         rg = r.get("range") or {}
         if r.get("trade"):
             ps = (r.get("outcome") or {}).get("p_stop")
-            sig = "sell signal (breakdown)" if r["trade"].get("side") == "short" else "buy signal (breakout)"
+            sig = "sell" if r["trade"].get("side") == "short" else "buy"
             if (r.get("outcome") or {}).get("blocked") or (ps is not None and ps > MAX_STOP_FIRST):
-                return f"{sig} at {UC(r, r['trade']['entry'])} · blocked, stop-first {ps:.0%} > {MAX_STOP_FIRST:.0%}"
+                return f"{sig} at {UC(r, r['trade']['entry'])} · blocked (stop-first odds too high)"
             return f"{sig} at {UC(r, r['trade']['entry'])} · waiting for your OK"
         if r.get("status") == "waiting" and rg.get("high"):
             return f"waiting · range {UC(r, rg['low'])}–{UC(r, rg['high'])}"
@@ -338,10 +338,9 @@ def main():
         if o and o.get("no_odds"):
             return "odds: not enough history yet"
         if o and q and q.get("p_target") is not None:
-            return (f"buy: target {P(o['p_target'])} · stop {P(o['p_stop'])} | "
-                    f"sell: target {P(q['p_target'])} · stop {P(q['p_stop'])}")
+            return f"TP first: buy {P(o['p_target'])} · sell {P(q['p_target'])}"
         word = "sell: " if o and o.get("side") == "short" else "buy: " if o and o.get("side") else ""
-        return f"{word}target {P(o['p_target'])} · stop {P(o['p_stop'])}" if o else "no odds yet"
+        return f"{word}TP first {P(o['p_target'])}" if o else "no odds yet"
 
     def plan_line(r):
         o, q = (r or {}).get("outcome"), (r or {}).get("outcome_short")
@@ -374,15 +373,12 @@ def main():
         res = e.get("result")
         status = e.get("status") or "no-data"
         sigs = e.get("signals") or []
-        mx = (e.get("setups") or {}).get("max") or 3
         if res and status != "triggered":
-            word = {"target": "target hit", "stop": "stopped out",
-                    "close": "flat at " + str(e.get("flat_by", "")).split(" ")[0]}[res["outcome"]]
+            word = {"target": "TP hit", "stop": "SL hit", "close": "closed at session end"}[res["outcome"]]
             side = "sell" if res.get("side") == "short" else "buy"
-            nth = f" {res.get('n')}" if len(sigs) > 1 else ""
-            status = f"{side} signal{nth} over · {word} at {U(res['exit'])} ({res['R']:+.2f}R)"
+            status = f"#{res.get('n') or 1} {side} · {word} ({res['R']:+g}R)"
             if e.get("status") == "waiting":
-                status += f" · watching for signal {len(sigs) + 1} of {mx}"
+                status += f" · watching for #{len(sigs) + 1}"
         return {"status": status, "price": e.get("price"), "range": e.get("range") or {}, "result": res,
                 "signals": sigs, "trade": e.get("trade"), "outcome": e.get("outcome"),
                 "outcome_short": e.get("outcome_short")}
@@ -391,9 +387,7 @@ def main():
         h = (o or {}).get("history") or {}
         if not (h.get("triggered") and h.get("avg_R") is not None):
             return "no odds yet"
-        side = lambda x, w: (f" · {w} {x['target']}/{x['triggered']}" if x and x.get("triggered") else "")
-        return (f"past {where} signals: {h['target']}/{h['triggered']} hit target, avg {h['avg_R']:+.2f}R"
-                + side(h.get("long"), "buys") + side(h.get("short"), "sells"))
+        return f"past {where}: {h['target']}/{h['triggered']} hit TP, avg {h['avg_R']:+.2f}R"
 
     crew, desk = {}, {}
     for k in AGENTS:
@@ -410,19 +404,15 @@ def main():
                 crew[k] = status_line(r) + (f" · {pl(len(hk), 'headline')}" if hk else "")
             elif role == "planner":
                 sigs = r.get("signals") or []
-                one = lambda x: (f"{'sell' if x.get('side') == 'short' else 'buy'} in {U(x['entry'])}, "
-                                 f"out at {U(x['exit'])} ({x['R']:+.2f}R)")
+                one = lambda x: f"#{x.get('n') or 1} {'sell' if x.get('side') == 'short' else 'buy'} {x['R']:+g}R"
                 crew[k] = (plan_line(r) if r.get("trade") or not res
-                           else f"today's {'sell' if res.get('side') == 'short' else 'buy'} signal: in {U(res['entry'])}, "
-                                f"out at {U(res['exit'])} ({res['R']:+.2f}R)" if len(sigs) < 2
-                           else "today's signals: " + " · ".join(f"#{x.get('n')} {one(x)}" for x in sigs))
+                           else "today: " + " · ".join(one(x) for x in (sigs or [res])))
             else:
                 o = (r or {}).get("outcome")
                 crew[k] = odds_line(r) if o and o.get("p_target") is not None else past_line(hist, TEAMS[k])
                 lab = e.get("lab") or {}
-                if lab.get("tested"):
-                    crew[k] += (f" · own method found ({lab['test']['avg_R']:+.2f}R on unseen days)" if lab.get("works")
-                                else f" · method search: {lab['tested']} tested, none passed on unseen days yet")
+                if lab.get("works"):
+                    crew[k] += " · own method found"
             desk[k] = {"sym": sym, "name": NAMES.get(sym, sym), "team": TEAMS[k]}
             continue
         if k == "J":
