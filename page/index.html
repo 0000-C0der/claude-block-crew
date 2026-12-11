@@ -632,10 +632,12 @@ function goldIdle(s,r){r=r||{};if(!isGold(s)||!goldOpen())return false; // gold 
   return s!=='XAU-N'?r.status==='idle':r.status==='idle'||!usOpen()&&!r.result&&!r.trade;}
 function stText(s,r){r=r||{};if(isGold(s)&&!goldOpen())return 'market closed';if(goldIdle(s,r))return 'between sessions';
   return r.last_close?'market closed':(STAT[r.status]||r.status||'no data');}
+function okTxt(s){const op=dayTrades(s).find(t=>t.status==='open');return op?`in the trade · ${money(pnlOpen(op))}`:AUTO==='off'?'waiting for your OK':'auto-taking it';} // the bots take trades by themselves unless Auto-take is Off
 function sayText(k){let t=(D.crew||{})[k]||'';const s=symOf(k),r=row(s)||{};
   if(goldIdle(s,r)){const n=nextSession(s);t=`between sessions · gold ${usd(r.price)}${r.live?' live':''} · next setup ${n.zone} (${n.at})`;}
   else if(isGold(s)&&!goldOpen())t=`market closed · next setup ${nextSession(s).zone}`;
   else if(r._live)t=liveSay(k,r)||t;
+  t=t.replace(/ · (waiting for your OK|in the trade)$/,()=>' · '+okTxt(s));
   const a=AG.find(x=>x.k===k)||{},sg=(r.signals||[]).length?r.signals:r.result?[r.result]:[];
   if(isGold(s)&&goldOpen()&&!goldIdle(s,r)){
     if(a.role==='Scout'&&r.trade&&sigAt(s,r.trade))t+=` · ${sigAt(s,r.trade)} your time`;
@@ -795,13 +797,13 @@ function drawProps(){
     if(!x)return `<div class="sgl${dayTrades(s).some(t=>t.status==='open')?' hot':''}" style="--c:${c}"><em style="color:${c}">${esc(SHORT[s]||nameOf(s))} · ${esc(team)}</em><span>${sigStatus(s,r)}</span>${tn?`<small class="lsl">${esc(tn)}</small>`:''}</div>`;
     if(!x.blocked)live++;
     const sell=x.side==='short';
-    return `<div class="prop${x.blocked?' blk':' go'}" style="--c:${c}"><em style="color:${c}">${esc(SHORT[s]||nameOf(s))} · signal ${x.n||1} of ${MAXOF(r)}${(sigAt(s,x)||sigAt(s,r.trade))?' · '+(sigAt(s,x)||sigAt(s,r.trade)):''}${x.blocked?'':' · waiting for your OK'}</em>
+    return `<div class="prop${x.blocked?' blk':' go'}" style="--c:${c}"><em style="color:${c}">${esc(SHORT[s]||nameOf(s))} · signal ${x.n||1} of ${MAXOF(r)}${(sigAt(s,x)||sigAt(s,r.trade))?' · '+(sigAt(s,x)||sigAt(s,r.trade)):''}${x.blocked?'':' · '+(AUTO==='off'?'waiting for your OK':'auto-taking it')}</em>
       <b class="pt">${BS(x).toUpperCase()} ${x.oz>0?LOTS(x.oz):''} at ${usd(x.entry)}</b>
       <p class="pl"><span class="down">SL ${usd(x.stop)}${x.oz>0?` (−${usd(Math.abs(x.entry-x.stop)*x.oz)})`:''}</span> · <span class="up">TP ${usd(x.target)}${x.oz>0?` (+${usd(Math.abs(x.target-x.entry)*x.oz)})`:''}</span>${x.p_target!=null?` · TP first ${P(x.p_target)}`:''}</p>
       ${x.lesson?`<p class="lsn ${x.lesson.act}">${esc(lessonTxt(s,x.lesson,!!x.blocked))}</p>`:''}
       ${x.blocked?`<p class="down">Not offered: ${esc(x.blocked)}.</p>`:`<div class="row"><button class="btn big ${sell?'sell':'take'}" type="button" data-take="${esc(s)}">${sell?'Sell':'Buy'} (practice)</button><button class="btn big" type="button" data-skip="${esc(s)}">Skip</button></div>`}</div>`;}).join('');
-  el.innerHTML=`<div class="wh"><h2>Trade signals${live?` <span class="bdg">${live} waiting</span>`:''}</h2> <span>${db?'':' · taking trades needs the app version'}</span></div>${rows}`;
-  const bar=$('sigbar');bar.hidden=!live;if(live)bar.innerHTML=`<i class="tglv"></i>${live} signal${live>1?'s':''} waiting for your OK · Review`;
+  el.innerHTML=`<div class="wh"><h2>Trade signals${live?` <span class="bdg">${live} ${AUTO==='off'?'waiting':'being taken'}</span>`:''}</h2> <span>${db?'':' · taking trades needs the app version'}</span></div>${rows}`;
+  const bar=$('sigbar');bar.hidden=!live||AUTO!=='off';if(live&&AUTO==='off')bar.innerHTML=`<i class="tglv"></i>${live} signal${live>1?'s':''} waiting for your OK · Review`;
   drawBank();}
 function bankStats(){
   const set=D.settings||{},start=+set.budget||2500,done=trades.filter(t=>['stop','target','flat','closed'].includes(t.status)),open=trades.filter(t=>t.status==='open');
@@ -907,7 +909,7 @@ function drawDesks(){
     return `<button class="dk" type="button" data-s="${esc(s)}" aria-pressed="${s===sel()}" style="--c:${c}">
       <span class="nm"><span style="color:${c}">${esc(nameOf(s))}</span><small>${esc(isGold(s)?"XAU/USD":s)}</small><span class="team">${team.map(a=>`<i style="--c:${a.c}">${a.k}</i>`).join('')}</span></span>
       <span class="px">${usd(r.price)}<small class="${r.pct>0?'up':r.pct<0?'down':''}">${r.live?'● live':r.last_close?'last close':pct(r.pct)}</small></span>
-      <span class="st"><span class="pill ${t&&t.status==='open'||pr&&!pr.blocked?'go':''}">${esc(t&&t.status==='open'?'your '+BS(t):pr?`${BS(pr)} ${SIG(pr)} · ${pr.blocked?'blocked':'your OK?'}`:st)}</span>${line&&(t&&t.status==='open'||!pr&&!r.result&&!t)?`<span>${line}</span>`:''}</span>
+      <span class="st"><span class="pill ${t&&t.status==='open'||pr&&!pr.blocked?'go':''}">${esc(t&&t.status==='open'?'your '+BS(t):pr?`${BS(pr)} ${SIG(pr)} · ${pr.blocked?'blocked':AUTO==='off'?'your OK?':'auto'}`:st)}</span>${line&&(t&&t.status==='open'||!pr&&!r.result&&!t)?`<span>${line}</span>`:''}</span>
     </button>`;}).join('');
 }
 function fmtOpen(s){if(!s)return'';const d=new Date(s.replace(' ','T')+':00-05:00');return isNaN(d)?s:d.toLocaleString(undefined,{weekday:'short',hour:'2-digit',minute:'2-digit'});}
@@ -1677,7 +1679,7 @@ function briefTeam(s){const r=row(s)||{},res=r.trade||r.result,ns=(r.signals||[]
   else if(goldIdle(s,r))t=`Between sessions · next range ${esc(n.at)}`;
   else t=`Range sets at ${esc(n.at)} · no signal yet`;
   let hot='';
-  if(x&&!x.blocked)hot=`<p><b class="${x.side==='short'?'down':'up'}">${BS(x).toUpperCase()} waiting for your OK</b> · ${LOTS(x.oz)} at about ${usd(x.entry)} · stop ${usd(x.stop)} · target ${usd(x.target)} · target first ${P(x.p_target)}, stop first ${P(x.p_stop)}</p>`;
+  if(x&&!x.blocked)hot=`<p><b class="${x.side==='short'?'down':'up'}">${BS(x).toUpperCase()} ${AUTO==='off'?'waiting for your OK':'being taken now'}</b> · ${LOTS(x.oz)} at about ${usd(x.entry)} · stop ${usd(x.stop)} · target ${usd(x.target)} · target first ${P(x.p_target)}, stop first ${P(x.p_stop)}</p>`;
   else if(x&&x.blocked)hot=`<p class="down">A ${BS(x)} was blocked: ${esc(x.blocked)}</p>`;
   return `<div class="tm${x&&!x.blocked?' hot':''}" style="--c:${c}"><b>${esc(SHORT[s])}</b> <small class="note">${esc(team)}</small><p>${t}</p>${hot}</div>`;}
 function briefSlides(){const B=bankStats(),px=pxNow(),cl=n=>n>0?'up':n<0?'down':'',now=new Date();
@@ -1689,7 +1691,7 @@ function briefSlides(){const B=bankStats(),px=pxNow(),cl=n=>n>0?'up':n<0?'down':
     <div class="ln"><small>Today</small><b class="${cl(B.day)}">${money(B.day)}</b></div>
     <div class="ln"><small>Gold now</small><b>${px!=null?usd(px):'–'}</b></div>
     <div class="ln"><small>Market</small><b class="${goldOpen()?'up':''}">${goldOpen()?'● open':'○ closed'}</b></div>`);
-  out.push(`<p class="kick">Trade set-ups</p><h3>${props.length?props.length+' signal'+(props.length>1?'s':'')+' waiting for you':'What the crew is watching'}</h3>${GOLDS.map(briefTeam).join('')}
+  out.push(`<p class="kick">Trade set-ups</p><h3>${props.length?props.length+' signal'+(props.length>1?'s':'')+(AUTO==='off'?' waiting for you':' being taken'):'What the crew is watching'}</h3>${GOLDS.map(briefTeam).join('')}
     ${props.length?'<button class="btn main" type="button" data-bgo="props">Review the signal</button>':''}`);
   const tot=B.win.length+B.loss.length,wr=tot?B.win.length/tot:0;
   out.push(`<p class="kick">Profit &amp; losses</p><h3>${B.net>0?'You are up':B.net<0?'You are down':'Even so far'} <span class="${cl(B.net)}">${money(B.net)}</span></h3>

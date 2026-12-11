@@ -76,7 +76,8 @@ def events(old, new):
             o_keys.add(key(n, s))
             risk = pnl(s, s["stop"])
             gain = pnl(s, s["target"])
-            out.append(f"🛸 {name} #{s.get('n')}: {side(s)} gold at {usd(s['entry'])} · "
+            did = "SOLD" if s.get("side") == "short" else "BOUGHT"
+            out.append(f"🛸 {name} #{s.get('n')}: bots {did} gold at {usd(s['entry'])} · "
                        f"SL {usd(s['stop'])} ({money(risk)}) · TP {usd(s['target'])} ({money(gain)}) · {s.get('shares', '')}")
         # closed trades
         for s in n.get("signals") or []:

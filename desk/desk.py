@@ -316,7 +316,7 @@ def main():
         rg = r.get("range") or {}
         if r.get("trade"):
             sig = "sell" if r["trade"].get("side") == "short" else "buy"
-            return f"{sig} at {UC(r, r['trade']['entry'])} · waiting for your OK"
+            return f"{sig} at {UC(r, r['trade']['entry'])} · in the trade"
         if r.get("status") == "waiting" and rg.get("high"):
             return f"waiting · range {UC(r, rg['low'])}–{UC(r, rg['high'])}"
         return {"waiting": "waiting for the range", "expired": "no entry today", "triggered": "breakout",
