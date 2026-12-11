@@ -288,6 +288,36 @@ def _hist(trig, n):
             "avg_R": round(statistics.mean(h["R"] for h in trig), 3) if trig else None}
 
 
+ORDER = {"Tokyo": 0, "London": 1, "New York": 2}   # the gold day: Tokyo hands over to London, London to New York
+_TEAM = {}
+
+
+def _team(S, st, now, bars):
+    """One team's sessions, method and played signals (cached per desk run, so the other teams can
+    read them: that is how the crew shares what it learns)."""
+    key = (S["name"], int(now), id(bars), json.dumps(st, sort_keys=True))
+    if key in _TEAM:
+        return _TEAM[key]
+    nb = S["bars"]
+    day = datetime.datetime.fromtimestamp(now, S["zone"]).date().isoformat()
+    days = sessions(bars, now, S)
+    full = [(d, f) for d, D in sorted(days.items()) if (f := filled(D, nb)) and sum(b is not None for b in D) >= nb - 5]
+    past_d = [(d, f) for d, f in full if d < day]
+    lab = search(past_d, st, S, run_rule, dict(DEFAULT_METHOD, stop_rule=st["stop_rule"], target_r=st["target_r"]))
+    m = lab["method"]
+    o = ORDER[S["name"]]
+    runs = [dict(run_rule(D, st, S, m=m), day=d, bars=D, last=S["last"], order=o) for d, D in full]
+    dirs = {(d, o): ("up" if D[-1]["c"] >= D[0]["o"] else "down") for d, D in full}
+    _TEAM[key] = out = {"day": day, "days": days, "past_d": past_d, "lab": lab, "m": m, "runs": runs, "dirs": dirs}
+    return out
+
+
+def handoff(dirs, d, o):
+    """The direction of the session just before (day d, order o): Tokyo -> London -> New York -> Tokyo."""
+    before = [k for k in dirs if k < (d, o)]
+    return dirs[max(before)] if before else None
+
+
 def session_desk(S, st, now_utc=None, bars=None):
     """One session's block for the gold row. `now_utc` is a unix time (default now)."""
     now = now_utc or datetime.datetime.now(datetime.timezone.utc).timestamp()
@@ -303,9 +333,14 @@ def session_desk(S, st, now_utc=None, bars=None):
     except Exception as e:
         return dict(base, status="error", reason=str(e)[:120])
     nb = S["bars"]
-    days = sessions(bars, now, S)
-    past_d = [(d, f) for d, D in sorted(days.items()) if d < day and (f := filled(D, nb)) and sum(b is not None for b in D) >= nb - 5]
+    T = _team(S, st, now, bars)
+    others = [_team(X, st, now, bars) for X in (TOKYO, LONDON, NEW_YORK) if X is not S]
+    days, past_d = T["days"], T["past_d"]
     past = [f for d, f in past_d]
+    dirs = dict(T["dirs"])
+    for x in others:
+        dirs.update(x["dirs"])
+    o = ORDER[name]
     pool = [[] for _ in range(nb)]
     for D in past:
         for i in range(1, nb):
@@ -315,14 +350,13 @@ def session_desk(S, st, now_utc=None, bars=None):
                    "open": list(S["open"]), "zone": str(S["zone"]),
                    # each slot: flat [high, low, close, ...] as (ratio to the previous close - 1) x 100,000
                    "p": [[round((x - 1) * 1e5) for o, h, l, c in pool[i] for x in (h, l, c)] for i in range(nb)]}
-    lab = search(past_d, st, S, run_rule, dict(DEFAULT_METHOD, stop_rule=st["stop_rule"], target_r=st["target_r"]))
-    m = lab["method"]
+    lab, m = T["lab"], T["m"]
     mst, orb, fade = method_st(st, m), m["range"], m["mode"] == "fade"
-    runs = [dict(run_rule(D, st, S, m=m), day=d, bars=D, last=S["last"]) for d, D in past_d]
+    runs = [dict(x, handoff=handoff(dirs, x["day"], o)) for x in T["runs"] if x["day"] < day]
+    crew = [[dict(x, handoff=handoff(dirs, x["day"], x["order"])) for x in t["runs"]] for t in others]
     sigs = [x for r in runs for x in r["signals"]]
-    lessons = learn(runs)
-    for x in runs:
-        x.pop("bars", None)
+    lessons = learn(runs, crew=crew, handoff_now=handoff(dirs, day, o), now_key=(day, o))
+    runs = [{k: v for k, v in x.items() if k != "bars"} for x in runs]
     be = (lessons.get("exits") or {}).get("use_be")
     if be:  # a proven exit lesson: today's trades move their stop to the entry at +be R
         st = dict(st, be=be)

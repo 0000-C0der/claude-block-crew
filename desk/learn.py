@@ -24,6 +24,12 @@
    +1R in profit is a different lesson from one that never worked. From that the team
    tests exit rules on its past signals: move the stop to the entry at +0.5R or at +1R.
 
+3. The crew works together.  Each team also learns from the other two teams' signals: their
+   pooled memory gives crew lessons for facts the team has no lesson of its own on yet (a crew
+   lesson only uses signals from before the team's own session, so nothing looks ahead). And
+   the teams hand over: Tokyo tells London which way gold went in its session, London tells
+   New York, New York tells Tokyo; "with / against the team before" is a fact like the others.
+
 A lesson only changes what a team does if it has earned it on days it had not seen
 (walk-forward: each day only knows the days before it):
   helps   skipping the signals it leaned against beat taking every signal (then it skips them)
@@ -65,6 +71,8 @@ FACTS = [  # (id, label, condition)
     ("chased", "chased entries (far past the range edge)", {"chased": True}),
     ("tight_stop", "signals with a tighter stop than usual", {"wide_stop": False}),
     ("wide_stop", "signals with a wider stop than usual", {"wide_stop": True}),
+    ("with_handoff", "signals with the team before (its session's direction)", {"handoff": True}),
+    ("against_handoff", "signals against the team before (its session's direction)", {"handoff": False}),
     ("monday", "Monday signals", {"dow": 0}),
     ("friday", "Friday signals", {"dow": 4}),
 ]
@@ -85,6 +93,8 @@ def features(sig, prev, hi, lo, wmid, ctx=None):
          "early": sig["bar"] <= EARLY_BARS, "wide": None if wmid is None else w > wmid, "width": round(w, 4)}
     pd = ctx.get("prev_dir")
     f["trend"] = None if not pd else (sig["side"] == "long") == (pd == "up")
+    ho = ctx.get("handoff")  # the crew: which way gold went in the session just before (another team's)
+    f["handoff"] = None if not ho else (sig["side"] == "long") == (ho == "up")
     D, bm = ctx.get("bars"), ctx.get("bar_mid")
     upto = sig.get("chk", sig["bar"])
     f["spike"] = None if not (D and bm) else any(b and (b["h"] - b["l"]) >= SPIKE * bm for b in D[:upto])
@@ -197,7 +207,7 @@ def _ctx_of(runs):
     for d in runs:
         out.append({"prev_dir": prev_dir, "bar_mid": statistics.median(ranges) if len(ranges) >= 50 else None,
                     "risk_mid": statistics.median(risks) if len(risks) >= 10 else None, "day": d.get("day"),
-                    "bars": d.get("bars")})
+                    "bars": d.get("bars"), "handoff": d.get("handoff")})
         D = [b for b in (d.get("bars") or []) if b]
         if D:
             ranges += [b["h"] - b["l"] for b in D]
@@ -236,17 +246,53 @@ def card(rs):
             "max_drawdown_R": round(dd, 2), "worst_streak": worst}
 
 
-def learn(runs):
+def _crew_mem(crew):
+    """The other teams' signals as [(features, R, (day, order))]: what the crew shares."""
+    out = []
+    for team in crew or []:
+        cx = _ctx_of(team)
+        ws = [(d["high"] - d["low"]) / d["signals"][0]["entry"] * 100 for d in team if d["signals"]]
+        wmid = statistics.median(ws) if len(ws) >= 10 else None
+        for k, d in enumerate(team):
+            prev = None
+            for s in d["signals"]:
+                out.append((features(s, prev, d["high"], d["low"], wmid, cx[k]), s["R"], (d["day"], d.get("order", 0))))
+                prev = s
+    return out
+
+
+def crew_table(own, others, now_key, have):
+    """Crew lessons: every team's signals before `now_key` pooled; only the ones the team has no
+    lesson of its own for (`have`: rule ids). Recency counts by days."""
+    pool = [(f, r, key) for f, r, key in own + others if key < now_key]
+    if not pool:
+        return []
+    days = sorted({key[0] for _, _, key in pool})
+    ix = {d: i for i, d in enumerate(days)}
+    mem = [(f, r, ix[key[0]]) for f, r, key in pool]
+    out = [dict(x, src="crew") for x in table(mem, len(days)) if x["id"] not in have]
+    return out
+
+
+def learn(runs, crew=None, handoff_now=None, now_key=None):
     """`runs`: past sessions in date order, each {"day", "high", "low", "signals"} from run_rule,
-    and if known "bars" (the session's 5-minute bars) and "last" (the session's last bar).
+    and if known "bars" (the session's 5-minute bars), "last" (the session's last bar), "order"
+    (0 Tokyo, 1 London, 2 New York) and "handoff" (the session before: "up" or "down").
+    `crew`: the other teams' runs the same way: the team also learns from their signals
+    (crew lessons), as of each of its own sessions, so nothing looks ahead.
     Returns the lessons block for the app and the desk."""
     ctxs = _ctx_of(runs)
+    others = _crew_mem(crew)
+    own_k = []   # the team's own signals as (features, R, (day, order)) for the crew pool
     mem, widths, test, reviews = [], [], [], []
     exit_rows = []   # per signal: (session index, {exit id: R})
     mfes = []
     for k, d in enumerate(runs):
         wmid = statistics.median(widths) if len(widths) >= 10 else None
         rules = table(mem, k) if len(widths) >= MIN_DAYS else []
+        if rules or len(widths) >= MIN_DAYS:
+            key = (d["day"], d.get("order", 0))
+            rules = rules + crew_table(own_k, others, key, {x["id"] for x in rules}) if others else rules
         prev = None
         for s in d["signals"]:
             f = features(s, prev, d["high"], d["low"], wmid, ctxs[k])
@@ -267,6 +313,7 @@ def learn(runs):
                     rv.update(mfe=mfe, mae=mae, how=_how(s, mfe, mae))
             reviews.append(rv)
             mem.append((f, s["R"], k))
+            own_k.append((f, s["R"], (d["day"], d.get("order", 0))))
             prev = s
         if d["signals"]:
             widths.append((d["high"] - d["low"]) / d["signals"][0]["entry"] * 100)
@@ -279,6 +326,10 @@ def learn(runs):
             mem2.append((features(s, prev, d["high"], d["low"], wmid, ctxs[k]), s["R"], k))
             prev = s
     rules = table(mem2, len(runs) - 1)
+    crew_rules = []
+    if others:
+        own2 = [(f, r, (d["day"], d.get("order", 0))) for (f, r, _), d in zip(mem2, [d for d in runs for _ in d["signals"]])]
+        crew_rules = crew_table(own2, others, now_key or ("9999", 9), {x["id"] for x in rules})
     avg = lambda xs: round(statistics.mean(xs), 3) if xs else None
     kept = [r for r, h in test if h != "avoid"]
     skipped = [r for r, h in test if h == "avoid"]
@@ -319,7 +370,7 @@ def learn(runs):
     allr = [s["R"] for d in runs for s in d["signals"]]
     recent = runs[-20:]
     c = ctxs[-1] if ctxs else {}
-    nxt = {"prev_dir": None, "bar_mid": c.get("bar_mid"), "risk_mid": c.get("risk_mid")}
+    nxt = {"prev_dir": None, "bar_mid": c.get("bar_mid"), "risk_mid": c.get("risk_mid"), "handoff": handoff_now}
     if runs and runs[-1].get("bars"):
         D = [b for b in runs[-1]["bars"] if b]
         if D:
@@ -330,7 +381,10 @@ def learn(runs):
     rk = [abs(s["entry"] - s["stop"]) for d in runs for s in d["signals"] if s.get("stop") is not None]
     if len(rk) >= 10:
         nxt["risk_mid"] = round(statistics.median(rk), 3)
-    return {"rules": [{k: x[k] for k in ("id", "label", "cond", "verdict", "n", "avg_R", "wins")} for x in balanced(rules)],
+    keep = ("id", "label", "cond", "verdict", "n", "avg_R", "wins")
+    shared = [dict({k: x[k] for k in keep}, src="crew") for x in balanced(crew_rules, 3)]
+    return {"rules": [{k: x[k] for k in keep} for x in balanced(rules)] + shared,
+            "crew": {"signals": len(others), "lessons": len(shared), "handoff": handoff_now},
             "test": t, "width_mid": round(wmid, 4) if wmid is not None else None, "early_bars": EARLY_BARS,
             "min_n": MIN_N, "memory": len(mem2), "recent": reviews[-5:][::-1],
             "half_life": HALF_LIFE, "facts": len(FACTS), "rules_checked": len(RULES), "ctx": nxt, "exits": exits,
