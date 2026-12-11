@@ -9,7 +9,8 @@ Every desk run, a team replays its past sessions with every method in the grid:
   sides    buys and sells, buys only, or sells only
   max      1 or 3 signals a session
 
-That is 288 methods. With that many tries one of them always looks great on the past by luck,
+That is 288 methods, plus 90 smart-money ones (desk/smc.py: liquidity sweep, FVG, inverse
+FVG, order block, market structure break; 3 ranges x targets 1.5/2/3R x 1 or 3 a session). With that many tries one of them always looks great on the past by luck,
 so the best-looking one proves nothing. The test that counts is walk-forward: on each day,
 the team picks the method that was best on the days before it only, and plays that pick on a
 day it has not seen. A method "works" only if those unseen days, after the spread, add up:
@@ -25,6 +26,8 @@ Standard library only.
 import itertools
 import statistics
 
+import smc
+
 SPREAD = 0.40       # $ per ounce, the same estimate the app's order ticket uses
 MIN_DAYS = 20       # past days a pick needs before it is played on an unseen day
 MIN_FIT = 15        # trades a method needs on past days to be picked at all
@@ -35,9 +38,14 @@ MIN_T = 1.65        # one-sided 95 %
 GRID = [{"range": r, "mode": mo, "stop_rule": sr, "target_r": tr, "sides": sd, "max": mx}
         for r, mo, sr, tr, sd, mx in itertools.product((3, 6, 12), ("breakout", "fade"), ("or-mid", "or-low"),
                                                        (1.0, 1.5, 2.0, 3.0), ("both", "long", "short"), (1, 3))]
+# smart-money set-ups (desk/smc.py): their stop sits past the set-up itself
+GRID += [{"range": r, "mode": mo, "stop_rule": "structure", "target_r": tr, "sides": "both", "max": mx}
+         for mo, r, tr, mx in itertools.product(smc.MODES, (3, 6, 12), (1.5, 2.0, 3.0), (1, 3))]
 
 
 def label(m):
+    if m.get("mode") in smc.MODES:
+        return smc.label(m)
     side = {"both": "buys and sells", "long": "buys only", "short": "sells only"}[m["sides"]]
     return "%s of the first %d min · stop %s · target %gR · %s · up to %d a session" % (
         "breakout" if m["mode"] == "breakout" else "fade", m["range"] * 5, m["stop_rule"][3:], m["target_r"], side, m["max"])

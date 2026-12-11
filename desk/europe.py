@@ -31,6 +31,7 @@ import statistics
 import urllib.request
 from zoneinfo import ZoneInfo
 
+import smc
 from lab import search
 from learn import advice, learn
 
@@ -140,6 +141,8 @@ def run_rule(D, st, S=LONDON, max_setups=MAX_SETUPS, m=None):
     "waiting" while another one can still come, or else the last signal's end ("expired" if none).
     `m` is the team's method (desk/lab.py): range length, breakout or fade, which sides, how many signals."""
     m = m or DEFAULT_METHOD
+    if m.get("mode") in smc.MODES:  # the smart-money set-ups (desk/smc.py)
+        return smc.run(D, method_st(st, m), S, m, max_setups)
     st, orb, fade = method_st(st, m), m.get("range", OR_BARS), m.get("mode") == "fade"
     max_setups = min(max_setups, m.get("max", max_setups))
     hi = max(b["h"] for b in D[:orb])
@@ -344,7 +347,7 @@ def session_desk(S, st, now_utc=None, bars=None):
     k = n - 1
     none = {"p_target": None, "p_stop": None, "p_neither": None, "bands": [],
             "no_odds": "fewer than 15 past %s sessions" % name}
-    if s["status"] == "waiting" and k < S["entry_until"]:
+    if s["status"] == "waiting" and k < S["entry_until"] and m["mode"] not in smc.MODES:
         sides = (("long", "outcome", s["low"], "if it breaks down (fade)"), ("short", "outcome_short", s["high"], "if it breaks out (fade)")) if fade \
             else (("long", "outcome", s["high"], "if it breaks out"), ("short", "outcome_short", s["low"], "if it breaks down"))
         for side, key, entry, kind in sides:
@@ -362,7 +365,7 @@ def session_desk(S, st, now_utc=None, bars=None):
         t["lesson"] = advice(lessons, s, s["signals"][-1] if s["signals"] else None, s["high"], s["low"])
         o = simulate(pool, last["c"], s["entry"], s["stop"], s["target"], k, side, S) if ok and k < S["last"] else None
         out["outcome"] = dict(o or none, side=side, entry=t["entry"], stop=t["stop"], target=t["target"], time=t["time"],
-                              until=S["flat_txt"], kind=("fade " if fade else "") + ("breakout" if (side == "long") != fade else "breakdown"),
+                              until=S["flat_txt"], kind=s.get("kind") or ("fade " if fade else "") + ("breakout" if (side == "long") != fade else "breakdown"),
                               history=history[side])
     return out
 
