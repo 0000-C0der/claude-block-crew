@@ -271,6 +271,8 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .brief .ln{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-top:1px solid #ffffff12;font-size:.95rem}
 .brief .ln small{color:var(--mute)}
 .brief .bchart{margin:6px 0 4px;border:1px solid #ffffff14;border-radius:3px;background:#0a0a0a;padding:4px}.brief .bchart svg{display:block}.brief .bchart text{font:600 11px Inter,sans-serif;paint-order:stroke;stroke:#0a0a0a;stroke-width:3px}
+.brief .l3{border:1px solid #ffffff14;border-left:3px solid #9a9a9a;border-radius:10px;padding:2px 10px 8px;margin:0 0 8px;background:#ffffff06}.brief .l3.up{border-left-color:#22e06b}.brief .l3.down{border-left-color:#ff3b4e}.brief .l3 .ln{border-top:0;padding:6px 0 2px}
+.brief .l3b{display:flex;align-items:center;gap:8px;font-size:.8rem;color:var(--mute)}.brief .l3b span{flex:1 1 auto;min-width:0}.brief .l3b i{flex:0 0 40px;height:6px;border-radius:6px;background:#ffffff12;overflow:hidden}.brief .l3b i b{display:block;height:100%;background:#9a9a9a}.brief .l3.up .l3b i b{background:#22e06b}.brief .l3.down .l3b i b{background:#ff3b4e}.brief .l3b small{flex:0 0 auto;font-variant-numeric:tabular-nums}
 .brief .tm{border:1px solid #ffffff14;border-left:3px solid var(--c);border-radius:14px;padding:10px 12px;margin:0 0 10px;background:#ffffff06}
 .brief .tm b{color:var(--c)}.brief .tm p{margin:4px 0 0;font-size:.92rem;line-height:1.4}
 .brief .tm.hot{border-color:var(--c);box-shadow:0 0 22px color-mix(in srgb,var(--c) 30%,transparent);animation:bpulse 2.2s ease-in-out infinite}
@@ -1218,7 +1220,7 @@ function drawChart(){
   if(HOME){
     $('cnote').textContent=isGold(s)?'':'';
     if($('chart').dataset.s===t)return;$('chart').dataset.s=t;
-    $('chart').innerHTML=`<p>Loading chart…</p><iframe title="${esc(nameOf(s))} chart" src="https://s.tradingview.com/widgetembed/?symbol=${encodeURIComponent(t)}&interval=5&theme=dark&style=1&timezone=exchange&hide_side_toolbar=1&saveimage=0&toolbarbg=02040a&locale=en"></iframe>`;
+    $('chart').innerHTML=`<p>Loading chart…</p><iframe title="${esc(nameOf(s))} chart" src="https://s.tradingview.com/widgetembed/?symbol=${encodeURIComponent(t)}&interval=5&theme=dark&style=1&timezone=${encodeURIComponent(myTZ())}&hide_side_toolbar=1&saveimage=0&toolbarbg=02040a&locale=en"></iframe>`;
     return;
   }
   $('chart').dataset.s='';
@@ -1235,6 +1237,7 @@ function drawChart(){
     $('chart').innerHTML='<p>No candles in this view yet. Tap Real-time chart.</p>';
   }
 }
+function myTZ(){try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'Etc/UTC';}catch(_){return 'Etc/UTC';}} // TradingView in your own clock, like every other time on the page
 function candles(){
   const svg=$('cs'),r=row(sel())||{},c=isGold(sel())&&LG?LG.bars:(r.cfd||{}).candles;if(!svg||!c||c.length<2)return;
   const Wd=svg.clientWidth,H=svg.clientHeight,L=6,R=Wd<420?58:70,T=10,B=20,o=r.outcome;
@@ -1714,6 +1717,12 @@ function briefSlides(){const B=bankStats(),px=pxNow(),cl=n=>n>0?'up':n<0?'down':
     <div class="ln"><small>Today</small><b class="${cl(B.day)}">${money(B.day)}</b></div>
     <div class="ln"><small>Gold now</small><b>${px!=null?usd(px):'–'}</b></div>
     <div class="ln"><small>Market</small><b class="${goldOpen()?'up':''}">${goldOpen()?'● open':'○ closed'}</b></div>`);
+  const l3=B.done.slice(0,3),l3n=l3.reduce((a,t)=>a+B.pnl(t),0);
+  out.push(`<p class="kick">Last 3 trades</p><h3>${l3.length?(l3.length<3?'Your '+(l3.length===1?'only':l3.length)+' closed trade'+(l3.length>1?'s':''):'The last three')+' <span class="'+cl(l3n)+'">'+money(l3n)+'</span>':'No closed trades yet'}</h3>
+    ${l3.map(t=>{const v=B.pnl(t),r=t.entry!==t.stop&&+t.exit>0?(t.exit-t.entry)/(t.entry-t.stop):null,w=r==null?0:Math.min(100,Math.abs(r)/3*100);
+      return `<div class="l3 ${cl(v)}"><div class="ln"><span><b class="${t.side==='short'?'down':'up'}">${BS(t).toUpperCase()}</b> <small>${esc(t.own?'my own':SHORT[t.team]||t.session||'')}${t.sig>1?' #'+t.sig:''} · ${esc(new Date(t.taken_at*1000).toLocaleString(undefined,{weekday:'short',hour:'2-digit',minute:'2-digit'}))}</small></span><b class="${cl(v)}">${money(v)}</b></div>
+        <div class="l3b"><span>${usd(t.entry)} → ${usd(t.exit)} · ${esc(TST[t.status]||t.status)}</span>${r!=null?`<i><b style="width:${w.toFixed(0)}%"></b></i><small>${r>0?'+':''}${r.toFixed(1)}R</small>`:''}</div></div>`;}).join('')}
+    ${l3.length?'':'<p class="note">Once the crew closes a trade, its result shows up here.</p>'}`);
   out.push(`<p class="kick">Trade set-ups</p><h3>${props.length?props.length+' signal'+(props.length>1?'s':'')+(AUTO==='off'?' waiting for you':' being taken'):'What the crew is watching'}</h3>${GOLDS.map(briefTeam).join('')}
     ${props.length?'<button class="btn main" type="button" data-bgo="props">Review the signal</button>':''}`);
   const tot=B.win.length+B.loss.length,wr=tot?B.win.length/tot:0;
