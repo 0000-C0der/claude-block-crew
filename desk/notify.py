@@ -70,7 +70,7 @@ def events(old, new):
         o_open = o.get("trade")
         o_keys = set(o_sigs) | ({key(o, o_open)} if o_open else set())
         # new signals (open now, or opened and closed since the last run)
-        for s in ([n["trade"]] if n.get("trade") else []) + list(n.get("signals") or []):
+        for s in sorted(([n["trade"]] if n.get("trade") else []) + list(n.get("signals") or []), key=lambda x: x.get("n") or 0):
             if key(n, s) in o_keys:
                 continue
             o_keys.add(key(n, s))
