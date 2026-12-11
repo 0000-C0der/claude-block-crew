@@ -364,6 +364,8 @@ def main():
         sigs = e.get("signals") or []
         if res and status != "triggered":
             word = {"target": "TP hit", "stop": "SL hit", "close": "closed at session end"}[res["outcome"]]
+            if res["outcome"] == "stop" and not res.get("R"):
+                word = "stopped at the entry (learned exit)"
             side = "sell" if res.get("side") == "short" else "buy"
             status = f"#{res.get('n') or 1} {side} · {word} ({res['R']:+g}R)"
             if e.get("status") == "waiting":

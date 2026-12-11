@@ -72,7 +72,7 @@ def run(D, st, S, m, max_setups):
         if risk < MIN_RISK or not allowed(side):
             return None
         tgt = entry + R * risk if side == "long" else entry - R * risk
-        return {"n": len(s["signals"]) + 1, "side": side, "bar": bar, "entry": entry, "stop": stop,
+        return {"n": len(s["signals"]) + 1, "side": side, "bar": bar, "chk": i + 1, "entry": entry, "stop": stop,
                 "target": tgt, "risk": risk, "kind": KIND[mode]}
 
     def close(c, status, px, r):
@@ -102,11 +102,15 @@ def run(D, st, S, m, max_setups):
             hs = b["l"] <= cur["stop"] if up else b["h"] >= cur["stop"]
             ht = b["h"] >= cur["target"] if up else b["l"] <= cur["target"]
             if hs:
-                close(cur, "stop", cur["stop"], -1.0)
+                close(cur, "stop", cur["stop"], 0.0 if cur.get("be") else -1.0)
                 cur = None
             elif ht:
                 close(cur, "target", cur["target"], R)
                 cur = None
+            else:
+                be = st.get("be")
+                if be and not cur.get("be") and (b["h"] - cur["entry"] if up else cur["entry"] - b["l"]) >= be * cur["risk"]:
+                    cur["stop"], cur["be"] = cur["entry"], True
             continue
         if len(s["signals"]) >= max_setups or i >= S["entry_until"]:
             continue

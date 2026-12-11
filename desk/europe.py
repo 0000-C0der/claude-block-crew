@@ -127,6 +127,17 @@ def levels(hi, lo, entry, st, side="long", fade=False):
     return stop, entry + st["target_r"] * risk, risk
 
 
+def breakeven(cur, b, st):
+    """The team's proven exit lesson (desk/learn.py): once a trade is st["be"] x risk in profit,
+    its stop moves to the entry, counted from the next bar. Without the lesson nothing changes."""
+    be = st.get("be")
+    if not be or cur.get("be"):
+        return
+    up = cur["side"] == "long"
+    if (b["h"] - cur["entry"] if up else cur["entry"] - b["l"]) >= be * cur["risk"]:
+        cur["stop"], cur["be"] = cur["entry"], True
+
+
 DEFAULT_METHOD = {"range": OR_BARS, "mode": "breakout", "sides": "both", "max": MAX_SETUPS}
 
 
@@ -167,7 +178,7 @@ def run_rule(D, st, S=LONDON, max_setups=MAX_SETUPS, m=None):
                 stop, target, risk = levels(hi, lo, entry, st, side, fade)
                 if risk <= 0:
                     continue
-                cur = {"n": len(s["signals"]) + 1, "side": side, "bar": i + 1, "entry": entry, "stop": stop,
+                cur = {"n": len(s["signals"]) + 1, "side": side, "bar": i + 1, "chk": i + 1, "entry": entry, "stop": stop,
                        "target": target, "risk": risk}
             continue  # stop and target count from the next bar
         if cur["side"] == "long":
@@ -176,11 +187,13 @@ def run_rule(D, st, S=LONDON, max_setups=MAX_SETUPS, m=None):
             hit_stop, hit_target = b["h"] >= cur["stop"], b["l"] <= cur["target"]
         if hit_stop or hit_target:
             if hit_stop:
-                cur.update(status="stop", exit=cur["stop"], R=-1.0)
+                cur.update(status="stop", exit=cur["stop"], R=0.0 if cur.get("be") else -1.0)
             else:
                 cur.update(status="target", exit=cur["target"], R=st["target_r"])
             s["signals"].append(cur)
             cur, s["armed"] = None, False
+        else:
+            breakeven(cur, b, st)
     if cur and len(D) >= S["bars"]:
         c = D[S["last"]]["c"]
         sgn = 1 if cur["side"] == "long" else -1
@@ -305,9 +318,14 @@ def session_desk(S, st, now_utc=None, bars=None):
     lab = search(past_d, st, S, run_rule, dict(DEFAULT_METHOD, stop_rule=st["stop_rule"], target_r=st["target_r"]))
     m = lab["method"]
     mst, orb, fade = method_st(st, m), m["range"], m["mode"] == "fade"
-    runs = [dict(run_rule(D, st, S, m=m), day=d) for d, D in past_d]
+    runs = [dict(run_rule(D, st, S, m=m), day=d, bars=D, last=S["last"]) for d, D in past_d]
     sigs = [x for r in runs for x in r["signals"]]
     lessons = learn(runs)
+    for x in runs:
+        x.pop("bars", None)
+    be = (lessons.get("exits") or {}).get("use_be")
+    if be:  # a proven exit lesson: today's trades move their stop to the entry at +be R
+        st = dict(st, be=be)
     history = _hist(sigs, len(past))
     history["long"] = _hist([h for h in sigs if h["side"] == "long"], len(past))
     history["short"] = _hist([h for h in sigs if h["side"] == "short"], len(past))
@@ -334,7 +352,7 @@ def session_desk(S, st, now_utc=None, bars=None):
         return t
 
     done = [dict(plan(x), outcome=x["status"], exit=r2(x["exit"]), R=round(x["R"], 2),
-                 lesson=advice(lessons, x, s["signals"][j - 1] if j else None, s["high"], s["low"]))
+                 lesson=advice(lessons, x, s["signals"][j - 1] if j else None, s["high"], s["low"], day, D))
             for j, x in enumerate(s["signals"])]
     out["lessons"] = lessons
     out["lab"] = lab
@@ -357,12 +375,12 @@ def session_desk(S, st, now_utc=None, bars=None):
             o = simulate(pool, entry, entry, stop, target, k, side, S) if ok and risk > 0 and k < S["last"] else None
             out[key] = dict(o or none, side=side, entry=r2(entry), stop=r2(stop), target=r2(target), time=hm(k + 1, S),
                             until=S["flat_txt"], kind=kind, history=history[side],
-                            lesson=advice(lessons, {"n": len(s["signals"]) + 1, "side": side, "bar": k + 1, "entry": entry},
-                                          s["signals"][-1] if s["signals"] else None, s["high"], s["low"]))
+                            lesson=advice(lessons, {"n": len(s["signals"]) + 1, "side": side, "bar": k + 1, "entry": entry, "stop": stop},
+                                          s["signals"][-1] if s["signals"] else None, s["high"], s["low"], day, D))
     elif s["status"] == "triggered":
         side = s["side"]
         t = out["trade"] = plan(s)
-        t["lesson"] = advice(lessons, s, s["signals"][-1] if s["signals"] else None, s["high"], s["low"])
+        t["lesson"] = advice(lessons, s, s["signals"][-1] if s["signals"] else None, s["high"], s["low"], day, D)
         o = simulate(pool, last["c"], s["entry"], s["stop"], s["target"], k, side, S) if ok and k < S["last"] else None
         out["outcome"] = dict(o or none, side=side, entry=t["entry"], stop=t["stop"], target=t["target"], time=t["time"],
                               until=S["flat_txt"], kind=s.get("kind") or ("fade " if fade else "") + ("breakout" if (side == "long") != fade else "breakdown"),

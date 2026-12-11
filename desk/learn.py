@@ -1,37 +1,53 @@
-"""Lessons: each gold team learns from every signal it has played (practice only).
+"""Lessons: each gold team learns from every signal it has played, winners and losers alike
+(practice only).
 
-Every finished signal is remembered with a few plain facts about it: buy or sell,
-first signal of the day or a repeat, right after a stopped-out one or not, in the
-first hour after the range or later, on a narrow or a wide range day. Each group
-of signals that share a fact (or a side and a fact) is a lesson candidate:
+1. What kind of signal was it?  Every finished signal is remembered with plain facts that
+   trading basics say matter:
+     side             buy or sell
+     first / repeat   first signal of the day, or a second or third try
+     after a stop     right after a stopped-out signal (revenge trades)
+     early / late     in the first hour after the range, or later
+     narrow / wide    a narrow or a wide opening range (quiet or volatile open)
+     with / against   with or against the previous session's direction (trend)
+     after a spike    a news-size candle (3x the usual 5-minute range) came before it
+     chased           entered more than half the risk past the range edge (late entry)
+     tight / wide stop  a stop closer or further than usual
+     Monday / Friday  the start and the end of the week
+   Each group of signals that share a fact (or a side and a fact) is a lesson candidate:
+     avoid   at least MIN_N signals, average -0.25R or worse and t <= -1
+     favour  at least MIN_N signals, average +0.25R or better and t >= +1
+   Recent sessions count more than old ones (half-life HALF_LIFE sessions), because markets
+   change; the counts (n) stay real counts.
 
-  avoid   at least MIN_N signals, average -0.25R or worse and t <= -1
-  favour  at least MIN_N signals, average +0.25R or better and t >= +1
+2. How did it go?  Every finished signal is also reviewed bar by bar: how far it went in
+   the team's favour (MFE) and against it (MAE) before it ended. A loser that was first
+   +1R in profit is a different lesson from one that never worked. From that the team
+   tests exit rules on its past signals: move the stop to the entry at +0.5R or at +1R.
 
-Winning and losing signals count the same: each lesson that fits a signal
-weighs avg_R x sqrt(n) for or against it, so a strong "favour" lesson can
-outweigh a weak "avoid" one and the other way round. The team leans "avoid"
-or "favour" on the net weight.
-
-A lesson only changes what a team does if it has earned it: the lessons are
-replayed walk-forward (each day only knows the days before it).
-  helps  skipping the signals it leaned against would have given a better
-         average R than taking every signal (then the team skips them)
-  backs  the signals it leaned for did better than average and made money
-         (then the team backs them: marked proven, and a backed signal is
-         not held back by a weaker avoid lesson)
-Otherwise the team only warns or points it out. Backing never changes the
-size of a trade or the safety limits.
-New days are added to the memory on every desk run, so the lessons keep moving.
+A lesson only changes what a team does if it has earned it on days it had not seen
+(walk-forward: each day only knows the days before it):
+  helps   skipping the signals it leaned against beat taking every signal (then it skips them)
+  backs   the signals it leaned for did better than average and made money (then it backs them)
+  exits   an exit rule picked from earlier days beat the standard exit on the later days by at
+          least EXIT_GAIN R a trade over at least EXIT_N trades (then it uses that exit)
+Otherwise the team only warns or points it out. Lessons never change the size of a trade
+or the safety limits. New days join the memory on every desk run, so the lessons keep moving.
 Standard library only.
 """
 
+import datetime
 import statistics
 
 MIN_N = 20
 MIN_DAYS = 20          # memory a walk-forward day needs before its lessons count
 EARLY_BARS = 15        # entry within 60 minutes after the 15-minute range: "first hour"
 AVOID, FAVOUR = -0.25, 0.25
+HALF_LIFE = 30         # sessions: a lesson from 30 sessions ago counts half
+SPIKE = 3.0            # a candle this many times the usual 5-minute range is "news-size"
+EXITS = (("standard", None), ("be05", 0.5), ("be1", 1.0))
+EXIT_LABEL = {"standard": "keep the stop where it is", "be05": "stop to the entry at +0.5R",
+              "be1": "stop to the entry at +1R"}
+EXIT_N, EXIT_GAIN = 30, 0.03
 
 FACTS = [  # (id, label, condition)
     ("long", "buys", {"side": "long"}),
@@ -43,6 +59,14 @@ FACTS = [  # (id, label, condition)
     ("late", "signals later in the session", {"early": False}),
     ("narrow", "signals on narrow-range days", {"wide": False}),
     ("wide", "signals on wide-range days", {"wide": True}),
+    ("with_trend", "signals with the previous session's direction", {"trend": True}),
+    ("against_trend", "signals against the previous session's direction", {"trend": False}),
+    ("spike", "signals after a news-size candle", {"spike": True}),
+    ("chased", "chased entries (far past the range edge)", {"chased": True}),
+    ("tight_stop", "signals with a tighter stop than usual", {"wide_stop": False}),
+    ("wide_stop", "signals with a wider stop than usual", {"wide_stop": True}),
+    ("monday", "Monday signals", {"dow": 0}),
+    ("friday", "Friday signals", {"dow": 4}),
 ]
 RULES = list(FACTS)
 for sid, sw in (("long", "buys"), ("short", "sells")):
@@ -50,24 +74,53 @@ for sid, sw in (("long", "buys"), ("short", "sells")):
         RULES.append((sid + "_" + fid, sw + " · " + fw, dict(cond, side=sid)))
 
 
-def features(sig, prev, hi, lo, wmid):
-    """The facts of one signal. `prev` is the signal before it that day (or None)."""
-    w = (hi - lo) / sig["entry"] * 100 if sig["entry"] else 0
-    return {"side": sig["side"], "first": sig["n"] == 1, "after_stop": bool(prev and prev.get("status") == "stop"),
-            "early": sig["bar"] <= EARLY_BARS, "wide": None if wmid is None else w > wmid, "width": round(w, 4)}
+def features(sig, prev, hi, lo, wmid, ctx=None):
+    """The facts of one signal. `prev` is the signal before it that day (or None).
+    `ctx` (optional): {"bars", "prev_dir", "bar_mid", "risk_mid", "day"} for the newer facts;
+    a fact that cannot be known is None and matches no lesson."""
+    ctx = ctx or {}
+    e = sig["entry"]
+    w = (hi - lo) / e * 100 if e else 0
+    f = {"side": sig["side"], "first": sig["n"] == 1, "after_stop": bool(prev and prev.get("status", prev.get("outcome")) == "stop"),
+         "early": sig["bar"] <= EARLY_BARS, "wide": None if wmid is None else w > wmid, "width": round(w, 4)}
+    pd = ctx.get("prev_dir")
+    f["trend"] = None if not pd else (sig["side"] == "long") == (pd == "up")
+    D, bm = ctx.get("bars"), ctx.get("bar_mid")
+    upto = sig.get("chk", sig["bar"])
+    f["spike"] = None if not (D and bm) else any(b and (b["h"] - b["l"]) >= SPIKE * bm for b in D[:upto])
+    risk = abs(e - sig["stop"]) if sig.get("stop") is not None else None
+    if risk:
+        past = e - hi if sig["side"] == "long" else lo - e
+        f["chased"] = past > 0.5 * risk
+    else:
+        f["chased"] = None
+    rm = ctx.get("risk_mid")
+    f["wide_stop"] = None if not (risk and rm) else risk > rm
+    day = ctx.get("day")
+    try:
+        f["dow"] = datetime.date.fromisoformat(day).weekday() if day else None
+    except ValueError:
+        f["dow"] = None
+    return f
 
 
 def match(f, cond):
-    return all(f.get(k) == v for k, v in cond.items())
+    return all(f.get(k) is not None and f.get(k) == v for k, v in cond.items())
 
 
-def _stats(rs):
+def _stats(rs, ws=None):
+    """Average R, wins and a t-score; with weights `ws` (recency) the average and t are weighted
+    and t uses the effective number of signals."""
     n = len(rs)
     if not n:
         return None
-    avg = statistics.mean(rs)
-    sd = statistics.pstdev(rs) if n > 1 else 0
-    t = avg / (sd / n ** .5) if sd > 0 else 0
+    ws = ws or [1.0] * n
+    sw = sum(ws)
+    avg = sum(r * w for r, w in zip(rs, ws)) / sw
+    var = sum(w * (r - avg) ** 2 for r, w in zip(rs, ws)) / sw
+    neff = sw * sw / sum(w * w for w in ws)
+    sd = var ** .5
+    t = avg / (sd / neff ** .5) if sd > 0 else 0
     return {"n": n, "avg_R": round(avg, 3), "wins": sum(r > 0 for r in rs), "t": round(t, 2)}
 
 
@@ -82,13 +135,15 @@ def lean(hit):
     return "avoid" if w < 0 else "favour" if w > 0 else None
 
 
-def table(mem):
-    """Lesson candidates from remembered signals [(features, R)], strongest first."""
+def table(mem, now=None):
+    """Lesson candidates from remembered signals [(features, R, session index)], strongest first."""
     out = []
+    now = max((k for _, _, k in mem), default=0) if now is None else now
     for rid, label, cond in RULES:
-        st = _stats([r for f, r in mem if match(f, cond)])
-        if not st or st["n"] < MIN_N:
+        sel = [(r, .5 ** ((now - k) / HALF_LIFE)) for f, r, k in mem if match(f, cond)]
+        if len(sel) < MIN_N:
             continue
+        st = _stats([r for r, _ in sel], [w for _, w in sel])
         v = "avoid" if st["avg_R"] <= AVOID and st["t"] <= -1 else "favour" if st["avg_R"] >= FAVOUR and st["t"] >= 1 else None
         if v:
             out.append(dict(st, id=rid, label=label, cond=cond, verdict=v))
@@ -103,37 +158,127 @@ def balanced(rules, k=6):
     return sorted(good + bad, key=lambda x: -abs(weight(x)))
 
 
-def learn(runs):
-    """`runs`: past sessions in date order, each {"day", "high", "low", "signals"} from run_rule.
-    Returns the lessons block for the app and the desk."""
-    mem, widths, test, reviews = [], [], [], []
+def replay(D, sig, be, last):
+    """Bar-by-bar review of one finished signal: (R with the stop moved to the entry at +be R,
+    or the standard exit if be is None; MFE and MAE in R before it ended)."""
+    up = sig["side"] == "long"
+    e, stop, tgt = sig["entry"], sig["stop"], sig["target"]
+    risk = abs(e - stop)
+    if not D or risk <= 0:
+        return None
+    moved, mfe, mae = False, 0.0, 0.0
+    for i in range(sig.get("chk", sig["bar"]), min(len(D), last + 1)):
+        b = D[i]
+        if b is None:
+            continue
+        fav = (b["h"] - e if up else e - b["l"]) / risk
+        adv = (e - b["l"] if up else b["h"] - e) / risk
+        hs = b["l"] <= stop if up else b["h"] >= stop
+        ht = b["h"] >= tgt if up else b["l"] <= tgt
+        if hs:  # the stop first when a bar touches both (as the desk counts it)
+            mae = max(mae, min(adv, 0 if moved else 1))
+            return (0.0 if moved else -1.0), round(mfe, 2), round(mae, 2)
+        mae = max(mae, adv)
+        if ht:
+            return (tgt - e) / risk * (1 if up else -1), round(max(mfe, fav), 2), round(mae, 2)
+        mfe = max(mfe, fav)
+        if be is not None and not moved and fav >= be:
+            stop, moved = e, True
+    if len(D) > last and D[last]:
+        c = D[last]["c"]
+        return (c - e) / risk * (1 if up else -1), round(mfe, 2), round(mae, 2)
+    return None
+
+
+def _ctx_of(runs):
+    """Per session: the previous session's direction, and the usual 5-minute range and stop size
+    up to that session (only earlier days, so nothing looks ahead)."""
+    out, ranges, risks, prev_dir = [], [], [], None
     for d in runs:
+        out.append({"prev_dir": prev_dir, "bar_mid": statistics.median(ranges) if len(ranges) >= 50 else None,
+                    "risk_mid": statistics.median(risks) if len(risks) >= 10 else None, "day": d.get("day"),
+                    "bars": d.get("bars")})
+        D = [b for b in (d.get("bars") or []) if b]
+        if D:
+            ranges += [b["h"] - b["l"] for b in D]
+            prev_dir = "up" if D[-1]["c"] >= D[0]["o"] else "down"
+        risks += [abs(s["entry"] - s["stop"]) for s in d["signals"] if s.get("stop") is not None]
+    return out
+
+
+def _how(s, mfe, mae):
+    """One plain line on how a finished signal went."""
+    if s["status"] == "target":
+        return "clean win: never more than %.1fR against" % mae if mae < 0.5 else "won after a %.1fR dip" % mae
+    if s["status"] == "stop":
+        if s.get("be"):
+            return "stopped at the entry after +%.1fR: no loss" % mfe
+        return "gave back +%.1fR before the stop" % mfe if mfe >= 0.5 else "never worked (best +%.1fR)" % mfe
+    return "closed at the session end, best +%.1fR" % mfe
+
+
+def card(rs):
+    """Scorecard of a list of R results: what the team can do."""
+    if not rs:
+        return None
+    eq = peak = dd = 0.0
+    streak = worst = 0
+    for r in rs:
+        eq += r
+        peak = max(peak, eq)
+        dd = max(dd, peak - eq)
+        streak = streak + 1 if r < 0 else 0
+        worst = max(worst, streak)
+    won = sum(r for r in rs if r > 0)
+    lost = -sum(r for r in rs if r < 0)
+    return {"n": len(rs), "win_rate": round(sum(r > 0 for r in rs) / len(rs), 3), "avg_R": round(statistics.mean(rs), 3),
+            "total_R": round(eq, 2), "profit_factor": round(won / lost, 2) if lost else None,
+            "max_drawdown_R": round(dd, 2), "worst_streak": worst}
+
+
+def learn(runs):
+    """`runs`: past sessions in date order, each {"day", "high", "low", "signals"} from run_rule,
+    and if known "bars" (the session's 5-minute bars) and "last" (the session's last bar).
+    Returns the lessons block for the app and the desk."""
+    ctxs = _ctx_of(runs)
+    mem, widths, test, reviews = [], [], [], []
+    exit_rows = []   # per signal: (session index, {exit id: R})
+    mfes = []
+    for k, d in enumerate(runs):
         wmid = statistics.median(widths) if len(widths) >= 10 else None
-        rules = table(mem) if len(widths) >= MIN_DAYS else []
+        rules = table(mem, k) if len(widths) >= MIN_DAYS else []
         prev = None
         for s in d["signals"]:
-            f = features(s, prev, d["high"], d["low"], wmid)
+            f = features(s, prev, d["high"], d["low"], wmid, ctxs[k])
             hit = [x for x in rules if match(f, x["cond"])]
             ln = lean(hit)
             if len(widths) >= MIN_DAYS:
                 test.append((s["R"], ln))
-            reviews.append({"day": d["day"], "n": s["n"], "side": s["side"], "outcome": s["status"], "R": round(s["R"], 2),
-                            "lean": ln,
-                            "warned": [x["label"] for x in hit if x["verdict"] == "avoid"],
-                            "backed": [x["label"] for x in hit if x["verdict"] == "favour"]})
-            mem.append((f, s["R"]))
+            rv = {"day": d["day"], "n": s["n"], "side": s["side"], "outcome": s["status"], "R": round(s["R"], 2),
+                  "lean": ln, "warned": [x["label"] for x in hit if x["verdict"] == "avoid"],
+                  "backed": [x["label"] for x in hit if x["verdict"] == "favour"]}
+            D, last = d.get("bars"), d.get("last")
+            if D and last is not None:
+                alt = {eid: replay(D, s, be, last) for eid, be in EXITS}
+                if all(alt.values()):
+                    exit_rows.append((k, {eid: v[0] for eid, v in alt.items()}))
+                    _, mfe, mae = alt["standard"]
+                    mfes.append((s["status"], mfe, mae, s["R"]))
+                    rv.update(mfe=mfe, mae=mae, how=_how(s, mfe, mae))
+            reviews.append(rv)
+            mem.append((f, s["R"], k))
             prev = s
         if d["signals"]:
             widths.append((d["high"] - d["low"]) / d["signals"][0]["entry"] * 100)
     wmid = statistics.median(widths) if len(widths) >= 10 else None
     # the final memory, with the width split everyone shares
     mem2 = []
-    for d in runs:
+    for k, d in enumerate(runs):
         prev = None
         for s in d["signals"]:
-            mem2.append((features(s, prev, d["high"], d["low"], wmid), s["R"]))
+            mem2.append((features(s, prev, d["high"], d["low"], wmid, ctxs[k]), s["R"], k))
             prev = s
-    rules = table(mem2)
+    rules = table(mem2, len(runs) - 1)
     avg = lambda xs: round(statistics.mean(xs), 3) if xs else None
     kept = [r for r, h in test if h != "avoid"]
     skipped = [r for r, h in test if h == "avoid"]
@@ -144,16 +289,60 @@ def learn(runs):
          "backed_wins": sum(r > 0 for r in backed)}
     t["helps"] = bool(skipped and kept and t["kept_avg_R"] >= t["all_avg_R"] + 0.02 and t["skipped_avg_R"] < 0)
     t["backs"] = bool(len(backed) >= 10 and t["backed_avg_R"] >= t["all_avg_R"] + 0.02 and t["backed_avg_R"] > 0)
+    # exit lessons, walk-forward: each session plays the exit that was best on the sessions before it
+    exits = None
+    if exit_rows:
+        per = {eid: avg([row[eid] for _, row in exit_rows]) for eid, _ in EXITS}
+        unseen, std_unseen, picks = [], [], []
+        for k in range(MIN_DAYS, len(runs)):
+            before = [row for kk, row in exit_rows if kk < k]
+            today = [row for kk, row in exit_rows if kk == k]
+            if len(before) < MIN_N or not today:
+                continue
+            pick = max((eid for eid, _ in EXITS), key=lambda e: (statistics.mean(r[e] for r in before), e == "standard"))
+            picks.append(pick)
+            unseen += [r[pick] for r in today]
+            std_unseen += [r["standard"] for r in today]
+        gain = (statistics.mean(unseen) - statistics.mean(std_unseen)) if unseen else None
+        best = max((eid for eid, _ in EXITS), key=lambda e: (per[e], e == "standard"))
+        proven = bool(unseen and len(unseen) >= EXIT_N and gain >= EXIT_GAIN and best != "standard")
+        losers = [m for m in mfes if m[0] == "stop" and m[3] < 0]
+        exits = {"avg_R": per, "best": best, "best_label": EXIT_LABEL[best],
+                 "test": {"n": len(unseen), "avg_R": avg(unseen), "standard_avg_R": avg(std_unseen),
+                          "gain_R": round(gain, 3) if gain is not None else None},
+                 "proven": proven, "use": best if proven else "standard",
+                 "use_be": dict(EXITS)[best] if proven else None, "use_label": EXIT_LABEL[best if proven else "standard"],
+                 "losers": len(losers), "losers_gave_back": sum(1 for m in losers if m[1] >= 1.0),
+                 "winners_dipped": sum(1 for m in mfes if m[0] == "target" and m[2] >= 0.5),
+                 "winners": sum(1 for m in mfes if m[0] == "target"),
+                 "rule": {"min_n": EXIT_N, "min_gain_R": EXIT_GAIN}}
+    allr = [s["R"] for d in runs for s in d["signals"]]
+    recent = runs[-20:]
+    c = ctxs[-1] if ctxs else {}
+    nxt = {"prev_dir": None, "bar_mid": c.get("bar_mid"), "risk_mid": c.get("risk_mid")}
+    if runs and runs[-1].get("bars"):
+        D = [b for b in runs[-1]["bars"] if b]
+        if D:
+            nxt["prev_dir"] = "up" if D[-1]["c"] >= D[0]["o"] else "down"
+        allb = [b["h"] - b["l"] for d in runs for b in (d.get("bars") or []) if b]
+        if len(allb) >= 50:
+            nxt["bar_mid"] = round(statistics.median(allb), 3)
+    rk = [abs(s["entry"] - s["stop"]) for d in runs for s in d["signals"] if s.get("stop") is not None]
+    if len(rk) >= 10:
+        nxt["risk_mid"] = round(statistics.median(rk), 3)
     return {"rules": [{k: x[k] for k in ("id", "label", "cond", "verdict", "n", "avg_R", "wins")} for x in balanced(rules)],
             "test": t, "width_mid": round(wmid, 4) if wmid is not None else None, "early_bars": EARLY_BARS,
-            "min_n": MIN_N, "memory": len(mem2), "recent": reviews[-5:][::-1]}
+            "min_n": MIN_N, "memory": len(mem2), "recent": reviews[-5:][::-1],
+            "half_life": HALF_LIFE, "facts": len(FACTS), "rules_checked": len(RULES), "ctx": nxt, "exits": exits,
+            "card": card(allr), "card_recent": card([s["R"] for d in recent for s in d["signals"]])}
 
 
-def advice(lessons, sig, prev, hi, lo):
+def advice(lessons, sig, prev, hi, lo, day=None, bars=None):
     """The lessons that fit one signal today, and what the team does about them."""
     if not lessons:
         return None
-    f = features(sig, prev, hi, lo, lessons.get("width_mid"))
+    c = dict(lessons.get("ctx") or {}, day=day, bars=bars)
+    f = features(sig, prev, hi, lo, lessons.get("width_mid"), c)
     hit = [x for x in lessons["rules"] if match(f, x["cond"])]
     if not hit:
         return None
