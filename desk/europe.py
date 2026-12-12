@@ -86,7 +86,7 @@ def sessions(bars, upto, S=LONDON):
         if t % 300 or t + 300 > upto:  # only whole, finished 5-minute bars (Yahoo appends a partial one)
             continue
         d = datetime.datetime.fromtimestamp(t, S["zone"])
-        if d.weekday() > 4:
+        if d.weekday() > 4 and not S.get("all_days"):
             continue
         i = ((d.hour - S["open"][0]) * 60 + d.minute - S["open"][1]) // 5
         if 0 <= i < S["bars"]:
@@ -305,7 +305,7 @@ def _team(S, st, now, bars):
     past_d = [(d, f) for d, f in full if d < day]
     lab = search(past_d, st, S, run_rule, dict(DEFAULT_METHOD, stop_rule=st["stop_rule"], target_r=st["target_r"]))
     m = lab["method"]
-    o = ORDER[S["name"]]
+    o = S.get("order", ORDER.get(S["name"], 0))
     runs = [dict(run_rule(D, st, S, m=m), day=d, bars=D, last=S["last"], order=o) for d, D in full]
     dirs = {(d, o): ("up" if D[-1]["c"] >= D[0]["o"] else "down") for d, D in full}
     _TEAM[key] = out = {"day": day, "days": days, "past_d": past_d, "lab": lab, "m": m, "runs": runs, "dirs": dirs}
@@ -325,22 +325,24 @@ def session_desk(S, st, now_utc=None, bars=None):
     day = ln.date().isoformat()
     name = S["name"]
     base = {"session": name, "day": day, "open": S["open_txt"], "entry_until": S["until_txt"], "flat_by": S["flat_txt"],
-            "source": "COMEX gold futures GC=F, 5-minute bars, about 10 minutes behind"}
-    if ln.weekday() > 4:
+            "source": S.get("source", "COMEX gold futures GC=F, 5-minute bars, about 10 minutes behind")}
+    if ln.weekday() > 4 and not S.get("all_days"):
         return dict(base, status="no-data", reason="weekend")
+    if S.get("weekend_only") and ln.weekday() < 5:
+        return dict(base, status="no-data", reason="weekdays belong to the gold teams")
     try:
-        bars = bars if bars is not None else fetch_bars()
+        bars = bars if bars is not None else S.get("fetch", fetch_bars)()
     except Exception as e:
         return dict(base, status="error", reason=str(e)[:120])
     nb = S["bars"]
     T = _team(S, st, now, bars)
-    others = [_team(X, st, now, bars) for X in (TOKYO, LONDON, NEW_YORK) if X is not S]
+    others = [_team(X, st, now, bars) for X in S.get("crew", (TOKYO, LONDON, NEW_YORK)) if X is not S]
     days, past_d = T["days"], T["past_d"]
     past = [f for d, f in past_d]
     dirs = dict(T["dirs"])
     for x in others:
         dirs.update(x["dirs"])
-    o = ORDER[name]
+    o = S.get("order", ORDER.get(name, 0))
     pool = [[] for _ in range(nb)]
     for D in past:
         for i in range(1, nb):
@@ -371,7 +373,7 @@ def session_desk(S, st, now_utc=None, bars=None):
     mins = ln.hour * 60 + ln.minute - (S["open"][0] * 60 + S["open"][1])
     if not D or n < orb:
         return dict(base, status="waiting", phase="pre-open" if mins < 0 else "range",
-                    reason="the %s range is set %s-%s" % (name, S["open_txt"], hm(orb, S)) if mins < orb * 5 else "waiting for gold bars",
+                    reason="the %s range is set %s-%s" % (name, S["open_txt"], hm(orb, S)) if mins < orb * 5 else "waiting for %s bars" % S.get("asset", "gold"),
                     price=r2(bars[-1][4]) if bars else None, history=history, lessons=lessons, lab=lab)
     s = run_rule(D, st, S, m=m)
     last = D[-1]
@@ -382,7 +384,7 @@ def session_desk(S, st, now_utc=None, bars=None):
     def plan(x):
         t = {"n": x["n"], "side": x["side"], "time": hm(x["bar"], S), "entry": r2(x["entry"]), "stop": r2(x["stop"]),
              "target": r2(x["target"]), "flat_by": S["flat_txt"], "stop_label": mst["stop_rule"]}
-        t.update(size(x["entry"], x["stop"], st))
+        t.update(S.get("size", size)(x["entry"], x["stop"], st))
         return t
 
     done = [dict(plan(x), outcome=x["status"], exit=r2(x["exit"]), R=round(x["R"], 2),

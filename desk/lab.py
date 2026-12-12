@@ -51,9 +51,9 @@ def label(m):
         "breakout" if m["mode"] == "breakout" else "fade", m["range"] * 5, m["stop_rule"][3:], m["target_r"], side, m["max"])
 
 
-def net(sig):
-    """R after the spread: entering costs SPREAD per ounce of the risk."""
-    return sig["R"] - SPREAD / sig["risk"] if sig["risk"] > 0 else sig["R"]
+def net(sig, sp=SPREAD):
+    """R after the spread: entering costs `sp` dollars per unit (gold: per ounce) of the risk."""
+    return sig["R"] - sp / sig["risk"] if sig["risk"] > 0 else sig["R"]
 
 
 def stats(rs):
@@ -76,13 +76,14 @@ def score(rs):
 
 def search(past_d, st, S, run_rule, default):
     """`past_d`: [(day, bars)] in date order. Returns the lab block for the desk and the app."""
+    sp = S.get("spread", SPREAD)
     methods = [default] + [m for m in GRID if any(m.get(k) != default.get(k) for k in m)]
     per = []  # per method: [list of net R per day]
     for m in methods:
         days = []
         for d, D in past_d:
             r = run_rule(D, st, S, m=m)
-            days.append([net(x) for x in r["signals"]])
+            days.append([net(x, sp) for x in r["signals"]])
         per.append(days)
     nd = len(past_d)
     unseen, picks = [], []
@@ -115,7 +116,7 @@ def search(past_d, st, S, run_rule, default):
     out = {"tested": len(methods), "days": nd, "unseen_days": len(picks), "works": works,
            "test": t, "standard": dict(std, unseen=std_unseen, label=label(default)),
            "best": dict(stats([x for day in per[best_j] for x in day]), method=best, label=label(best)),
-           "top": top, "pick_changes": switches, "spread": SPREAD,
+           "top": top, "pick_changes": switches, "spread": sp,
            "rule": {"min_trades": MIN_TRADES, "min_avg_R": MIN_AVG, "min_t": MIN_T, "min_days": MIN_DAYS}}
     out["method"] = best if works else dict(default)
     out["using"] = "found" if works else "standard"

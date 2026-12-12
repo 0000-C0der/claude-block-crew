@@ -35,6 +35,7 @@ import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # -I leaves the script's folder out
 from europe import LON, POOLS, asia, europe, fetch_bars, newyork  # noqa: E402
+import crypto  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -288,6 +289,14 @@ def main():
                 r["asia"] = asia(st, bars=bars)
                 for key in ("europe", "newyork", "asia"):
                     block_if_stop_first(r[key])
+    crypto_block = None
+    if not a.now:  # the Weekend team: Bitcoin on Saturdays and Sundays (desk/crypto.py)
+        try:
+            crypto_block = crypto.block(st)
+            if crypto_block.get("session"):
+                block_if_stop_first(crypto_block["session"])
+        except Exception as e:  # never let the weekend desk stop the gold desk
+            crypto_block = {"status": "error", "reason": str(e)[:120]}
     news, _ = tool("trader-news/news.py", "--tickers", *st["watch"], "--hours", "72", "--no-sec",
                    "--dry-run", "--json", cwd=workdir(base, "_news", cfg))
     heads, per = [], {}
@@ -417,13 +426,15 @@ def main():
         else:
             crew[k] = solo(r)
         desk[k] = {"sym": sym, "name": NAMES.get(sym, sym)}
+    if crypto_block is not None:
+        crew.update(crypto.crew_lines(crypto_block))
     out = {
         "updated": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
         "replay_of": a.now, "practice": True, "settings": st,
         "rules": {"budget": st["budget"], "max_loss": st["max_loss"], "flat_by": RULES["flat_by"],
                   "trades_per_day": RULES["max_trades_per_day"]},
         "crew": crew, "desk": desk, "names": {r["sym"]: NAMES.get(r["sym"], r["sym"]) for r in rows},
-        "watch": rows, "headlines": heads,
+        "watch": rows, "headlines": heads, "weekend": crypto_block,
         "market": {"phase": next((r.get("phase") for r in rows if r.get("phase")), None),
                    "data_time": max((r.get("data_time") or "" for r in rows), default="") or None,
                    "next_open": next((r.get("next_open") for r in rows if r.get("next_open")), None)},

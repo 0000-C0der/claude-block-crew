@@ -120,6 +120,12 @@ def build(tr):
         f'<b class="{cl(t.get("pnl"))}">{money(t.get("pnl"))}</b></div>' for t in last3) or '<p class="note">No closed trades yet.</p>'
     s3 = sum(float(t.get("pnl") or 0) for t in last3)
     cfd = w.get("cfd") or {}
+    wd = D.get("weekend") or {}
+    wk = ""
+    if wd.get("session"):
+        coins = " · ".join(f'{e(x["name"])} <b>{usd(x.get("price"))}</b>' for x in wd.get("watch") or [])
+        wk = (team("weekend", "Weekend · Bitcoin", "UTC", "ZEN", "#f7931a", {"weekend": wd["session"]})
+              .replace("</h3>", f'</h3><p class="note">{coins} · practice, apart from the gold account</p>', 1))
     upd = int(dt.datetime.fromisoformat(D["updated"]).timestamp()) if D.get("updated") else None
     return f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -154,6 +160,7 @@ h1{{font-size:32px;line-height:1.05;margin:4px 0 4px}}h2{{font-size:20px;margin:
 <p class="note">Desk futures prices in CFD dollars, about 10 minutes behind.</p>
 <h2>The teams today</h2>
 {"".join(team(*t, w) for t in TEAMS)}
+{wk}
 <p class="warn">The full Crew Command needs iOS 26.2 or later. This page refreshes with every desk run; the bots keep trading (practice) either way.</p>
 </main>
 <script>{{const o={{hm:{{hour:'2-digit',minute:'2-digit'}},dhm:{{weekday:'short',hour:'2-digit',minute:'2-digit'}}}};

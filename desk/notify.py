@@ -18,7 +18,7 @@ import sys
 import urllib.parse
 import urllib.request
 
-SESS = (("asia", "Tokyo"), ("europe", "London"), ("newyork", "New York"))
+SESS = (("asia", "Tokyo"), ("europe", "London"), ("newyork", "New York"), ("weekend", "Weekend"))
 
 
 def usd(x):
@@ -55,7 +55,12 @@ def key(sess, s):
 def load(p):
     try:
         with open(p) as f:
-            return (json.load(f).get("watch") or [{}])[0]
+            d = json.load(f)
+        r = dict((d.get("watch") or [{}])[0])
+        w = d.get("weekend") or {}
+        if w.get("session"):  # the Weekend team's Bitcoin session (desk/crypto.py)
+            r["weekend"] = w["session"]
+        return r
     except Exception:
         return {}
 
@@ -66,6 +71,7 @@ def events(old, new):
         o, n = old.get(k) or {}, new.get(k) or {}
         if not n:
             continue
+        asset = "Bitcoin" if k == "weekend" else "gold"
         o_sigs = {key(o, s): s for s in o.get("signals") or []}
         o_open = o.get("trade")
         o_keys = set(o_sigs) | ({key(o, o_open)} if o_open else set())
@@ -77,7 +83,7 @@ def events(old, new):
             risk = pnl(s, s["stop"])
             gain = pnl(s, s["target"])
             did = "SOLD" if s.get("side") == "short" else "BOUGHT"
-            out.append(f"🛸 {name} #{s.get('n')}: bots {did} gold at {usd(s['entry'])} · "
+            out.append(f"🛸 {name} #{s.get('n')}: bots {did} {asset} at {usd(s['entry'])} · "
                        f"SL {usd(s['stop'])} ({money(risk)}) · TP {usd(s['target'])} ({money(gain)}) · {s.get('shares', '')}")
         # closed trades
         for s in n.get("signals") or []:
@@ -96,7 +102,7 @@ def events(old, new):
         if t and px and o_open and key(o, o_open) == key(n, t):
             opx = (o.get("cfd") or {}).get("price") or o.get("price")
             if opx and abs(r_of(t, px) - r_of(t, opx)) >= 0.5:
-                out.append(f"📈 {name} #{t.get('n')} {side(t).lower()} open: gold {usd(px)} · "
+                out.append(f"📈 {name} #{t.get('n')} {side(t).lower()} open: {asset} {usd(px)} · "
                            f"{rr(r_of(t, px))} ({money(pnl(t, px))})")
         # day result once the session is over
         done = [s for s in n.get("signals") or [] if s.get("outcome") and s.get("exit") is not None]
