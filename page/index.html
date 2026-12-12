@@ -104,6 +104,14 @@ h1{font:700 clamp(22px,3.6vw,34px)/1 Sora,system-ui,sans-serif;margin:0;color:va
 .btn:disabled{opacity:.5;cursor:default}
 /* account banner */
 .bank{display:grid;gap:12px}
+.alltr .jf{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 10px}.alltr .chip{min-height:36px;padding:4px 14px;border-radius:99px;border:1px solid #ffffff26;background:#ffffff08;color:var(--ink);font:600 14px Inter,sans-serif;cursor:pointer}
+.alltr .chip.on{background:var(--ink);color:#000;border-color:var(--ink)}.alltr .chip:focus-visible{outline:2px solid var(--ok);outline-offset:2px}
+.alltr .jd h3{display:flex;justify-content:space-between;margin:12px 0 4px;font-size:.85rem;color:var(--mute);font-weight:600;text-transform:none}
+.alltr ul{list-style:none;margin:0;padding:0}.alltr li{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid #ffffff10}
+.alltr li>span{flex:1 1 0;min-width:0}.alltr li>i,.alltr li>.jp{flex:none}.alltr li small{display:block;color:var(--mute);font-size:.8rem}
+.alltr .jr{width:58px;text-align:center;font:700 12px Inter,sans-serif;font-style:normal;padding:4px 0;border-radius:6px;background:#ffffff10;color:var(--ink)}
+.alltr .jr.up{background:#22e06b22;color:#22e06b}.alltr .jr.down{background:#ff3b4e22;color:#ff3b4e}.alltr .jr.op{background:#2ee6d622;color:#2ee6d6}
+.alltr .jp{font-size:1.05rem;white-space:nowrap;font-variant-numeric:tabular-nums}
 .bk{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
 .bk div{border:1px solid #ffffff1a;border-radius:3px;padding:8px 10px;background:#ffffff05}
 .bk small{display:block;color:var(--mute);font-size:13px;letter-spacing:.03em;text-transform:uppercase}
@@ -373,6 +381,7 @@ body{background:radial-gradient(1100px 600px at 90% -10%,#22e06b14,transparent 6
   <section class="win" id="props" aria-label="Trade signals from the agents"></section>
   <section class="win wkd" id="wkd" aria-label="The Weekend team: Bitcoin" hidden></section>
   <section class="win bank" id="bank" aria-label="Your practice account"></section>
+  <section class="win alltr" id="alltr" aria-label="All your trades, simplified" hidden></section>
   <section class="win" id="own" aria-label="My own trade" hidden></section>
   <button type="button" class="sigbar" id="sigbar" hidden></button>
   <div class="grid">
@@ -832,7 +841,26 @@ function bankStats(){
   const today=lonParts(Date.now()).date,day=done.filter(t=>t.day===today).reduce((a,t)=>a+pnl(t),0)+live;
   const margin=open.reduce((a,t)=>a+(+t.entry||0)*(+t.oz||0)*(t.src==='btc'?0.5:0.05),0);
   return {start,done,open,pnl,win,loss,prof,lost,net,live,day,margin};}
+/* ---------- all trades, simplified: one line each, grouped by day, filter by team ---------- */
+var JT='all';const JTEAMS=[['all','All'],['XAU-A','Tokyo'],['XAU-L','London'],['XAU-N','New York'],[WK,'Weekend'],['own','Mine']];
+function drawAll(){const el=$('alltr');if(!el)return;
+  const mine=trades.filter(t=>['open','stop','target','flat','closed'].includes(t.status));el.hidden=!mine.length;if(!mine.length){el.innerHTML='';return;}
+  const pick=t=>JT==='all'||(JT==='own'?t.own:t.team===JT&&!t.own),list=mine.filter(pick);
+  const v=t=>t.status==='open'?pnlOpen(t):+t.pnl||0,cl=n=>n>0?'up':n<0?'down':'';
+  const done=list.filter(t=>t.status!=='open'),tot=list.reduce((a,t)=>a+v(t),0),won=done.filter(t=>v(t)>0).length;
+  const days={};list.forEach(t=>{const k=String(t.day||'');(days[k]=days[k]||[]).push(t);});
+  const dayName=k=>{const [y,m,d]=k.split('-').map(Number);return isFinite(d)?new Date(y,m-1,d).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'}):k;};
+  const res=t=>t.status==='open'?['OPEN','op']:t.status==='target'?['TP ✓','up']:t.status==='stop'?(+t.R===0||Math.abs(+t.pnl||0)<0.5?['BE','']:['SL ✗','down']):[t.status==='flat'?'END':'CLOSED',cl(v(t))];
+  const who=t=>t.own?'Mine':(SHORT[t.team]||t.session||'')+((+t.sig||1)>1?' #'+t.sig:'');
+  const line=t=>{const [rt,rc]=res(t),x=v(t);
+    return `<li><i class="jr ${rc}">${rt}</i><span><b class="${t.side==='short'?'down':'up'}">${t.side==='short'?'SELL':'BUY'}</b> ${esc(who(t))}<small>${+t.taken_at>0?hm(+t.taken_at)+' · ':''}${usd(t.entry)} → ${t.status==='open'?'now':usd(t.exit)}</small></span><b class="jp ${cl(x)}">${money(x)}</b></li>`;};
+  el.innerHTML=`<div class="wh"><h2>All trades</h2><span><b class="${cl(tot)}">${money(tot)}</b> · ${list.length} trade${list.length===1?'':'s'}${done.length?` · ${Math.round(won/done.length*100)}% won`:''}</span></div>
+    <div class="jf" role="group" aria-label="Show trades of">${JTEAMS.filter(([k])=>k==='all'||mine.some(t=>k==='own'?t.own:t.team===k&&!t.own)).map(([k,n])=>`<button type="button" class="chip${JT===k?' on':''}" data-jt="${k}" aria-pressed="${JT===k}">${n}</button>`).join('')}</div>
+    ${Object.keys(days).sort().reverse().map(k=>{const d=days[k],dt=d.reduce((a,t)=>a+v(t),0);
+      return `<div class="jd"><h3>${esc(dayName(k))}<b class="${cl(dt)}">${money(dt)}</b></h3><ul>${d.sort((a,b)=>(+b.taken_at||0)-(+a.taken_at||0)).map(line).join('')}</ul></div>`;}).join('')||'<p class="note">No trades for this team yet.</p>'}`;}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-jt]');if(!b)return;JT=b.dataset.jt;drawAll();});
 function drawBank(){ // the practice account: balance, today, open trades, and every trade you took
+  drawAll();
   const {start,done,open,pnl,win,loss,prof,lost,net,live,day,margin}=bankStats();
   const cl=n=>n>0?'up':n<0?'down':'';
   const wl=trades.filter(t=>t.status==='pending').map(t=>`<span class="o">
