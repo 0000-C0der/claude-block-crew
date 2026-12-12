@@ -293,7 +293,7 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .shipsay:empty{display:none}
 @media (orientation:portrait){.shipsay{top:14px;bottom:auto;left:14px;transform:none;max-width:calc(100vw - 84px);text-align:left}}
 .sa .flow{animation:flow 6s linear infinite}.sa .flow2{animation:flow 14s linear infinite}
-@keyframes flow{from{transform:translateX(0)}to{transform:translateX(-960px)}}
+@keyframes flow{from{transform:translateX(0)}to{transform:translateX(-1300px)}}
 .sa .hand{animation:tap .32s ease-in-out infinite alternate}.sa .hand.b{animation-delay:.16s}
 @keyframes tap{from{transform:translateY(0)}to{transform:translateY(-4px)}}
 .sa .idle .hand{animation:none}
@@ -387,7 +387,7 @@ body{background:radial-gradient(1100px 600px at 90% -10%,#22e06b14,transparent 6
     </div>
     <div class="col">
       <section class="win hole" aria-label="Agents">
-        <canvas id="bhgl" aria-hidden="true"></canvas><svg id="bh" viewBox="0 -10 600 560" role="group" aria-label="A black hole with six alien agents. Tap one to chat or see its task."></svg>
+        <canvas id="bhgl" aria-hidden="true"></canvas><svg id="bh" viewBox="0 -10 600 560" role="group" aria-label="A black hole with twelve alien agents. Tap one to chat or see its task."></svg>
         <div class="amenu" id="amenu" role="menu" hidden></div>
         <div class="atask" id="atask" aria-live="polite" hidden></div>
       </section>
@@ -413,14 +413,18 @@ const AG=[
  {k:'S',c:'#ffa23a',team:'N',role:'Oracle',job:'New York · odds from 10,000 replays'},
  {k:'T',c:'#ffd447',team:'A',role:'Scout',job:'Tokyo · watches breakouts both ways and the news'},
  {k:'O',c:'#4cc3ff',team:'A',role:'Planner',job:'Tokyo · entry, stop, target and size'},
- {k:'K',c:'#ff6fd8',team:'A',role:'Oracle',job:'Tokyo · odds from 10,000 replays'}];
-const TEAMSYM={L:'XAU-L',N:'XAU-N',A:'XAU-A'},TEAMNAME={L:'London',N:'New York',A:'Tokyo'},SKEY={'XAU-L':'europe','XAU-N':'newyork','XAU-A':'asia'};
+ {k:'K',c:'#ff6fd8',team:'A',role:'Oracle',job:'Tokyo · odds from 10,000 replays'},
+ {k:'Z',c:'#f7931a',team:'W',role:'Scout',job:'Weekend · watches Bitcoin breakouts both ways on Saturdays and Sundays'},
+ {k:'E',c:'#8f9bff',team:'W',role:'Planner',job:'Weekend · Bitcoin entry, stop, target and size'},
+ {k:'N',c:'#5ce1e6',team:'W',role:'Oracle',job:'Weekend · Bitcoin odds from 10,000 replays'}];
+const TEAMSYM={L:'XAU-L',N:'XAU-N',A:'XAU-A',W:'BTC-W'},TEAMNAME={L:'London',N:'New York',A:'Tokyo',W:'Weekend'},SKEY={'XAU-L':'europe','XAU-N':'newyork','XAU-A':'asia','BTC-W':'weekend'};
+const WK='BTC-W'; // the Weekend team's Bitcoin desk (desk/crypto.py)
 const GOLDS=['XAU-A','XAU-L','XAU-N']; // the gold CFD day in order: Tokyo, London, New York
-const DEF={J:'GLD',A:'GLD',R:'GLD',V:'GLD',I:'GLD',S:'GLD',T:'GLD',O:'GLD',K:'GLD'};
-const NAME={'XAU-L':'Gold · London','XAU-N':'Gold · New York','XAU-A':'Gold · Tokyo',GLD:'Gold CFD',AAPL:'Apple',UUP:'US Dollar',SPY:'S&P 500',QQQ:'Nasdaq 100',SLV:'Silver',USO:'Oil',MSFT:'Microsoft',NVDA:'Nvidia',TSLA:'Tesla',AMZN:'Amazon',GOOGL:'Google',META:'Meta',FXE:'Euro'};
-const SHORT={'XAU-L':'London','XAU-N':'New York','XAU-A':'Tokyo'};
-const DCOL={'XAU-L':'#22e06b','XAU-N':'#ff3b4e','XAU-A':'#ffd447',GLD:'#22e06b',AAPL:'#ff7a85',UUP:'#c4142a'};
-const TVSYM={'XAU-L':'OANDA:XAUUSD','XAU-N':'OANDA:XAUUSD','XAU-A':'OANDA:XAUUSD',GLD:'OANDA:XAUUSD',UUP:'AMEX:UUP'};
+const DEF={J:'GLD',A:'GLD',R:'GLD',V:'GLD',I:'GLD',S:'GLD',T:'GLD',O:'GLD',K:'GLD',Z:'GLD',E:'GLD',N:'GLD'};
+const NAME={'BTC-W':'Bitcoin · Weekend','XAU-L':'Gold · London','XAU-N':'Gold · New York','XAU-A':'Gold · Tokyo',GLD:'Gold CFD',AAPL:'Apple',UUP:'US Dollar',SPY:'S&P 500',QQQ:'Nasdaq 100',SLV:'Silver',USO:'Oil',MSFT:'Microsoft',NVDA:'Nvidia',TSLA:'Tesla',AMZN:'Amazon',GOOGL:'Google',META:'Meta',FXE:'Euro'};
+const SHORT={'XAU-L':'London','XAU-N':'New York','XAU-A':'Tokyo','BTC-W':'Weekend'};
+const DCOL={'BTC-W':'#f7931a','XAU-L':'#22e06b','XAU-N':'#ff3b4e','XAU-A':'#ffd447',GLD:'#22e06b',AAPL:'#ff7a85',UUP:'#c4142a'};
+const TVSYM={'BTC-W':'BITSTAMP:BTCUSD','XAU-L':'OANDA:XAUUSD','XAU-N':'OANDA:XAUUSD','XAU-A':'OANDA:XAUUSD',GLD:'OANDA:XAUUSD',UUP:'AMEX:UUP'};
 const isGold=s=>s==='GLD'||GOLDS.includes(s);
 const EX={AAPL:'NASDAQ',NVDA:'NASDAQ',TSLA:'NASDAQ',AMZN:'NASDAQ',MSFT:'NASDAQ',GOOGL:'NASDAQ',META:'NASDAQ',QQQ:'NASDAQ',GLD:'AMEX',UUP:'AMEX',SLV:'AMEX',USO:'AMEX',SPY:'AMEX',FXE:'AMEX'};
 const $=id=>document.getElementById(id);
@@ -428,9 +432,10 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const usd=n=>n==null?'–':'$'+Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const pct=n=>n==null?'':(n>0?'+':n<0?'−':'')+Math.abs(n).toFixed(2)+'%';
 const P=n=>n==null?'–':Math.round(n*100)+'%';
-const STARS=[[300,50],[468,100],[558,225],[527,368],[390,461],[210,461],[73,368],[42,225],[132,100]];
-let mode='one';const CREW={k:'ALL',c:'#f2f2f2',role:'Crew',job:'all nine agents: Tokyo T O K · London J A R · New York V I S'};
+const STARS=[[300,50],[429,77],[523,152],[558,255],[523,357],[429,433],[300,460],[171,433],[77,358],[42,255],[77,152],[171,77]];
+let mode='one';const CREW={k:'ALL',c:'#f2f2f2',role:'Crew',job:'all twelve agents: Tokyo T O K · London J A R · New York V I S · Weekend Z E N'};
 let D={},who=0,db=null,ask=null,mcp=null,orders=[],chats={},busy=0,trades=[],settling=new Set();
+const QT=t=>t&&t.src==='btc'?(+t.oz||0).toFixed(2)+' BTC':LOTS(+t.oz||0); // a Bitcoin trade's size is in BTC
 const LOT=100,lotsOf=oz=>Math.round(oz/LOT*100)/100,LOTS=oz=>{const l=lotsOf(oz);return l.toFixed(2)+(l===1?' lot':' lots');}; // gold CFD: 1 lot = 100 oz, steps of 0.01 lot (1 oz)
 
 /* ---------- data helpers ---------- */
@@ -519,7 +524,7 @@ function alienBody(i){const a=AG[i],lt=shade(a.c,.65);
     <path d="M-4.5 12.5 Q0 14 4.5 12.5" stroke="#000" stroke-opacity=".5" fill="none" stroke-width="1.1" stroke-linecap="round"/></g>`;}
 function star(i){
   const [x,y]=STARS[i],a=AG[i],below=true,s=symOf(a.k),ly=56,lt=shade(a.c,.65);
-  return `<g class="star${i===who?' on':''}" data-i="${i}" tabindex="0" role="button" aria-haspopup="menu" aria-label="${a.k}, ${a.role}, ${esc(nameOf(s))}. Choose chat or task." transform="translate(${x} ${y})">
+  return `<g class="star${i===who?' on':''}" data-i="${i}" tabindex="0" role="button" aria-haspopup="menu" aria-label="${a.k}, ${a.role}, ${esc(nameOf(s))}. Choose chat or task." transform="translate(${x} ${y}) scale(.8)">
    <circle r="42" fill="transparent"/>
    <circle class="sel" r="40" fill="none" stroke="${a.c}" stroke-width="2" stroke-dasharray="4 5" opacity="0"/>
    <circle class="halo" r="32" fill="${a.c}" opacity=".16"/>
@@ -527,13 +532,13 @@ function star(i){
    <text y="${ly}" text-anchor="middle" font-size="17" font-weight="700" fill="${a.c}">${a.k}</text>
    <text y="${ly+(below?15:14)}" text-anchor="middle" font-size="10.5" fill="${DCOL[s]||'#9a9a9a'}" font-weight="600" letter-spacing=".06em">${esc((SHORT[s]||nameOf(s)).toUpperCase())}</text></g>`;
 }
-/* ---------- the ship: all nine agents at their own little computers ---------- */
-const POD={A:170,L:480,N:790},SEATX=[-100,0,100];
+/* ---------- the ship: all twelve agents at their own little computers ---------- */
+const POD={A:170,L:490,N:810,W:1130},SEATX=[-100,0,100];
 const working=(s,r)=>!goldIdle(s,r)&&r.phase!=='closed'&&r.phase!=='pre-open'&&!['closed','expired','no-data'].includes(r.status);
-function shipBars(){const b=LG&&LG.bars||(((RAW.watch||[])[0]||{}).cfd||{}).candles||[];return b.slice(-40);}
+function shipBars(r){const b=r&&r._wk?(r.cfd||{}).candles||[]:LG&&LG.bars||(((RAW.watch||[])[0]||{}).cfd||{}).candles||[];return b.slice(-40);}
 function screenOf(a,r){ // what this agent has on its screen right now
   const o=r&&r.outcome,t=r&&r.trade,c=a.c,sx=-31,sy=-17,W=62,H=34,tx=(y,txt,col,sz)=>`<text x="0" y="${y}" text-anchor="middle" font-size="${sz||9}" font-weight="700" fill="${col||c}">${esc(txt)}</text>`;
-  if(a.role==='Scout'){const b=shipBars();if(b.length<2)return tx(4,'no data','#9a9a9a');
+  if(a.role==='Scout'){const b=shipBars(r);if(b.length<2)return tx(4,'no data','#9a9a9a');
     const cl=b.map(x=>x[4]),hi=r&&r.range&&r.range.high,lo=r&&r.range&&r.range.low,all=cl.concat(hi&&lo?[hi,lo]:[]),mn=Math.min(...all),mx=Math.max(...all),k=mx-mn||1;
     const X=i=>sx+3+i/(cl.length-1)*(W-6),Y=v=>sy+3+(1-(v-mn)/k)*(H-6);
     const lv=v=>`<line x1="${sx+2}" x2="${sx+W-2}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="#ffffff" stroke-opacity=".45" stroke-dasharray="2 2" stroke-width=".7"/>`;
@@ -563,9 +568,9 @@ function seat(i){const a=AG[i],s=symOf(a.k),r=row(s)||{},x=SEATX[i%3],busy=worki
 function drawShip(){const i=$('shipin');if(i)shipInto(i,false);const el=$('shipsvg');if(el&&!$('ship').hidden)shipInto(el,innerHeight>innerWidth*1.1);}
 function shipInto(el,tall){
   let sd=7,st='',st2='';const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
-  for(let k=0;k<70;k++){const x=rnd()*960,y=46+rnd()*150,r=.4+rnd()*1.1,o=(.3+rnd()*.7).toFixed(2);const c=`<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${r.toFixed(1)}" fill="#fff" opacity="${o}"/>`,c2=c.replace(/cx="(\d+)"/,(m,v)=>`cx="${+v+960}"`);(k%3?st2+=c+c2:st+=c+c2);}
-  const VW=tall?420:960,VH=tall?920:600;el.setAttribute('viewBox',`0 0 ${VW} ${VH}`);
-  const pods=['A','L','N'].map((t,k)=>{const s=TEAMSYM[t],r=row(s)||{},c=DCOL[s],on=working(s,r);
+  for(let k=0;k<90;k++){const x=rnd()*1300,y=46+rnd()*150,r=.4+rnd()*1.1,o=(.3+rnd()*.7).toFixed(2);const c=`<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${r.toFixed(1)}" fill="#fff" opacity="${o}"/>`,c2=c.replace(/cx="(\d+)"/,(m,v)=>`cx="${+v+1300}"`);(k%3?st2+=c+c2:st+=c+c2);}
+  const VW=tall?420:1300,VH=tall?1178:600;el.setAttribute('viewBox',`0 0 ${VW} ${VH}`);
+  const pods=['A','L','N','W'].map((t,k)=>{const s=TEAMSYM[t],r=row(s)||{},c=DCOL[s],on=working(s,r);
     return `<g transform="${tall?`translate(210 ${-66+k*258}) scale(.88)`:`translate(${POD[t]} 0)`}"><ellipse cx="0" cy="452" rx="150" ry="22" fill="${c}" opacity="${on?.14:.05}"/>
      <text x="0" y="232" text-anchor="middle" font-size="16" font-weight="700" fill="${c}" letter-spacing=".12em">${esc(TEAMNAME[t].toUpperCase())}</text>
      <text x="0" y="250" text-anchor="middle" font-size="11" fill="#9a9a9a">${esc(on?(STAT[r.status]||r.status||'working'):'resting · next '+nextSession(s).at)}</text>
@@ -577,9 +582,9 @@ function shipInto(el,tall){
    <g clip-path="url(#shwin)"><rect x="${WX}" y="${WY}" width="${WW}" height="${WH}" fill="#000"/><g class="flow2">${st2}</g><g class="flow">${st}</g>
     <circle cx="${WX+WW*.82}" cy="${WY+WH*.68}" r="${WH*.44}" fill="#3a1630" opacity=".55"/><circle cx="${WX+WW*.8}" cy="${WY+WH*.58}" r="${WH*.44}" fill="#000" opacity=".35"/></g>
    <rect x="${WX}" y="${WY}" width="${WW}" height="${WH}" rx="${WH*.44}" fill="none" stroke="#2c3240" stroke-width="10"/>
-   <path d="M${WX+WW/3} ${WY} L${WX+WW/3} ${WY+WH} M${WX+WW*2/3} ${WY} L${WX+WW*2/3} ${WY+WH}" stroke="#2c3240" stroke-width="6"/>
-   ${tall?'':`<rect x="0" y="440" width="960" height="160" fill="url(#shfloor)"/><path d="M0 440 L960 440" stroke="#2c3240" stroke-width="3"/>
-   ${[0,1,2,3,4,5,6,7].map(k=>`<path d="M${120*k} 600 L${480+(120*k-480)*.35} 440" stroke="#ffffff" stroke-opacity=".04"/>`).join('')}`}
+   <path d="${[1,2,3].map(q=>`M${WX+WW*q/4} ${WY} L${WX+WW*q/4} ${WY+WH}`).join(' ')}" stroke="#2c3240" stroke-width="6"/>
+   ${tall?'':`<rect x="0" y="440" width="1300" height="160" fill="url(#shfloor)"/><path d="M0 440 L1300 440" stroke="#2c3240" stroke-width="3"/>
+   ${[0,1,2,3,4,5,6,7,8,9,10].map(k=>`<path d="M${130*k} 600 L${650+(130*k-650)*.35} 440" stroke="#ffffff" stroke-opacity=".04"/>`).join('')}`}
    <text x="${VW/2}" y="${VH-12}" text-anchor="middle" font-size="11" fill="#55606f" letter-spacing=".2em">CREW COMMAND · PRACTICE ONLY</text>
    ${pods}`;}
 function openShip(){$('ship').hidden=false;$('shipsay').textContent='Tap an agent to see what it is doing.';drawShip();$('shipx').focus();}
@@ -629,6 +634,8 @@ function localT(d){if(!d)return '';const same=new Date().toDateString()===d.toDa
 const SOPEN={'XAU-A':['Tokyo','Asia/Tokyo',9,0,'09:00 Tokyo'],'XAU-L':['London','Europe/London',8,0,'08:00 London'],'XAU-N':['New York','America/New_York',9,30,'9:30 New York']};
 function nextSession(s){ // a team's next setup (Tokyo 09:00, London 08:00, New York 9:30); any other: whichever comes first
   const one=k=>{const [name,z,h,m,zone]=SOPEN[k],d=nextAt(z,h,m);return {name,zone,at:localT(d),t:d?+d:Infinity,s:k};};
+  if(s===WK){let t=Date.now();for(let i=0;i<8;i++,t+=86400e3){const d=new Date(t),g=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),8,0);
+      if([0,6].includes(new Date(g).getUTCDay())&&g>Date.now()){const at=new Date(g);return {name:'Weekend',zone:'08:00 UTC',at:localT(at),t:g,s:WK};}}}
   if(SOPEN[s])return one(s);
   return GOLDS.map(one).sort((a,b)=>a.t-b.t)[0];}
 function nextUp(s){ // who trades next, so no team ever just says it's done
@@ -658,7 +665,8 @@ function zToday(zone,h,mi){const n=zParts(Date.now(),zone),g=Date.UTC(n.y,n.mo-1
   return Math.round((g+(g-Date.UTC(q.y,q.mo-1,q.d,Math.floor(q.mins/60),q.mins%60)))/1000);}
 const SESS={'XAU-L':{zone:'Europe/London',open:[8,15],until:[12,0],flat:[14,15],flatTxt:'14:15 London'},
             'XAU-N':{zone:'America/New_York',open:[9,45],until:[15,30],flat:[15,55],flatTxt:'15:55 New York'},
-            'XAU-A':{zone:'Asia/Tokyo',open:[9,15],until:[14,0],flat:[15,0],flatTxt:'15:00 Tokyo'}};
+            'XAU-A':{zone:'Asia/Tokyo',open:[9,15],until:[14,0],flat:[15,0],flatTxt:'15:00 Tokyo'},
+            'BTC-W':{zone:'UTC',open:[8,15],until:[12,0],flat:[14,15],flatTxt:'14:15 UTC'}};
 const tday=s=>zParts(Date.now(),(SESS[s]||SESS['XAU-N']).zone).date;
 const MAXSIG=3; // signals per session (desk/europe.py MAX_SETUPS)
 // each team's method (desk/lab.py): the desk's standard one until the team's search finds one that holds up on unseen days
@@ -685,8 +693,9 @@ const sigNo=r=>((r&&r.signals)||[]).length+1; // the signal now running or next 
 const livePx=r=>LG?LG.bars[LG.bars.length-1][4]:r&&r.price;
 const futRow=()=>{const r=row('XAU-N')||row('XAU-L')||{};return r.cfd||{};};
 const feed=()=>LG?'spot':'fut'; // a trade is opened, followed and closed on one price feed only
-const barsFor=t=>t&&t.src==='fut'?futRow().candles||null:LG?LG.bars:null;
-const pxOf=t=>{let p=null;if(t&&t.src==='fut'){const c=futRow();p=c.price!=null?+c.price:null;}else if(LG)p=LG.bars[LG.bars.length-1][4];return p==null?null:Math.round(p*100)/100;};
+const wkC=()=>(row(WK)||{}).cfd||{};
+const barsFor=t=>t&&t.src==='btc'?wkC().candles||null:t&&t.src==='fut'?futRow().candles||null:LG?LG.bars:null;
+const pxOf=t=>{let p=null;if(t&&t.src==='btc')p=wkC().price!=null?+wkC().price:null;else if(t&&t.src==='fut'){const c=futRow();p=c.price!=null?+c.price:null;}else if(LG)p=LG.bars[LG.bars.length-1][4];return p==null?null:Math.round(p*100)/100;};
 const pnlOpen=t=>{const p=pxOf(t);return p!=null?(p-t.entry)*t.oz*sgn(t):0;};
 var ARM={k:'',t:0}; // tap twice to confirm (pop-up dialogs can be blocked inside the Claude app)
 const armed=k=>ARM.k===k&&Date.now()<ARM.t;
@@ -724,19 +733,19 @@ function setAuto(v){if(!AUTO_TXT[v])return;AUTO=v;drawBank();if(db)db.doc('desk/
 function autoSync(){
   if(!db||!tradesIn||!prefsIn||AUTO==='off')return;
   const set=D.settings||{},ML=+set.max_loss||100;
-  for(const s of GOLDS){const r=row(s),S=SESS[s];if(!r||!S||r.status==='idle'||r.last_close)continue;
+  for(const s of GOLDS.concat(WK)){const r=row(s),S=SESS[s];if(!r||!S||r.status==='idle'||r.last_close)continue;const bt=s===WK;
     const day=tday(s),o=r.outcome||{};
     const list=(r.signals||[]).map(x=>({...x,done:true})).concat(r.status==='triggered'&&r.trade?[{...r.trade,n:sigNo(r),p_stop:o.p_stop,p_target:o.p_target}]:[]);
     for(const x of list){const n=+x.n||1,id=day+'-'+s+(n>1?'-'+n:'');
       if(sigTrade(s,n)||autoBusy.has(id)||!(+x.entry>0)||!(+x.stop>0)||!(+x.target>0))continue;
-      const risk=Math.abs(x.entry-x.stop),oz=risk>0?Math.floor(ML/risk+1e-9):0;if(oz<1)continue;
+      const risk=Math.abs(x.entry-x.stop),oz=bt?Math.floor((+x.oz||0)*100+1e-9)/100:risk>0?Math.floor(ML/risk+1e-9):0;if(bt?oz<0.01:oz<1)continue; // Bitcoin: the desk's size in BTC (50% margin)
       const lk=x.lesson&&x.lesson.act==='skip'&&x.lesson.rules.find(v=>v.verdict==='avoid');
       const why=x.verdict==='FAIL'?(x.reasons||[]).join(', ')||'desk check failed':lk?`lesson: ${lk.label} lose on average`:'';
       if(AUTO==='safe'&&why)continue;
       const [h,m]=String(x.time||'').split(':').map(Number),at=isFinite(h)&&isFinite(m)?zDay(S.zone,day,h,m):Math.round(Date.now()/1000),sg=x.side==='short'?-1:1;
       const doc={team:s,day,sig:n,session:SHORT[s],side:x.side||'long',status:'open',
         entry:+(+x.entry).toFixed(2),stop:+(+x.stop).toFixed(2),target:+(+x.target).toFixed(2),oz,p_stop:x.p_stop??null,p_target:x.p_target??null,
-        taken_at:at,src:feed(),practice:true,auto:true,flagged:why||null,be:(r.lessons&&r.lessons.exits&&r.lessons.exits.use_be)||null};
+        taken_at:at,src:bt?'btc':feed(),practice:true,auto:true,flagged:why||null,be:(r.lessons&&r.lessons.exits&&r.lessons.exits.use_be)||null};
       if(x.done){const st={stop:'stop',target:'target',close:'flat'}[x.outcome];if(!st||!(+x.exit>0))continue;
         Object.assign(doc,{status:st,exit:+(+x.exit).toFixed(2),exit_at:null,R:+(+x.R||0).toFixed(2),pnl:+((x.exit-doc.entry)*oz*sg).toFixed(2)});}
       autoBusy.add(id);db.doc('trades/'+id).set(doc).catch(()=>autoBusy.delete(id));}}}
@@ -777,13 +786,14 @@ function sigAt(s,x){if(!x)return '';const t=sigTrade(s,+x.n||1);return t&&+t.tak
 function sigStatus(s,r){ // short: what happened today (and whether it is in your account), then what comes next
   const S=SESS[s],mine=dayTrades(s),op=mine.find(t=>t.status==='open'),now=Date.now()/1000,n=nextSession(s);
   if(op)return `In your account now: ${BS(op)} at ${usd(op.entry)} · <b class="${pnlOpen(op)>0?'up':pnlOpen(op)<0?'down':''}">${money(pnlOpen(op))}</b>`;
-  if(!goldOpen())return `Market closed · next range ${n.zone} (${n.at} your time)`;
+  if(s!==WK&&!goldOpen())return `Market closed · next range ${n.zone} (${n.at} your time)`;
   const sg=(r&&r.signals)||[];
   const one=x=>{const t=sigTrade(s,+x.n||1),k=t&&['stop','target','flat','closed'].includes(t.status);
     if(k){const w=TST[t.status]||t.status,d=STAT[x.outcome]||x.outcome;return `#${x.n||1} ${BS(t)} taken ${sigAt(s,x)} · ${esc(w)} → <b class="${+t.pnl>0?'up':+t.pnl<0?'down':''}">${money(+t.pnl||0)}</b> in your account${w!==d?` (filled at ${usd(t.entry)}; the team's signal: ${esc(d)})`:''}`;}
     return `#${x.n||1} ${BS(x)} at ${sigAt(s,x)} · ${esc(STAT[x.outcome]||x.outcome)} → ${k?`<b class="${+t.pnl>0?'up':+t.pnl<0?'down':''}">${money(+t.pnl||0)}</b> in your account`:t&&t.status==='skipped'?'you skipped it':`${x.R>0?'+':''}${x.R}R, not your trade`}`;};
   const today=sg.length?sg.map(one).join('<br>'):'';
   if(!S)return today;
+  if(s===WK&&!wkOn())return today||`Trades Saturdays and Sundays · next range ${esc(nextSession(s).at)} (your time)`; // the Weekend team rests on weekdays
   const o=zToday(S.zone,...S.open),u=zToday(S.zone,...S.until),hi=r&&r.range&&r.range.high,lo=r&&r.range&&r.range.low;
   if(now<o-900)return `Range forms ${hm(o-900)}–${hm(o)} · signals until ${hm(u)} (your time)`;
   if(now<o)return `Range forming until ${hm(o)} · a signal can come right after`;
@@ -820,22 +830,22 @@ function bankStats(){
   const prof=win.reduce((a,t)=>a+pnl(t),0),lost=loss.reduce((a,t)=>a+pnl(t),0),net=prof+lost;
   const live=open.reduce((a,t)=>a+pnlOpen(t),0);
   const today=lonParts(Date.now()).date,day=done.filter(t=>t.day===today).reduce((a,t)=>a+pnl(t),0)+live;
-  const margin=open.reduce((a,t)=>a+(+t.entry||0)*(+t.oz||0)*0.05,0);
+  const margin=open.reduce((a,t)=>a+(+t.entry||0)*(+t.oz||0)*(t.src==='btc'?0.5:0.05),0);
   return {start,done,open,pnl,win,loss,prof,lost,net,live,day,margin};}
 function drawBank(){ // the practice account: balance, today, open trades, and every trade you took
   const {start,done,open,pnl,win,loss,prof,lost,net,live,day,margin}=bankStats();
   const cl=n=>n>0?'up':n<0?'down':'';
   const wl=trades.filter(t=>t.status==='pending').map(t=>`<span class="o">
       <em><i class="tglv"></i>Working · ${esc(ORDT[t.order_type]||'Limit')}</em><b>at ${usd(t.entry)}</b>
-      <small>${BS(t).toUpperCase()} ${LOTS(+t.oz||0)} · my own · fills by itself when gold gets there</small>
+      <small>${BS(t).toUpperCase()} ${QT(t)} · my own · fills by itself when gold gets there</small>
       <small>${esc(ORDT[t.order_type]||'')}${t.order_type?' · ':''}SL ${usd(t.stop)} · TP ${t.target>0?usd(t.target):'none'} · now ${pxOf(t)!=null?usd(pxOf(t)):'–'}</small>
       ${db?`<button type="button" class="btn sm${armed('cancel:'+t.id)?' armed':''}" data-cancel="${esc(t.id)}">${armed('cancel:'+t.id)?'Tap again to cancel':'Cancel order'}</button>`:''}</span>`).join('');
-  const cx=trades.filter(t=>t.status==='cancelled').slice(0,5).map(t=>`<span><em>Cancelled</em><b>at ${usd(t.entry)}</b><small>${BS(t).toUpperCase()} ${LOTS(+t.oz||0)} · ${esc(ORDT[t.order_type]||'order')} · ${esc(t.why||'')}</small></span>`).join('');
+  const cx=trades.filter(t=>t.status==='cancelled').slice(0,5).map(t=>`<span><em>Cancelled</em><b>at ${usd(t.entry)}</b><small>${BS(t).toUpperCase()} ${QT(t)} · ${esc(ORDT[t.order_type]||'order')} · ${esc(t.why||'')}</small></span>`).join('');
   const pick=BTAB==='positions'?t=>t.status==='open':t=>!['skipped','pending','cancelled','open'].includes(t.status);
   const tl=BTAB==='orders'?wl+cx:trades.filter(pick).slice(0,BTAB==='history'?5:20).map(t=>{const op=t.status==='open',v=op?pnlOpen(t):pnl(t),px=op?pxOf(t):null;
     return `<span class="${op?'o':v>0?'w':v<0?'l':''}${tradePick()===t?' on':''}" data-tg="${esc(t.id)}" tabindex="0" role="button" aria-label="Show the chart of this trade">
       <em>${op?'<i class="tglv"></i>Open':esc(TST[t.status]||t.status)}</em><b>${money(v||0)}</b>
-      <small>${BS(t).toUpperCase()} ${LOTS(+t.oz||0)} · ${t.own?'my own':esc(SHORT[t.team]||t.session||'')+(t.sig>1?' #'+t.sig:'')+(t.auto?' · auto':'')+(t.flagged?' · flagged':'')} · ${esc(String(t.day||'').slice(5).replace('-','/'))}${+t.taken_at>0?' '+hm(+t.taken_at):''}</small>
+      <small>${BS(t).toUpperCase()} ${QT(t)} · ${t.own?'my own':esc(SHORT[t.team]||t.session||'')+(t.sig>1?' #'+t.sig:'')+(t.auto?' · auto':'')+(t.flagged?' · flagged':'')} · ${esc(String(t.day||'').slice(5).replace('-','/'))}${+t.taken_at>0?' '+hm(+t.taken_at):''}</small>
       <small>${usd(t.entry)} → ${op?(px!=null?usd(px):'–'):usd(t.exit)}</small>
       ${op&&db?`<button type="button" class="btn sm${armed('close:'+t.id)?' armed':''}" data-close="${esc(t.id)}">${armed('close:'+t.id)?`Tap again: close at ${px!=null?usd(px):'–'}`:'Close now'}</button>`:''}</span>`;}).join('');
   const skipped=trades.filter(t=>t.status==='skipped').length,stuck=open.filter(t=>!barsFor(t));
@@ -859,7 +869,7 @@ function drawLive(){const el=$('live');if(!el)return;const op=trades.filter(t=>t
     const v=pnlOpen(t)||0,px=pxOf(t),sh=t.side==='short',tg=+t.target>0?+t.target:null,cl=v>0?'up':v<0?'down':'';
     const pc=x=>Math.max(0,Math.min(100,(x-t.stop)/(tg-t.stop)*100)).toFixed(1);
     return `<div class="lv1 ${cl}" data-tg="${esc(t.id)}" tabindex="0" role="button" aria-label="Show the chart of this trade">
-     <div class="lt"><b class="sd ${sh?'down':'up'}">${sh?'SELL':'BUY'}</b>${LOTS(+t.oz||0)} · ${t.own?'my own':esc(SHORT[t.team]||t.session||'')+(t.sig>1?' #'+t.sig:'')+(t.auto?' · auto':'')} · since ${+t.taken_at>0?hm(+t.taken_at):'–'}</div>
+     <div class="lt"><b class="sd ${sh?'down':'up'}">${sh?'SELL':'BUY'}</b>${QT(t)} · ${t.own?'my own':esc(SHORT[t.team]||t.session||'')+(t.sig>1?' #'+t.sig:'')+(t.auto?' · auto':'')} · since ${+t.taken_at>0?hm(+t.taken_at):'–'}</div>
      <div class="lp"><b class="${cl}">${money(v)}</b><small>gold now ${px!=null?usd(px):'–'}</small></div>
      ${tg&&px!=null?`<div class="lbar" aria-hidden="true"><i style="left:${pc(t.entry)}%"></i><b style="left:${pc(px)}%"></b></div>`:''}
      <div class="lx"><span class="down">SL ${usd(t.stop)}</span><span>in ${usd(t.entry)}</span><span class="up">${tg?'TP '+usd(tg):'no TP'}</span></div></div>`;}).join('');}
@@ -902,7 +912,7 @@ function drawTrade(){
   const op=t.status==='open',px=pxOf(t),v=op?pnlOpen(t):+t.pnl||0,ex=op?px:+t.exit,r=ex!=null&&t.entry!==t.stop?(ex-t.entry)/(t.entry-t.stop):null;
   const W=Math.max(280,Math.round(el.clientWidth||600)),H=W<480?190:230;
   const when=new Date(t.taken_at*1000).toLocaleString(undefined,{weekday:'short',hour:'2-digit',minute:'2-digit'});
-  el.innerHTML=`<div class="tgh"><b>${op?'<i class="tglv"></i>OPEN · ':''}${BS(t).toUpperCase()} ${LOTS(+t.oz||0)}</b><span>${t.own?'my own':esc(SHORT[t.team]||t.session||'')} · ${esc(when)} · ${usd(t.entry)} → ${op?'now '+(px!=null?usd(px):'–'):usd(t.exit)+' · '+esc(TST[t.status]||t.status)}</span><b class="${v>0?'up':v<0?'down':''}">${money(v)}${r!=null?` <small>${r>0?'+':''}${r.toFixed(2)}R</small>`:''}</b></div>${tradeSvg(t,W,H)}`;}
+  el.innerHTML=`<div class="tgh"><b>${op?'<i class="tglv"></i>OPEN · ':''}${BS(t).toUpperCase()} ${QT(t)}</b><span>${t.own?'my own':esc(SHORT[t.team]||t.session||'')} · ${esc(when)} · ${usd(t.entry)} → ${op?'now '+(px!=null?usd(px):'–'):usd(t.exit)+' · '+esc(TST[t.status]||t.status)}</span><b class="${v>0?'up':v<0?'down':''}">${money(v)}${r!=null?` <small>${r>0?'+':''}${r.toFixed(2)}R</small>`:''}</b></div>${tradeSvg(t,W,H)}`;}
 
 /* ---------- desks overview ---------- */
 function drawDesks(){
@@ -1062,7 +1072,8 @@ const slim=r=>r&&{...r,outcome:r.outcome&&Object.fromEntries(Object.entries(r.ou
 /* the app's own plain facts for the chat: worked out here, so the agents read them instead of guessing */
 function teamFacts(s){const r=row(s)||{},S=SHORT[s]||s,team=agentsOn(s).map(a=>a.k).join(' '),n=nextSession(s);
   const res=r.trade||r.result,ns=(r.signals||[]).length,hi=r.range&&r.range.high,lo=r.range&&r.range.low,x=proposal(s,r);let t;
-  if(!goldOpen())t=`gold market closed; next ${S} range ${n.zone} (${n.at} the user's time)`;
+  if(s===WK&&!wkOn())t=`the Weekend team trades Bitcoin on Saturdays and Sundays only; next range ${n.zone} (${n.at} the user's time)`;
+  else if(s!==WK&&!goldOpen())t=`gold market closed; next ${S} range ${n.zone} (${n.at} the user's time)`;
   else if(res&&['stop','target','close','closed'].includes(r.status))t=`today's ${BS(res)} signal (entry ${usd(res.entry)}, stop ${usd(res.stop)}, target ${usd(res.target)}) is over: ${STAT[r.status]}${res.exit!=null?' at '+usd(res.exit):''}${res.R!=null?` (${res.R>0?'+':''}${res.R}R)`:''}; no more signals for this team today${ns>1?` (${ns} signals today)`:''}, but the crew goes on: ${nextUp(s).replace(/<[^>]+>/g,'')}`;
   else if(r.status==='expired')t='no breakout before the entry cutoff, so no signal today';
   else if(r.trade)t=`${ns?`signal ${ns+1} of ${MAXOF(r)}: `:''}a ${BS(res)} signal is live: entry ${usd(res.entry)}, stop ${usd(res.stop)}, target ${usd(res.target)}`;
@@ -1090,7 +1101,7 @@ async function answer(a,q){
   const team=agentsOn(s).map(x=>x.k).join(', ');
   const B=bankStats(),account={balance:+(B.start+B.net).toFixed(2),start:B.start,profits:+B.prof.toFixed(2),losses:+B.lost.toFixed(2),open_pnl:+B.live.toFixed(2),today:+B.day.toFixed(2),trades:B.done.length+B.open.length,won:B.win.length,lost:B.loss.length};
   const ctx=all?{now:new Date().toISOString(),market:{gold_cfd_open_now:goldOpen(),next_setups:Object.fromEntries(GOLDS.map(g=>[SHORT[g],nextSession(g)]))},
-    sessions:Object.fromEntries(GOLDS.map(g=>[SHORT[g],slim(row(g))])),
+    sessions:Object.fromEntries(GOLDS.concat(WK).map(g=>[SHORT[g],slim(row(g))])),
     headlines:(D.headlines||[]).filter(h=>h.sym==='GLD').map(h=>({title:h.title,time:h.time})),
     crew:Object.fromEntries(AG.map(x=>[x.k,{team:SHORT[symOf(x.k)],role:x.role,status:sayText(x.k)}])),settings:D.settings,account,
     your_trades:trades.slice(0,10).map(t=>({session:t.session,own:!!t.own,day:t.day,side:t.side||'long',status:t.status,entry:t.entry,stop:t.stop,target:t.target,lots:lotsOf(+t.oz||0),exit:t.exit??null,pnl:t.pnl??null})),
@@ -1103,7 +1114,7 @@ async function answer(a,q){
     your_trades:trades.slice(0,6).map(t=>({session:t.session,own:!!t.own,day:t.day,side:t.side||'long',status:t.status,entry:t.entry,stop:t.stop,target:t.target,lots:lotsOf(+t.oz||0),exit:t.exit??null,pnl:t.pnl??null})),
     breakout_waiting_for_ok:proposal(s,r),account};
   const asset=isGold(s)?(SHORT[s]?`the ${SHORT[s]} session of `:'')+'the Gold CFD (XAU/USD). All gold prices in the data are already in gold-CFD dollars per ounce (the price is live spot XAU/USD when asset.live is true); the desk computes them from GLD, a fund that tracks gold, times the gold/GLD ratio, so they can differ from a broker quote by a few dollars. Sizes are in gold CFD lots (1 lot = 100 oz, steps of 0.01 lot); oz fields in the data are ounces, so divide them by 100 and always talk about size in lots, never ounces':s==='UUP'?'the US dollar (traded through UUP, a fund that tracks the dollar index)':`${nameOf(s)} (${s})`;
-  const sys=(all?`You are the whole crew of Crew Command, a PRACTICE day-trading desk on the Gold CFD (XAU/USD) (no broker, no real money), answering the user together in a group chat. Tokyo team: T scout (signals and news), O planner (entry, stop, target, size), K oracle (odds). London team: J scout, A planner, R oracle. New York team: V scout, I planner, S oracle. sessions holds each team's desk (same fields an agent's asset has); account is the user's practice account. One to three agents whose job fits the question answer, each in their own voice and under 50 words; never all nine for a simple question.`
+  const sys=(all?`You are the whole crew of Crew Command, a PRACTICE day-trading desk on the Gold CFD (XAU/USD) (no broker, no real money), answering the user together in a group chat. Tokyo team: T scout (signals and news), O planner (entry, stop, target, size), K oracle (odds). London team: J scout, A planner, R oracle. New York team: V scout, I planner, S oracle. Weekend team: Z scout, E planner, N oracle, trading Bitcoin (BTC/USD, sizes in BTC, 50% margin) on Saturdays and Sundays with the same method, range 08:00-08:15 UTC, stop at the far side of the range. sessions holds each team's desk (same fields an agent's asset has); account is the user's practice account. One to three agents whose job fits the question answer, each in their own voice and under 50 words; never all twelve for a simple question.`
     :`You are ${a.k}, an agent on Crew Command, a PRACTICE day-trading desk (no broker, no real money). Your asset: ${asset}. ${team.includes(',')?`You share it with ${team}; your part: ${a.role}, ${a.job}.`:`You trade it on your own: breakout, plan, odds, size.`}`)+`
 The desk's method: opening-range breakout both ways, up to 3 signals per session: a 5-minute close above the 15-minute range is a buy (long), a close below it is a sell (short); after a signal ends at its stop or target, the price must close back inside the range once before the next close outside counts as a new signal (one at a time; signals lists today's finished ones, setups says how many are used). Stop at the range midpoint, or the far side of the range (or-low); target in multiples of risk; odds come from 10,000 replays of the last 60 days. While waiting, outcome is the buy setup and outcome_short the sell setup; after a signal, outcome.side says which. outcome.history counts past signals on that side. The gold crew trades the three sessions of the gold CFD day (the hours TradingView shows for XAUUSD), on live 5-minute spot candles in the app: Tokyo (range 09:00-09:15 Tokyo, entries until 14:00, flat by 15:00 Tokyo), London (range 08:00-08:15 London, entries until 12:00, flat by 14:15 London) and New York (range 9:30-9:45 New York, entries until 15:30, flat by 15:55). Three agents per session: Tokyo T scout, O planner, K oracle; London J, A, R; New York V, I, S. When one team is done for the day, the next team's session is coming (market.next_setups / your_next_setup): say that, never that the crew is done. asset is your own session's desk; outcome.history is your rule replayed on past sessions; say honestly if it lost money on average (avg_R below 0).
 Talk like a sharp, friendly trading partner: brief (under 80 words), plain, in the user's language. Use only the desk data below for prices and odds; if something isn't there, say so. Never promise profits or give personal financial advice; odds are a simulation, not a prediction.
@@ -1531,8 +1542,10 @@ function drawWeekend(){
     ${rows?`<ul class="wks">${rows}</ul>`:''}
     <div class="wkc">${wkSvg(w.candles,640,150)}</div>
     <p class="note">${cd.n?`Last 60 days: ${cd.n} signals, ${Math.round(cd.win_rate*100)}% won, ${cd.avg_R>0?'+':''}${(+cd.avg_R).toFixed(2)}R a trade. `:''}Practice only. Bitcoin CFDs need 50% margin, so trades are small; tracked by the desk, apart from your gold account.</p>`;}
+function wkRow(list){const w=RAW.weekend,s=w&&w.session;if(!s)return list; // the Weekend team's desk row, next to the gold rows
+  return list.concat([{...s,sym:WK,session:'Weekend',_wk:1,_cfd:1,price:w.price,price_time:w.price_time,cfd:{candles:w.candles,price:w.price,price_time:w.price_time}}]);}
 function draw(d){
-  RAW=d||{};D={...RAW};if(Array.isArray(D.watch))D.watch=D.watch.flatMap(r=>r&&r.sym==='GLD'?[liveRow('XAU-A',euRow(r,'asia','XAU-A','Tokyo')),liveRow('XAU-L',euRow(r)),r.newyork?liveRow('XAU-N',euRow(r,'newyork','XAU-N','New York')):{...toCfd(r),sym:'XAU-N',session:'New York'}]:[toCfd(r)]);const T=trades.filter(t=>t.status==='open'&&t.day===tday(t.team));
+  RAW=d||{};D={...RAW};if(Array.isArray(D.watch))D.watch=wkRow(D.watch).flatMap(r=>r&&r._wk?[r]:r&&r.sym==='GLD'?[liveRow('XAU-A',euRow(r,'asia','XAU-A','Tokyo')),liveRow('XAU-L',euRow(r)),r.newyork?liveRow('XAU-N',euRow(r,'newyork','XAU-N','New York')):{...toCfd(r),sym:'XAU-N',session:'New York'}]:[toCfd(r)]);const T=trades.filter(t=>t.status==='open'&&t.day===tday(t.team));
   $('big').textContent=W().length?`${T.length}/${desks().length}`:'–';
   $('small').textContent='in a trade';
   $('fine').textContent=(D.replay_of?`Replay ${D.replay_of} NY · `:'')+'Practice only · no broker · delayed data · not financial advice';

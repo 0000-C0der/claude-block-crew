@@ -15,7 +15,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 D = json.load(open(os.path.join(ROOT, "page", "trading.json")))
 TEAMS = [("asia", "Tokyo", "Asia/Tokyo", "TOK", "#b18cff"), ("europe", "London", "Europe/London", "JAR", "#4da3ff"),
          ("newyork", "New York", "America/New_York", "VIS", "#ffb02e")]
-SHORT = {"XAU-A": "Tokyo", "XAU-L": "London", "XAU-N": "New York", "XAU-M": "my own"}
+SHORT = {"XAU-A": "Tokyo", "XAU-L": "London", "XAU-N": "New York", "XAU-M": "my own", "BTC-W": "Weekend · Bitcoin"}
 DONE = ("stop", "target", "flat", "closed")
 TST = {"stop": "SL hit", "target": "TP hit", "flat": "closed at session end", "closed": "closed"}
 e = html.escape
