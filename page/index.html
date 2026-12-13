@@ -743,7 +743,7 @@ function autoSync(){
   if(!db||!tradesIn||!prefsIn||AUTO==='off')return;
   const set=D.settings||{},ML=+set.max_loss||100;
   for(const s of GOLDS.concat(WK)){const r=row(s),S=SESS[s];if(!r||!S||r.status==='idle'||r.last_close)continue;const bt=s===WK;
-    const day=tday(s),o=r.outcome||{};
+    const day=tday(s),o=r.outcome||{};if(bt&&r.day!==day)continue; // only today's Weekend session: an older desk run must not book yesterday's trades again
     const list=(r.signals||[]).map(x=>({...x,done:true})).concat(r.status==='triggered'&&r.trade?[{...r.trade,n:sigNo(r),p_stop:o.p_stop,p_target:o.p_target}]:[]);
     for(const x of list){const n=+x.n||1,id=day+'-'+s+(n>1?'-'+n:'');
       if(sigTrade(s,n)||autoBusy.has(id)||!(+x.entry>0)||!(+x.stop>0)||!(+x.target>0))continue;
