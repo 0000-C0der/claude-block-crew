@@ -758,6 +758,15 @@ function autoSync(){
       if(x.done){const st={stop:'stop',target:'target',close:'flat'}[x.outcome];if(!st||!(+x.exit>0))continue;
         Object.assign(doc,{status:st,exit:+(+x.exit).toFixed(2),exit_at:null,R:+(+x.R||0).toFixed(2),pnl:+((x.exit-doc.entry)*oz*sg).toFixed(2)});}
       autoBusy.add(id);db.doc('trades/'+id).set(doc).catch(()=>autoBusy.delete(id));}}}
+/* one price feed for the teams' gold trades: a trade booked on the delayed COMEX futures prices (the live spot feed was not in yet)
+   moves onto spot once it is, shifted by the futures-to-spot gap at its entry (median over the hour before), so its levels match the live chart */
+function toSpot(){
+  if(!db||!LG)return;const F=futRow().candles||[];if(!F.length)return;const fm=new Map(F.map(b=>[b[0],b[4]]));
+  for(const t of trades.filter(t=>t.status==='open'&&t.src==='fut'&&!t.own&&!t.copy&&GOLDS.includes(t.team))){if(settling.has(t.id))continue;
+    const d=LG.bars.filter(b=>b[0]<t.taken_at&&b[0]>=t.taken_at-3600&&fm.has(b[0])).map(b=>b[4]-fm.get(b[0])).sort((x,y)=>x-y);
+    if(d.length<3)continue;const g=d[Math.floor(d.length/2)],mv=x=>+(+x+g).toFixed(2);
+    settling.add(t.id);db.doc('trades/'+t.id).update({src:'spot',entry:mv(t.entry),stop:mv(t.stop),target:+t.target>0?mv(t.target):t.target,basis:+g.toFixed(2),fut:{entry:t.entry,stop:t.stop,target:t.target}})
+      .then(()=>settling.delete(t.id)).catch(()=>settling.delete(t.id));}}
 /* copy my trades: the team whose session gave your trade its odds checks it and copies it into the account when the odds satisfy it
    (practice only; the copy uses the team's own size from your max loss and closes at the team's session end like its other trades) */
 var COPY=true,copyIn=false;const copyBusy=new Set();
@@ -1610,7 +1619,7 @@ function draw(d){
   $('big').textContent=W().length?`${T.length}/${desks().length}`:'–';
   $('small').textContent='in a trade';
   $('fine').textContent=(D.replay_of?`Replay ${D.replay_of} NY · `:'')+'Practice only · no broker · delayed data · not financial advice';
-  drawWeekend();choose(who);nyClock();fillOrders();settle();autoSync();copySync();updateOwn();briefMaybe();
+  drawWeekend();choose(who);nyClock();fillOrders();toSpot();settle();autoSync();copySync();updateOwn();briefMaybe();
   {const t=$('atask');if(t&&!t.hidden&&t.dataset.i!=null)showTask(+t.dataset.i,true);}
   drawShip();
 }
