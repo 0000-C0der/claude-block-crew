@@ -65,8 +65,8 @@ def r2(x):
     return None if x is None else round(float(x), 2)
 
 
-def fetch_bars():
-    url = "https://query2.finance.yahoo.com/v8/finance/chart/GC%3DF?interval=5m&range=60d"
+def _yahoo_bars(rng):
+    url = "https://query2.finance.yahoo.com/v8/finance/chart/GC%3DF?interval=5m&range=" + rng
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
     with urllib.request.urlopen(req, timeout=30) as r:
         res = json.load(r)["chart"]["result"][0]
@@ -77,6 +77,18 @@ def fetch_bars():
         if None not in (o, h, l, c) and h >= l > 0:
             out.append((t, o, h, l, c))
     return out
+
+
+def fetch_bars():
+    """60 days of 5-minute bars. Yahoo's 60-day series can lag the live one by an hour or more,
+    so the last two days are fetched as well and their bars take precedence."""
+    bars = {b[0]: b for b in _yahoo_bars("60d")}
+    try:
+        for b in _yahoo_bars("2d"):
+            bars[b[0]] = b
+    except Exception:
+        pass
+    return [bars[t] for t in sorted(bars)]
 
 
 def sessions(bars, upto, S=LONDON):
@@ -135,7 +147,7 @@ def breakeven(cur, b, st):
         return
     up = cur["side"] == "long"
     if (b["h"] - cur["entry"] if up else cur["entry"] - b["l"]) >= be * cur["risk"]:
-        cur["stop"], cur["be"] = cur["entry"], True
+        cur["stop0"], cur["stop"], cur["be"] = cur["stop"], cur["entry"], True
 
 
 DEFAULT_METHOD = {"range": OR_BARS, "mode": "breakout", "sides": "both", "max": MAX_SETUPS}
@@ -211,10 +223,12 @@ def run_rule(D, st, S=LONDON, max_setups=MAX_SETUPS, m=None):
     return s
 
 
-def simulate(pool, start, entry, stop, target, k, side="long", S=LONDON, seed=7):
-    """Replays of bars k+1..last starting at `start`, as trader-timemachine draws them."""
+def simulate(pool, start, entry, stop, target, k, side="long", S=LONDON, seed=7, risk0=None):
+    """Replays of bars k+1..last starting at `start`, as trader-timemachine draws them.
+    risk0: the trade's first risk, when its stop has since moved (to the entry: a stop-out is then 0R)."""
     sgn = 1 if side == "long" else -1
-    risk = sgn * (entry - stop)
+    risk = risk0 if risk0 and risk0 > 0 else sgn * (entry - stop)
+    stop_R = round(sgn * (stop - entry) / risk, 6)
     r_t = sgn * (target - entry) / risk
     last, nb = S["last"], S["bars"]
 
@@ -241,7 +255,7 @@ def simulate(pool, start, entry, stop, target, k, side="long", S=LONDON, seed=7)
         outs.append(out or "close")
         closes.append(p)
     cnt = {x: outs.count(x) for x in ("target", "stop", "close")}
-    Rs = [r_t if o == "target" else -1.0 if o == "stop" else sgn * (p - entry) / risk for o, p in zip(outs, closes)]
+    Rs = [r_t if o == "target" else stop_R if o == "stop" else sgn * (p - entry) / risk for o, p in zip(outs, closes)]
     srt = sorted(closes)
     pct = lambda a, q: a[min(len(a) - 1, int(q * len(a)))]
     rng = random.Random(seed)
@@ -382,9 +396,12 @@ def session_desk(S, st, now_utc=None, bars=None):
                range={"high": r2(s["high"]), "low": r2(s["low"])}, history=history)
 
     def plan(x):
-        t = {"n": x["n"], "side": x["side"], "time": hm(x["bar"], S), "entry": r2(x["entry"]), "stop": r2(x["stop"]),
+        stop = x.get("stop0", x["stop"])  # the stop the trade was taken with (sizing); be_stop: where it sits now
+        t = {"n": x["n"], "side": x["side"], "time": hm(x["bar"], S), "entry": r2(x["entry"]), "stop": r2(stop),
              "target": r2(x["target"]), "flat_by": S["flat_txt"], "stop_label": mst["stop_rule"]}
-        t.update(S.get("size", size)(x["entry"], x["stop"], st))
+        if x.get("be"):
+            t["be_stop"] = r2(x["stop"])
+        t.update(S.get("size", size)(x["entry"], stop, st))
         return t
 
     done = [dict(plan(x), outcome=x["status"], exit=r2(x["exit"]), R=round(x["R"], 2),
@@ -417,7 +434,7 @@ def session_desk(S, st, now_utc=None, bars=None):
         side = s["side"]
         t = out["trade"] = plan(s)
         t["lesson"] = advice(lessons, s, s["signals"][-1] if s["signals"] else None, s["high"], s["low"], day, D)
-        o = simulate(pool, last["c"], s["entry"], s["stop"], s["target"], k, side, S) if ok and k < S["last"] else None
+        o = simulate(pool, last["c"], s["entry"], s["stop"], s["target"], k, side, S, risk0=s.get("risk")) if ok and k < S["last"] else None
         out["outcome"] = dict(o or none, side=side, entry=t["entry"], stop=t["stop"], target=t["target"], time=t["time"],
                               until=S["flat_txt"], kind=s.get("kind") or ("fade " if fade else "") + ("breakout" if (side == "long") != fade else "breakdown"),
                               history=history[side])
