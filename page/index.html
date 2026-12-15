@@ -884,7 +884,8 @@ function bankStats(){
 /* ---------- all trades, simplified: one line each, grouped by day, filter by team ---------- */
 var JT='all';const JTEAMS=[['all','All'],['XAU-A','Tokyo'],['XAU-L','London'],['XAU-N','New York'],[WK,'Weekend'],['own','Mine']];
 function drawAll(){const el=$('alltr');if(!el)return;
-  const mine=trades.filter(t=>['open','stop','target','flat','closed'].includes(t.status));el.hidden=!mine.length;if(!mine.length){el.innerHTML='';return;}
+  const zero=t=>t.status!=='open'&&Math.abs(+t.pnl||0)<0.5; // trades that ended at ±$0 (the learned stop-to-entry exit): left out of the log
+  const all=trades.filter(t=>['open','stop','target','flat','closed'].includes(t.status)),mine=all.filter(t=>!zero(t)),nz=all.length-mine.length;el.hidden=!mine.length;if(!mine.length){el.innerHTML='';return;}
   const pick=t=>JT==='all'||(JT==='own'?t.own:t.team===JT&&!t.own),list=mine.filter(pick);
   const v=t=>t.status==='open'?pnlOpen(t):+t.pnl||0,cl=n=>n>0?'up':n<0?'down':'';
   const done=list.filter(t=>t.status!=='open'),tot=list.reduce((a,t)=>a+v(t),0),won=done.filter(t=>v(t)>0).length;
@@ -894,7 +895,7 @@ function drawAll(){const el=$('alltr');if(!el)return;
   const who=t=>t.own?'Mine':(SHORT[t.team]||t.session||'')+((+t.sig||1)>1?' #'+t.sig:'');
   const line=t=>{const [rt,rc]=res(t),x=v(t);
     return `<li><i class="jr ${rc}">${rt}</i><span><b class="${t.side==='short'?'down':'up'}">${t.side==='short'?'SELL':'BUY'}</b> ${esc(who(t))}<small>${+t.taken_at>0?hm(+t.taken_at)+' · ':''}${usd(t.entry)} → ${t.status==='open'?'now':usd(t.exit)}</small></span><b class="jp ${cl(x)}">${money(x)}</b></li>`;};
-  el.innerHTML=`<div class="wh"><h2>All trades</h2><span><b class="${cl(tot)}">${money(tot)}</b> · ${list.length} trade${list.length===1?'':'s'}${done.length?` · ${Math.round(won/done.length*100)}% won`:''}</span></div>
+  el.innerHTML=`<div class="wh"><h2>All trades</h2><span><b class="${cl(tot)}">${money(tot)}</b> · ${list.length} trade${list.length===1?'':'s'}${done.length?` · ${Math.round(won/done.length*100)}% won`:''}${nz?` · ${nz} at ±$0 hidden`:''}</span></div>
     <div class="jf" role="group" aria-label="Show trades of">${JTEAMS.filter(([k])=>k==='all'||mine.some(t=>k==='own'?t.own:t.team===k&&!t.own)).map(([k,n])=>`<button type="button" class="chip${JT===k?' on':''}" data-jt="${k}" aria-pressed="${JT===k}">${n}</button>`).join('')}</div>
     ${Object.keys(days).sort().reverse().map(k=>{const d=days[k],dt=d.reduce((a,t)=>a+v(t),0);
       return `<div class="jd"><h3>${esc(dayName(k))}<b class="${cl(dt)}">${money(dt)}</b></h3><ul>${d.sort((a,b)=>(+b.taken_at||0)-(+a.taken_at||0)).map(line).join('')}</ul></div>`;}).join('')||'<p class="note">No trades for this team yet.</p>'}`;}
@@ -1831,7 +1832,7 @@ function briefSlides(){const B=bankStats(),px=pxNow(),cl=n=>n>0?'up':n<0?'down':
     <div class="ln"><small>Today</small><b class="${cl(B.day)}">${money(B.day)}</b></div>
     <div class="ln"><small>Gold now</small><b>${px!=null?usd(px):'–'}</b></div>
     <div class="ln"><small>Market</small><b class="${goldOpen()?'up':''}">${goldOpen()?'● open':'○ closed'}</b></div>`);
-  const l3=B.done.slice(0,3),l3n=l3.reduce((a,t)=>a+B.pnl(t),0);
+  const l3=B.done.filter(t=>Math.abs(B.pnl(t))>=0.5).slice(0,3),l3n=l3.reduce((a,t)=>a+B.pnl(t),0);
   out.push(`<p class="kick">Last 3 trades</p><h3>${l3.length?(l3.length<3?'Your '+(l3.length===1?'only':l3.length)+' closed trade'+(l3.length>1?'s':''):'The last three')+' <span class="'+cl(l3n)+'">'+money(l3n)+'</span>':'No closed trades yet'}</h3>
     ${l3.map(t=>{const v=B.pnl(t),r=t.entry!==t.stop&&+t.exit>0?(t.exit-t.entry)/(t.entry-t.stop):null,w=r==null?0:Math.min(100,Math.abs(r)/3*100);
       return `<div class="l3 ${cl(v)}"><div class="ln"><span><b class="${t.side==='short'?'down':'up'}">${BS(t).toUpperCase()}</b> <small>${esc(t.own?'my own':SHORT[t.team]||t.session||'')}${t.sig>1?' #'+t.sig:''} · ${esc(new Date(t.taken_at*1000).toLocaleString(undefined,{weekday:'short',hour:'2-digit',minute:'2-digit'}))}</small></span><b class="${cl(v)}">${money(v)}</b></div>
@@ -1845,7 +1846,7 @@ function briefSlides(){const B=bankStats(),px=pxNow(),cl=n=>n>0?'up':n<0?'down':
     <div class="ln"><small>Losses</small><b class="down">${money(B.lost)}</b></div>
     <div class="ln"><small>Won / lost</small><b><span class="up">${B.win.length}</span> / <span class="down">${B.loss.length}</span></b></div>
     <div class="wr" aria-label="Win rate"><b data-w="${Math.round(wr*100)}"></b></div><p class="note" style="margin:0">${tot?Math.round(wr*100)+'% of closed trades won':'No closed trades yet'}</p>`);
-  const op=B.open,done=B.done.slice(0,4);
+  const op=B.open,done=B.done.filter(t=>Math.abs(B.pnl(t))>=0.5).slice(0,4);
   const tl=t=>{const o=t.status==='open',v=o?pnlOpen(t):B.pnl(t);
     return `<div class="ln"><span><b>${o?'OPEN ':''}${BS(t).toUpperCase()}</b> <small>${esc(t.own?'my own':SHORT[t.team]||t.session||'')} · ${esc(String(t.day||'').slice(5))} · ${usd(t.entry)} → ${o?'now':usd(t.exit)}</small></span><b class="${cl(v)}">${money(v||0)}</b></div>`;};
   out.push(`<p class="kick">Your trades</p><h3>${op.length?op.length+' open, '+B.done.length+' closed':B.done.length?'Latest results':'No trades yet'}</h3>
