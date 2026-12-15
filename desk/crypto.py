@@ -21,6 +21,14 @@ import urllib.request
 
 import europe as E
 
+
+def _berlin(h, m):
+    """A UTC clock time as the user's Berlin time today, e.g. "09:00 Berlin"."""
+    import datetime
+    import zoneinfo
+    now = datetime.datetime.now(datetime.timezone.utc).replace(hour=h, minute=m, second=0, microsecond=0)
+    return now.astimezone(zoneinfo.ZoneInfo("Europe/Berlin")).strftime("%H:%M") + " Berlin"
+
 MARGIN = 0.50       # retail crypto CFDs: 2:1
 SPREAD = 40.0       # $ per BTC, a typical CFD spread
 
@@ -99,7 +107,7 @@ def crew_lines(b):
         r = (b or {}).get("reason") or s.get("reason") or "no Bitcoin data"
         return {"Z": "Bitcoin data error: " + r, "E": "no plan", "N": "no odds"}
     if st == "no-data":
-        nxt = "Saturday 08:00 UTC"
+        nxt = "Saturday " + _berlin(8, 0)
         return {"Z": f"Bitcoin {U(b.get('price'))} · weekdays belong to gold · next range {nxt}",
                 "E": "no plan until the weekend", "N": _past(s)}
     res = lambda x: f"#{x['n']} {'sell' if x['side'] == 'short' else 'buy'} " + (
@@ -120,7 +128,7 @@ def crew_lines(b):
              if o.get("p_target") is not None and q.get("p_target") is not None else _past(s))
         return {"Z": f"range {U(rg.get('low'))}–{U(rg.get('high'))} · watching both ways",
                 "E": f"buy over {U(o.get('entry'))} · sell under {U(q.get('entry'))}" if o and q else "planning", "N": n}
-    return {"Z": f"Bitcoin {U(b.get('price'))} · " + (s.get("reason") or "waiting for the 08:00 UTC range"), "E": "no plan yet", "N": _past(s)}
+    return {"Z": f"Bitcoin {U(b.get('price'))} · " + (s.get("reason") or "waiting for the " + _berlin(8, 0) + " range"), "E": "no plan yet", "N": _past(s)}
 
 
 def _past(s):

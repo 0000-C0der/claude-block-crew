@@ -34,7 +34,7 @@ import tempfile
 import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # -I leaves the script's folder out
-from europe import LON, POOLS, asia, europe, fetch_bars, newyork  # noqa: E402
+from europe import DAY_LOCK, LON, POOLS, asia, europe, fetch_bars, newyork  # noqa: E402
 import crypto  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -266,6 +266,39 @@ def gold_cfd(now):
             "source": "COMEX gold futures (GC=F); levels are GLD levels x ratio"}
 
 
+def lock_day(path):
+    """Each gold team keeps the method and exit rule it started today with (see europe.DAY_LOCK)."""
+    try:
+        with open(path) as fh:
+            prev = json.load(fh)
+    except Exception:
+        return
+    for w in prev.get("watch") or []:
+        for key in ("europe", "newyork", "asia"):
+            x = w.get(key) or {}
+            r = x.get("day_rules")
+            if x.get("session") and x.get("day") and isinstance(r, dict):
+                DAY_LOCK[x["session"]] = {"day": x["day"], "m": r.get("m"), "be": r.get("be")}
+
+
+def keep_newer(row, path):
+    """Never let a session go back in time: if this run's bars for today end earlier than the
+    last published run's (Yahoo sent an older or gappy series), keep the last run's session,
+    so finished trades do not change their result from one run to the next."""
+    try:
+        with open(path) as fh:
+            prev = next((w for w in json.load(fh).get("watch") or [] if w.get("sym") == row.get("sym")), None)
+    except Exception:
+        return
+    for key in ("europe", "newyork", "asia"):
+        old, new = (prev or {}).get(key), row.get(key)
+        if not (old and new) or old.get("day") != new.get("day"):
+            continue
+        ob, nb = old.get("bar"), new.get("bar")
+        if ob and (not nb or nb < ob):
+            row[key] = dict(old, kept="the price feed sent older bars this run; showing the last run's result")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--now", help='New York time to replay, e.g. "2026-12-04 11:30"')
@@ -280,6 +313,7 @@ def main():
         if r["sym"] == "GLD":
             r["cfd"] = gold_cfd(a.now)
             if not a.now:  # the London and New York session desks (live runs only)
+                lock_day(a.out)
                 try:
                     bars = fetch_bars()
                 except Exception:
@@ -289,6 +323,7 @@ def main():
                 r["asia"] = asia(st, bars=bars)
                 for key in ("europe", "newyork", "asia"):
                     block_if_stop_first(r[key])
+                keep_newer(r, a.out)
     crypto_block = None
     if not a.now:  # the Weekend team: Bitcoin on Saturdays and Sundays (desk/crypto.py)
         try:

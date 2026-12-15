@@ -5,10 +5,13 @@
   "R": "GLD",
   "V": "GLD",
   "I": "GLD",
-  "S": "GLD"
+  "S": "GLD",
+  "T": "GLD",
+  "O": "GLD",
+  "K": "GLD"
  },
  "target_r": 2.0,
  "stop_rule": "or-mid",
- "max_loss": 100,
- "budget": 2500
+ "max_loss": 100.0,
+ "budget": 2500.0
 }

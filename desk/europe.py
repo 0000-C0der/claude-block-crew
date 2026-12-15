@@ -80,14 +80,21 @@ def _yahoo_bars(rng):
 
 
 def fetch_bars():
-    """60 days of 5-minute bars. Yahoo's 60-day series can lag the live one by an hour or more,
-    so the last two days are fetched as well and their bars take precedence."""
-    bars = {b[0]: b for b in _yahoo_bars("60d")}
+    """60 days of 5-minute bars. Yahoo's 60-day series can lag the live one by an hour or more and
+    now and then leaves bars out, so the last two days are fetched three times as well: their
+    bars take precedence, and a bar one answer leaves out is filled from another."""
     try:
-        for b in _yahoo_bars("2d"):
-            bars[b[0]] = b
+        bars = {b[0]: b for b in _yahoo_bars("60d")}
     except Exception:
-        pass
+        bars = {}
+    for _ in range(3):
+        try:
+            for b in _yahoo_bars("2d"):
+                bars[b[0]] = b
+        except Exception:
+            pass
+    if not bars:
+        raise RuntimeError("no gold bars from Yahoo")
     return [bars[t] for t in sorted(bars)]
 
 
@@ -302,6 +309,11 @@ def _hist(trig, n):
             "avg_R": round(statistics.mean(h["R"] for h in trig), 3) if trig else None}
 
 
+# The day's rules, per team: {session name: {"day", "m", "be"}}. desk.py fills it from the last published
+# run, so a team keeps the method and exit it started the day with: a re-learn on a slightly different
+# 60-day feed must not change today's trades (or their results) halfway through the session.
+DAY_LOCK = {}
+
 ORDER = {"Tokyo": 0, "London": 1, "New York": 2}   # the gold day: Tokyo hands over to London, London to New York
 _TEAM = {}
 
@@ -319,6 +331,9 @@ def _team(S, st, now, bars):
     past_d = [(d, f) for d, f in full if d < day]
     lab = search(past_d, st, S, run_rule, dict(DEFAULT_METHOD, stop_rule=st["stop_rule"], target_r=st["target_r"]))
     m = lab["method"]
+    lk = DAY_LOCK.get(S["name"])
+    if lk and lk.get("day") == day and isinstance(lk.get("m"), dict):
+        m = dict(lk["m"])
     o = S.get("order", ORDER.get(S["name"], 0))
     runs = [dict(run_rule(D, st, S, m=m), day=d, bars=D, last=S["last"], order=o) for d, D in full]
     dirs = {(d, o): ("up" if D[-1]["c"] >= D[0]["o"] else "down") for d, D in full}
@@ -374,6 +389,10 @@ def session_desk(S, st, now_utc=None, bars=None):
     lessons = learn(runs, crew=crew, handoff_now=handoff(dirs, day, o), now_key=(day, o))
     runs = [{k: v for k, v in x.items() if k != "bars"} for x in runs]
     be = (lessons.get("exits") or {}).get("use_be")
+    lk = DAY_LOCK.get(name)
+    if lk and lk.get("day") == day and "be" in lk:
+        be = lk["be"]
+    base["day_rules"] = {"m": m, "be": be}
     if be:  # a proven exit lesson: today's trades move their stop to the entry at +be R
         st = dict(st, be=be)
     history = _hist(sigs, len(past))
