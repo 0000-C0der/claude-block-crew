@@ -13,8 +13,8 @@ from zoneinfo import ZoneInfo
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 D = json.load(open(os.path.join(ROOT, "page", "trading.json")))
-TEAMS = [("asia", "Tokyo", "Asia/Tokyo", "TOK", "#b18cff"), ("europe", "London", "Europe/London", "JAR", "#4da3ff"),
-         ("newyork", "New York", "America/New_York", "VIS", "#ffb02e")]
+TEAMS = [("asia", "Tokyo", "Asia/Tokyo", "TOK", "#ff8cfc"), ("europe", "London", "Europe/London", "JAR", "#eb4dff"),
+         ("newyork", "New York", "America/New_York", "VIS", "#7a2eff")]
 SHORT = {"XAU-A": "Tokyo", "XAU-L": "London", "XAU-N": "New York", "XAU-M": "my own", "BTC-W": "Weekend · Bitcoin"}
 DONE = ("stop", "target", "flat", "closed")
 TST = {"stop": "SL hit", "target": "TP hit", "flat": "closed at session end", "closed": "closed"}
@@ -68,7 +68,7 @@ def chart(c, W=640, H=170):
     st = (W - R) / len(c)
     g = []
     for i, b in enumerate(c):
-        x, col = i * st + st / 2, "#22e06b" if b[4] >= b[1] else "#ff3b4e"
+        x, col = i * st + st / 2, "#b45cff" if b[4] >= b[1] else "#ff3bc1"
         t, bt = y(max(b[1], b[4])), y(min(b[1], b[4]))
         g.append(f'<line x1="{x:.1f}" x2="{x:.1f}" y1="{y(b[2]):.1f}" y2="{y(b[3]):.1f}" stroke="{col}"/>'
                  f'<rect x="{x - st * .31:.1f}" y="{t:.1f}" width="{max(1, st * .62):.1f}" height="{max(1, bt - t):.1f}" fill="{col}"/>')
@@ -77,7 +77,7 @@ def chart(c, W=640, H=170):
     for f in (0, .5, 1):
         i = round(f * (len(c) - 1))
         a = "start" if f == 0 else "end" if f == 1 else "middle"
-        g.append(f'<text x="{i * st + st / 2:.1f}" y="{H - 4}" fill="#9a9a9a" text-anchor="{a}">{when(c[i][0]).replace("<time", "<tspan").replace("</time>", "</tspan>")}</text>')
+        g.append(f'<text x="{i * st + st / 2:.1f}" y="{H - 4}" fill="#9e84b0" text-anchor="{a}">{when(c[i][0]).replace("<time", "<tspan").replace("</time>", "</tspan>")}</text>')
     return f'<svg viewBox="0 0 {W} {H}" width="100%" role="img" aria-label="Gold, last 6 hours of 5-minute candles">{"".join(g)}</svg>'
 
 
@@ -124,7 +124,7 @@ def build(tr):
     wk = ""
     if wd.get("session"):
         coins = " · ".join(f'{e(x["name"])} <b>{usd(x.get("price"))}</b>' for x in wd.get("watch") or [])
-        wk = (team("weekend", "Weekend · Bitcoin", "UTC", "ZEN", "#f7931a", {"weekend": wd["session"]})
+        wk = (team("weekend", "Weekend · Bitcoin", "UTC", "ZEN", "#9a6bff", {"weekend": wd["session"]})
               .replace("</h3>", f'</h3><p class="note">{coins} · practice, apart from the gold account</p>', 1))
     upd = int(dt.datetime.fromisoformat(D["updated"]).timestamp()) if D.get("updated") else None
     return f"""<!DOCTYPE html>
@@ -132,21 +132,21 @@ def build(tr):
 <title>Crew Command Lite</title>
 <meta name="claude:search" content="A read-only snapshot of a practice gold trading desk for small screens. It shows the practice balance, the last three closed trades with profit or loss, a gold candle chart and each session team's signals. Dark, compact dashboard, also called a trading journal or desk summary.">
 <style>
-:root{{color-scheme:dark;--bg:#050607;--ink:#f2f2f2;--mute:#9a9a9a;--line:#ffffff14}}
+:root{{color-scheme:dark;--bg:#060507;--ink:#f2f2f2;--mute:#9e84b0;--line:#ffffff14}}
 *{{box-sizing:border-box;min-width:0}}
 body{{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip}}
 main{{max-width:760px;margin:0 auto;padding:18px 16px 40px}}
 h1{{font-size:32px;line-height:1.05;margin:4px 0 4px}}h2{{font-size:20px;margin:26px 0 10px}}h3{{margin:0 0 8px;color:var(--c);font-size:18px}}
-.note,small{{color:var(--mute);font-size:14px}}.up{{color:#22e06b}}.down{{color:#ff3b4e}}
+.note,small{{color:var(--mute);font-size:14px}}.up{{color:#b45cff}}.down{{color:#ff3bc1}}
 .big{{font-size:44px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:10px 0 2px}}
 .row{{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:15px}}.row b{{font-variant-numeric:tabular-nums}}
 .l3{{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;margin:0 0 8px;border:1px solid var(--line);border-left:3px solid var(--mute);border-radius:10px;background:#ffffff06}}
-.l3.up{{border-left-color:#22e06b}}.l3.down{{border-left-color:#ff3b4e}}.l3 small{{display:block}}.l3>b{{white-space:nowrap;font-size:17px}}
-.ch{{border:1px solid var(--line);border-radius:8px;background:#0a0a0a;padding:6px}}.ch svg{{display:block}}.ch text{{font:600 11px system-ui,sans-serif}}
+.l3.up{{border-left-color:#b45cff}}.l3.down{{border-left-color:#ff3bc1}}.l3 small{{display:block}}.l3>b{{white-space:nowrap;font-size:17px}}
+.ch{{border:1px solid var(--line);border-radius:8px;background:#0a090b;padding:6px}}.ch svg{{display:block}}.ch text{{font:600 11px system-ui,sans-serif}}
 .tm{{border:1px solid var(--line);border-left:3px solid var(--c);border-radius:12px;padding:12px 14px;margin:0 0 10px;background:#ffffff06}}
 .tm ul{{list-style:none;margin:0 0 6px;padding:0}}.tm li{{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--line);font-size:14px}}
-.tm li:first-child{{border-top:0}}.tm p{{margin:4px 0 0;font-size:14px;color:#d6d6d6}}.tm p b{{color:var(--c)}}
-.warn{{border:1px solid #ffb02e55;background:#ffb02e12;border-radius:10px;padding:10px 12px;font-size:14px}}
+.tm li:first-child{{border-top:0}}.tm p{{margin:4px 0 0;font-size:14px;color:#d7cfdd}}.tm p b{{color:var(--c)}}
+.warn{{border:1px solid #7a2eff55;background:#7a2eff12;border-radius:10px;padding:10px 12px;font-size:14px}}
 </style></head><body><main>
 <p class="note">Practice only · read-only snapshot</p>
 <h1>Crew Command Lite</h1>

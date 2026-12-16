@@ -34,8 +34,9 @@ import tempfile
 import urllib.request
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # -I leaves the script's folder out
-from europe import DAY_LOCK, LON, POOLS, asia, europe, fetch_bars, newyork  # noqa: E402
+from europe import DAY_LOCK, LON, RESEARCH, POOLS, asia, europe, fetch_bars, newyork  # noqa: E402
 import crypto  # noqa: E402
+import research  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -299,6 +300,27 @@ def keep_newer(row, path):
             row[key] = dict(old, kept="the price feed sent older bars this run; showing the last run's result")
 
 
+def run_research(st, bars, now, path):
+    """The research team (P H D, weekdays): studies ideas on top of each gold team's method and hands
+    over what passes (desk/research.py). Never lets a failure stop the gold desk."""
+    prev = None
+    try:
+        with open(path) as fh:
+            prev = json.load(fh).get("research")
+    except Exception:
+        pass
+    if not bars:
+        return prev
+    try:
+        rb = research.run(st, bars, now, prev)
+    except Exception as e:
+        return dict(prev or {}, status="error", reason=str(e)[:120])
+    if rb.get("status") == "done":
+        at = datetime.datetime.fromisoformat(rb["studied_at"]).timestamp()
+        RESEARCH.update({k: {"id": v, "at": at} for k, v in (rb.get("adopted") or {}).items()})
+    return rb
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--now", help='New York time to replay, e.g. "2026-12-04 11:30"')
@@ -308,6 +330,7 @@ def main():
     st = load_settings()
     cfg = dict(RULES, budget=st["budget"], max_loss_per_trade_usd=st["max_loss"])
     base = tempfile.mkdtemp(prefix="crew-desk-")
+    research_block = None
     rows = [check_symbol(s, base, a.now, st, cfg) for s in st["watch"]]
     for r in rows:
         if r["sym"] == "GLD":
@@ -318,9 +341,11 @@ def main():
                     bars = fetch_bars()
                 except Exception:
                     bars = None  # each desk retries and reports the error
-                r["europe"] = europe(st, bars=bars)
-                r["newyork"] = newyork(st, bars=bars)
-                r["asia"] = asia(st, bars=bars)
+                now = datetime.datetime.now(datetime.timezone.utc).timestamp()
+                research_block = run_research(st, bars, now, a.out)
+                r["europe"] = europe(st, now_utc=now, bars=bars)
+                r["newyork"] = newyork(st, now_utc=now, bars=bars)
+                r["asia"] = asia(st, now_utc=now, bars=bars)
                 for key in ("europe", "newyork", "asia"):
                     block_if_stop_first(r[key])
                 keep_newer(r, a.out)
@@ -463,13 +488,15 @@ def main():
         desk[k] = {"sym": sym, "name": NAMES.get(sym, sym)}
     if crypto_block is not None:
         crew.update(crypto.crew_lines(crypto_block))
+    if not a.now:
+        crew.update(research.crew_lines(research_block))
     out = {
         "updated": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
         "replay_of": a.now, "practice": True, "settings": st,
         "rules": {"budget": st["budget"], "max_loss": st["max_loss"], "flat_by": RULES["flat_by"],
                   "trades_per_day": RULES["max_trades_per_day"]},
         "crew": crew, "desk": desk, "names": {r["sym"]: NAMES.get(r["sym"], r["sym"]) for r in rows},
-        "watch": rows, "headlines": heads, "weekend": crypto_block,
+        "watch": rows, "headlines": heads, "weekend": crypto_block, "research": research_block,
         "market": {"phase": next((r.get("phase") for r in rows if r.get("phase")), None),
                    "data_time": max((r.get("data_time") or "" for r in rows), default="") or None,
                    "next_open": next((r.get("next_open") for r in rows if r.get("next_open")), None)},

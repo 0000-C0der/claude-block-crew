@@ -313,6 +313,7 @@ def _hist(trig, n):
 # run, so a team keeps the method and exit it started the day with: a re-learn on a slightly different
 # 60-day feed must not change today's trades (or their results) halfway through the session.
 DAY_LOCK = {}
+RESEARCH = {}   # session name -> the study the research team handed over today (desk/research.py)
 
 ORDER = {"Tokyo": 0, "London": 1, "New York": 2}   # the gold day: Tokyo hands over to London, London to New York
 _TEAM = {}
@@ -408,7 +409,16 @@ def session_desk(S, st, now_utc=None, bars=None):
         return dict(base, status="waiting", phase="pre-open" if mins < 0 else "range",
                     reason="the %s range is set %s-%s" % (name, S["open_txt"], hm(orb, S)) if mins < orb * 5 else "waiting for %s bars" % S.get("asset", "gold"),
                     price=r2(bars[-1][4]) if bars else None, history=history, lessons=lessons, lab=lab)
-    s = run_rule(D, st, S, m=m)
+    rs, study, skip = RESEARCH.get(name) or {}, None, None
+    opened = ln.replace(hour=S["open"][0], minute=S["open"][1], second=0, microsecond=0).timestamp()
+    if rs.get("id") and rs.get("at", now) <= opened:  # a hand-over starts at a session's open, never mid-session
+        study = rs["id"]
+    if study:
+        import research
+        S, m, skip = research.adjust(study, D, day, S, m, dirs, o, past_d)
+        if skip:
+            m = dict(m, max=0)
+    s = run_rule(D, st, S, max_setups=0 if skip else MAX_SETUPS, m=m)
     last = D[-1]
     out = dict(base, status=s["status"], phase="session" if n < nb and mins < nb * 5 else "closed",
                price=r2(last["c"]), price_time=last["t"] + 300, bar=hm(n - 1, S),
@@ -426,6 +436,10 @@ def session_desk(S, st, now_utc=None, bars=None):
     done = [dict(plan(x), outcome=x["status"], exit=r2(x["exit"]), R=round(x["R"], 2),
                  lesson=advice(lessons, x, s["signals"][j - 1] if j else None, s["high"], s["low"], day, D))
             for j, x in enumerate(s["signals"])]
+    if study:
+        out["research"] = {"study": study, "skip": skip}
+    elif rs.get("id"):
+        out["research"] = {"study": rs["id"], "starts": "next session"}
     out["lessons"] = lessons
     out["lab"] = lab
     out["signals"] = done
