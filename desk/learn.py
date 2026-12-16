@@ -22,7 +22,7 @@
 2. How did it go?  Every finished signal is also reviewed bar by bar: how far it went in
    the team's favour (MFE) and against it (MAE) before it ended. A loser that was first
    +1R in profit is a different lesson from one that never worked. From that the team
-   tests exit rules on its past signals: move the stop to the entry at +0.5R or at +1R.
+   tests exit rules on its past signals: move the stop to the entry at +1R.
 
 3. The crew works together.  Each team also learns from the other two teams' signals: their
    pooled memory gives crew lessons for facts the team has no lesson of its own on yet (a crew
@@ -50,7 +50,7 @@ EARLY_BARS = 15        # entry within 60 minutes after the 15-minute range: "fir
 AVOID, FAVOUR = -0.25, 0.25
 HALF_LIFE = 30         # sessions: a lesson from 30 sessions ago counts half
 SPIKE = 3.0            # a candle this many times the usual 5-minute range is "news-size"
-EXITS = (("standard", None), ("be05", 0.5), ("be1", 1.0))
+EXITS = (("standard", None), ("be1", 1.0))   # the user chose +1R (Dec 16); +0.5R is no longer tried
 EXIT_LABEL = {"standard": "keep the stop where it is", "be05": "stop to the entry at +0.5R",
               "be1": "stop to the entry at +1R"}
 EXIT_N, EXIT_GAIN = 30, 0.03

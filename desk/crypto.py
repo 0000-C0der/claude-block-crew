@@ -2,7 +2,7 @@
 
 Agents  Z scout · E planner · N oracle
 Market  Bitcoin (BTC-USD, Yahoo 5-minute bars), open 24/7, so the only big market trading on Saturdays and Sundays.
-Session 08:00-08:15 UTC range · entries until 12:00 UTC · flat 14:15 UTC, on Saturdays and Sundays.
+Session 08:00-08:15 UTC range · entries until 20:00 UTC · flat 21:00 UTC, on Saturdays and Sundays.
         The team learns from every day of the last ~60 (Bitcoin trades daily, so weekdays are good practice data),
         but only trades at the weekend: weekdays belong to the gold teams.
 Method  the same engine as the gold teams (desk/europe.py): opening-range rule, the lab's walk-forward method search,
@@ -61,7 +61,7 @@ def size(entry, stop, st):
             "capped": by_margin < by_loss, "verdict": "FAIL" if reasons else "PASS", "reasons": reasons}
 
 
-WEEKEND = E._sess("Weekend", "UTC", (8, 0), (12, 0), (14, 15))
+WEEKEND = E._sess("Weekend", "UTC", (8, 0), (20, 0), (21, 0))   # entries until 21:00 Berlin, flat 22:00 Berlin (winter)
 WEEKEND.update(all_days=True, weekend_only=True, crew=(), order=0, asset="Bitcoin", fetch=fetch, size=size,
                spread=SPREAD, source="Bitcoin BTC-USD, Yahoo 5-minute bars, a few minutes behind")
 

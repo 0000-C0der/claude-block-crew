@@ -33,7 +33,7 @@ from zoneinfo import ZoneInfo
 
 import smc
 from lab import search
-from learn import advice, learn
+from learn import EXITS, advice, learn
 
 OR_BARS = 3
 REPLAYS, BAND_PATHS, WINDOW = 10000, 2000, 2
@@ -391,7 +391,7 @@ def session_desk(S, st, now_utc=None, bars=None):
     runs = [{k: v for k, v in x.items() if k != "bars"} for x in runs]
     be = (lessons.get("exits") or {}).get("use_be")
     lk = DAY_LOCK.get(name)
-    if lk and lk.get("day") == day and "be" in lk:
+    if lk and lk.get("day") == day and "be" in lk and lk["be"] in {v for k, v in EXITS}:  # a rule no longer offered is dropped
         be = lk["be"]
     base["day_rules"] = {"m": m, "be": be}
     if be:  # a proven exit lesson: today's trades move their stop to the entry at +be R
