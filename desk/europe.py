@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Gold session desks (practice only): an opening-range breakout, both ways, on
-5-minute COMEX gold futures bars (GC=F, Yahoo, about 10 minutes behind).
+5-minute spot gold bars (XAU/USD from Twelve Data, the app's own candles; desk/spot.py),
+or COMEX gold futures (GC=F, Yahoo) when the spot history is not current.
 
 Sessions (weekdays, local time of each session):
   London    08:00-08:15 range · entries until 12:00 · flat 14:15
@@ -79,7 +80,27 @@ def _yahoo_bars(rng):
     return out
 
 
+SOURCE = {"name": "COMEX gold futures GC=F, 5-minute bars, about 10 minutes behind", "spot": False}
+SPOT_SOURCE = "spot gold XAU/USD (Twelve Data, the same candles as the app), 5-minute bars"
+
+
 def fetch_bars():
+    """The desk's gold bars: spot gold XAU/USD, the same candles the app trades on (desk/spot.py),
+    while that history is current; otherwise COMEX futures from Yahoo, which trade a few dollars
+    to $20 away from spot (the source is named in every session block)."""
+    import spot
+    try:
+        bs = spot.bars()
+    except Exception:
+        bs = []
+    if len(bs) > 2000 and spot.fresh(bs):
+        SOURCE.update(name=SPOT_SOURCE, spot=True)
+        return bs
+    SOURCE.update(name="COMEX gold futures GC=F (spot gold was not current this run), 5-minute bars, about 10 minutes behind", spot=False)
+    return fetch_futures()
+
+
+def fetch_futures():
     """60 days of 5-minute bars. Yahoo's 60-day series can lag the live one by an hour or more and
     now and then leaves bars out, so the last two days are fetched three times as well: their
     bars take precedence, and a bar one answer leaves out is filled from another."""
@@ -355,7 +376,7 @@ def session_desk(S, st, now_utc=None, bars=None):
     day = ln.date().isoformat()
     name = S["name"]
     base = {"session": name, "day": day, "open": S["open_txt"], "entry_until": S["until_txt"], "flat_by": S["flat_txt"],
-            "source": S.get("source", "COMEX gold futures GC=F, 5-minute bars, about 10 minutes behind")}
+            "source": S.get("source", SOURCE["name"])}
     if ln.weekday() > 4 and not S.get("all_days"):
         return dict(base, status="no-data", reason="weekend")
     if S.get("weekend_only") and ln.weekday() < 5:

@@ -37,6 +37,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # -I leaves the 
 from europe import DAY_LOCK, LON, RESEARCH, POOLS, asia, europe, fetch_bars, newyork  # noqa: E402
 import crypto  # noqa: E402
 import research  # noqa: E402
+import spot  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -261,10 +262,29 @@ def gold_cfd(now):
         price = candles[-1][4]
     elif live:
         price = live
-    return {"sym": "XAUUSD", "name": "Gold CFD", "price": r2(price), "prev": r2(gc[prev] if day else gc[d]),
-            "price_time": live_t or (candles[-1][0] + 300 if candles else None), "candles": candles,
-            "ratio": round(gc[ratio_day] / gld[ratio_day], 5), "ratio_day": ratio_day,
-            "source": "COMEX gold futures (GC=F); levels are GLD levels x ratio"}
+    out = {"sym": "XAUUSD", "name": "Gold CFD", "price": r2(price), "prev": r2(gc[prev] if day else gc[d]),
+           "price_time": live_t or (candles[-1][0] + 300 if candles else None), "candles": candles,
+           "ratio": round(gc[ratio_day] / gld[ratio_day], 5), "ratio_day": ratio_day,
+           "source": "COMEX gold futures (GC=F); levels are GLD levels x ratio"}
+    return out if day else spot_cfd(out)
+
+
+def spot_cfd(out):
+    """Live runs: the price and candles from spot gold XAU/USD (desk/spot.py), the app's own feed,
+    when that history is current; the GLD ratio is moved from futures to spot by the same factor."""
+    try:
+        bs = spot.bars()
+    except Exception:
+        return out
+    if len(bs) < 100 or not spot.fresh(bs):
+        return out
+    last = bs[-1]
+    today = datetime.datetime.fromtimestamp(last[0], datetime.timezone.utc).date()
+    prev = next((b[4] for b in reversed(bs) if datetime.datetime.fromtimestamp(b[0], datetime.timezone.utc).date() < today), None)
+    k = last[4] / out["price"] if out.get("price") else 1
+    return dict(out, price=r2(last[4]), prev=r2(prev) if prev else out["prev"], price_time=last[0] + 300,
+                candles=[[b[0], r2(b[1]), r2(b[2]), r2(b[3]), r2(b[4])] for b in bs[-96:]],
+                ratio=round(out["ratio"] * k, 5), source="spot gold XAU/USD (Twelve Data); levels are GLD levels x ratio")
 
 
 def lock_day(path):
@@ -325,7 +345,13 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--now", help='New York time to replay, e.g. "2026-12-04 11:30"')
     ap.add_argument("--out", default=os.path.join(ROOT, "page", "trading.json"))
+    ap.add_argument("--spot", action="append", default=[], help="a saved Twelve Data XAU/USD 5min answer to add to desk/spot/")
     a = ap.parse_args()
+    if a.spot:
+        try:
+            print("spot candles in:", spot.merge(a.spot))
+        except Exception as e:  # a bad file never stops the desk: it falls back to futures
+            print("spot candles not read:", str(e)[:120])
 
     st = load_settings()
     cfg = dict(RULES, budget=st["budget"], max_loss_per_trade_usd=st["max_loss"])

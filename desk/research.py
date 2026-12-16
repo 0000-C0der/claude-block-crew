@@ -127,14 +127,14 @@ def run(st, bars, now, prev=None):
         keep = dict(prev or {}, status="resting")
         keep["reason"] = "the research team works Monday to Friday"
         return keep
-    if prev and prev.get("day") == day and prev.get("status") == "done":
+    if prev and prev.get("day") == day and prev.get("status") == "done" and prev.get("source") == E.SOURCE["name"]:
         return prev
     teams = [study_team(E, S, st, now, bars) for S in (E.TOKYO, E.LONDON, E.NEW_YORK)]
     tried = sum(len(t["studies"]) for t in teams)
     return {"day": day, "status": "done", "team": "Research", "agents": "PHD", "tried": tried,
             "adopted": {t["team"]: t["adopted"] for t in teams if t["adopted"]},
             "teams": teams, "rule": {"min_trades": MIN_TRADES, "min_gain_R": MIN_GAIN, "min_avg_R": MIN_AVG, "min_t": MIN_T},
-            "studied_at": utc.isoformat(timespec="seconds")}
+            "studied_at": utc.isoformat(timespec="seconds"), "source": E.SOURCE["name"]}
 
 
 def crew_lines(rb):
