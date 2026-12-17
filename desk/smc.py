@@ -18,11 +18,23 @@ method, walk-forward on unseen days; a team only trades one if it holds up there
          when the price comes back to it; stop past the block
   msb    after lower highs (higher lows), a close over the last swing high (under the last swing
          low) breaks the structure: trade with the break at the close; stop past the last swing
+
+The user's own TradingView tools, as the desk's own versions (desk/zones.py; their code is not used):
+  htf    FVG/iFVG on the 1h, 4h and daily candles: a 5-minute candle dips into a support zone (a
+         bullish FVG, or a bearish one closed through: an iFVG) and closes back above it: buy at the
+         close, stop under the zone (sell the same way at resistance). Each zone once a session
+  htf15  the same on the 15-minute and 1-hour zones
+  msbob  MSB-OB (zigzag 9, fib 0.33): a close past the last swing high by a third of the swing
+         (h0 > h1 + 0.33 x (h1 - l0)) is a market structure break; the last opposite candle of
+         the leg is the order block: buy (sell) when the price comes back to it; stop past the block
 """
 
+import zones
 from learn import protect, re_step, re_watch, stop_R
 
-MODES = ("sweep", "fvg", "ifvg", "ob", "msb")
+MODES = ("sweep", "fvg", "ifvg", "ob", "msb", "htf", "htf15", "msbob")
+HTF_TFS = {"htf": ("1h", "4h", "D"), "htf15": ("15m", "1h")}
+ZZ_LEN, FIB = 9, 0.33   # the user's MSB-OB settings
 MIN_RISK = 1.0      # $ per ounce: tighter stops are noise on 5-minute gold
 MAX_WAIT = 24       # bars a waiting gap or block stays valid (2 hours)
 SWING = 2           # bars on each side of a swing point
@@ -33,9 +45,12 @@ LABELS = {
     "ifvg": "inverse fair value gap (a gap closed through) after the first %d min",
     "ob": "order block retest after a break of the first %d min",
     "msb": "market structure break (change of character) after the first %d min",
+    "htf": "1h/4h/daily FVG or iFVG retest (your TradingView zones) after the first %d min",
+    "htf15": "15m/1h FVG or iFVG retest (your TradingView zones) after the first %d min",
+    "msbob": "MSB-OB order block retest (zigzag 9, fib 0.33) after the first %d min",
 }
 KIND = {"sweep": "liquidity sweep", "fvg": "FVG retest", "ifvg": "inverse FVG", "ob": "order block retest",
-        "msb": "structure break"}
+        "msb": "structure break", "htf": "HTF zone retest", "htf15": "15m/1h zone retest", "msbob": "MSB-OB retest"}
 
 
 def label(m):
@@ -65,6 +80,10 @@ def run(D, st, S, m, max_setups):
     swh, swl = [], []  # confirmed swing highs / lows: (bar, level)
     used = set()
     broke = {"long": False, "short": False}
+    Z = zones.get(S) if mode in HTF_TFS else None
+    if mode in HTF_TFS and Z is None:
+        max_setups = 0   # no zones (not gold, or no history): this method has nothing to trade
+    zz = {"dir": 0, "ext": None, "highs": [], "lows": []}   # msbob: the zigzag's confirmed swings (bar, level)
 
     def allowed(side):
         return m.get("sides", "both") in ("both", side)
@@ -91,6 +110,21 @@ def run(D, st, S, m, max_setups):
                 swh.append((k, D[k]["h"]))
             if all(D[k]["l"] < x["l"] for x in win if x is not D[k]):
                 swl.append((k, D[k]["l"]))
+        if mode == "msbob" and i >= ZZ_LEN - 1:  # zigzag: a new 9-bar high turns it up, a new 9-bar low down
+            win = D[i - ZZ_LEN + 1:i + 1]
+            nh, nl = b["h"] >= max(x["h"] for x in win), b["l"] <= min(x["l"] for x in win)
+            if nh and not nl and zz["dir"] != 1:
+                if zz["dir"] == -1 and zz["ext"]:
+                    zz["lows"].append(zz["ext"])   # the down leg's low is now a swing low
+                zz["dir"], zz["ext"] = 1, (i, b["h"])
+            elif nl and not nh and zz["dir"] != -1:
+                if zz["dir"] == 1 and zz["ext"]:
+                    zz["highs"].append(zz["ext"])
+                zz["dir"], zz["ext"] = -1, (i, b["l"])
+            elif zz["dir"] == 1 and b["h"] > zz["ext"][1]:
+                zz["ext"] = (i, b["h"])
+            elif zz["dir"] == -1 and b["l"] < zz["ext"][1]:
+                zz["ext"] = (i, b["l"])
         if mode == "ifvg" and i >= 2:  # every gap in the session, to watch for a close through it
             a, c2 = D[i - 2], D[i]
             if a["h"] < c2["l"]:
@@ -183,6 +217,36 @@ def run(D, st, S, m, max_setups):
                     gaps.remove(g)
                     new = open_("short", b["c"], max(x["h"] for x in D[g["k"] - 2:i + 1]), i, i + 1)
                     break
+        elif mode in HTF_TFS:  # a dip into a higher-timeframe zone that closes back out: in at the close
+            for tf, kind, d, top, bot, since in Z.snapshot(b["t"] - 300):
+                if tf not in HTF_TFS[mode] or (tf, top, bot) in used:
+                    continue
+                if d == "up" and b["l"] <= top and b["c"] > top and b["l"] > bot:
+                    new = open_("long", b["c"], bot, i, i + 1)
+                elif d == "down" and b["h"] >= bot and b["c"] < bot and b["h"] < top:
+                    new = open_("short", b["c"], top, i, i + 1)
+                if new:
+                    used.add((tf, top, bot))
+                    new["zone"] = {"tf": tf, "kind": kind, "top": round(top, 2), "bottom": round(bot, 2)}
+                    break
+        elif mode == "msbob":
+            H, L = zz["highs"], zz["lows"]
+            if H and L and L[-1][0] > H[-1][0] and ("bu", H[-1][0]) not in used:
+                h1, l0 = H[-1], L[-1]
+                if b["c"] > h1[1] + FIB * (h1[1] - l0[1]):
+                    used.add(("bu", h1[0]))
+                    for j in range(i - 1, l0[0] - 1, -1):   # the last down candle of the leg up: the bullish order block
+                        if _bear(D[j]) and D[j]["h"] < b["c"]:
+                            pend[:] = [{"side": "long", "entry": D[j]["h"], "stop": D[j]["l"], "until": i + MAX_WAIT}]
+                            break
+            if H and L and H[-1][0] > L[-1][0] and ("be", L[-1][0]) not in used:
+                l1, h0 = L[-1], H[-1]
+                if b["c"] < l1[1] - FIB * (h0[1] - l1[1]):
+                    used.add(("be", l1[0]))
+                    for j in range(i - 1, h0[0] - 1, -1):
+                        if _bull(D[j]) and D[j]["l"] > b["c"]:
+                            pend[:] = [{"side": "short", "entry": D[j]["l"], "stop": D[j]["h"], "until": i + MAX_WAIT}]
+                            break
         elif mode == "msb":
             if len(swh) >= 2 and swh[-1][1] < swh[-2][1] and b["c"] > swh[-1][1] and ("h", swh[-1][0]) not in used and swl:
                 used.add(("h", swh[-1][0]))

@@ -8,6 +8,8 @@ the researchers try ideas on top of it that the method lab does not cover:
   calm     skip days whose opening range is wider than usual (the median of the 30 days before)
   wild     only trade days whose opening range is wider than usual
   early    only take signals in the first half of the entry window
+  htf      only trade the side of the newest 1h/4h FVG/iFVG zone (made or flipped) before the open:
+           the bias from the user's TradingView FVG/iFVG zones (desk/zones.py)
 
 Every idea is replayed on the team's past days and compared with the team's plain method, after the
 spread. The days are split in two: the earlier half to find what helps, the later half to check it on
@@ -33,6 +35,7 @@ STUDIES = {
     "calm": "skips days with a wider opening range than usual",
     "wild": "only trades days with a wider opening range than usual",
     "early": "only takes signals in the first half of the entry window",
+    "htf": "only trades the side of the newest 1h/4h FVG/iFVG zone (your TradingView zones)",
 }
 MIN_TRADES = 12
 MIN_GAIN = 0.10
@@ -68,6 +71,16 @@ def adjust(study, D, day, S, m, dirs, order, past_d):
         if wide == (study == "calm"):
             return S, m, "today's opening range is %s than usual" % ("wider" if wide else "narrower")
         return S, m, None
+    if study == "htf":
+        import zones
+        Z = zones.get(S)
+        d = Z.bias(D[0]["t"]) if Z and D else None
+        if d is None:
+            return S, m, None
+        side = "long" if d == "up" else "short"
+        if m.get("sides", "both") not in ("both", side):
+            return S, m, "the zones and the method want opposite sides today"
+        return S, dict(m, sides=side), None
     if study == "early":
         return dict(S, entry_until=orb + max(1, (S["entry_until"] - orb) // 2)), m, None
     return S, m, None

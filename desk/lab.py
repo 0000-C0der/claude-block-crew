@@ -9,8 +9,9 @@ Every desk run, a team replays its past sessions with every method in the grid:
   sides    buys and sells, buys only, or sells only
   max      1 or 3 signals a session
 
-That is 288 methods, plus 90 smart-money ones (desk/smc.py: liquidity sweep, FVG, inverse
-FVG, order block, market structure break; 3 ranges x targets 1.5/2/3R x 1 or 3 a session). With that many tries one of them always looks great on the past by luck,
+That is 288 methods, plus 144 smart-money ones (desk/smc.py: liquidity sweep, FVG, inverse
+FVG, order block, market structure break, the 1h/4h/daily and the 15m/1h FVG/iFVG zones and
+MSB-OB from the user's TradingView chart; 3 ranges x targets 1.5/2/3R x 1 or 3 a session). With that many tries one of them always looks great on the past by luck,
 so the best-looking one proves nothing. The test that counts is walk-forward: on each day,
 the team picks the method that was best on the days before it only, and plays that pick on a
 day it has not seen. A method "works" only if those unseen days, after the spread, add up:

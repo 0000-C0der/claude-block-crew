@@ -93,11 +93,15 @@ def fetch_bars():
         bs = spot.bars()
     except Exception:
         bs = []
+    import zones
     if len(bs) > 2000 and spot.fresh(bs):
         SOURCE.update(name=SPOT_SOURCE, spot=True)
+        zones.load(bs)   # the higher-timeframe FVG/iFVG zones (desk/zones.py)
         return bs
     SOURCE.update(name="COMEX gold futures GC=F (spot gold was not current this run), 5-minute bars, about 10 minutes behind", spot=False)
-    return fetch_futures()
+    bs = fetch_futures()
+    zones.load(bs)
+    return bs
 
 
 def fetch_futures():

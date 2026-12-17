@@ -284,7 +284,19 @@ def spot_cfd(out):
     k = last[4] / out["price"] if out.get("price") else 1
     return dict(out, price=r2(last[4]), prev=r2(prev) if prev else out["prev"], price_time=last[0] + 300,
                 candles=[[b[0], r2(b[1]), r2(b[2]), r2(b[3]), r2(b[4])] for b in bs[-96:]],
+                zones=_zones(last[4], bs),
                 ratio=round(out["ratio"] * k, 5), source="spot gold XAU/USD (Twelve Data); levels are GLD levels x ratio")
+
+
+def _zones(price, bs):
+    """The FVG/iFVG zones live now near the price (desk/zones.py), for the app's chart and the agents."""
+    import zones
+    try:
+        if not zones.INDEX.get("gold"):
+            zones.load(bs)
+        return zones.live("gold", price=price)
+    except Exception:
+        return []
 
 
 def lock_day(path):
