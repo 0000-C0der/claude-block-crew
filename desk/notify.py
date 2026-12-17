@@ -95,6 +95,8 @@ def events(old, new):
             how = {"target": "TP hit ✅", "stop": "SL hit ❌"}.get(s["outcome"], "closed at session end")
             if s["outcome"] == "stop" and not s.get("R"):
                 how = "stopped at the entry (learned exit) ⚖️"
+            elif s["outcome"] == "stop" and s.get("be_stop") is not None and (s.get("R") or -1) > -1:
+                how = "out on a structure break (learned exit) ⚖️"
             out.append(f"{name} #{s.get('n')} {side(s).lower()}: {how} at {usd(s['exit'])} · "
                        f"{rr(s.get('R') or 0)} ({money(pnl(s, s['exit']))})")
         # open trade moved by at least half a risk unit since the last run

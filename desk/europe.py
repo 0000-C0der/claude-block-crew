@@ -34,7 +34,7 @@ from zoneinfo import ZoneInfo
 
 import smc
 from lab import search
-from learn import EXITS, advice, learn
+from learn import EXITS, advice, learn, protect, re_step, re_watch, stop_R
 
 OR_BARS = 3
 REPLAYS, BAND_PATHS, WINDOW = 10000, 2000, 2
@@ -167,17 +167,6 @@ def levels(hi, lo, entry, st, side="long", fade=False):
     return stop, entry + st["target_r"] * risk, risk
 
 
-def breakeven(cur, b, st):
-    """The team's proven exit lesson (desk/learn.py): once a trade is st["be"] x risk in profit,
-    its stop moves to the entry, counted from the next bar. Without the lesson nothing changes."""
-    be = st.get("be")
-    if not be or cur.get("be"):
-        return
-    up = cur["side"] == "long"
-    if (b["h"] - cur["entry"] if up else cur["entry"] - b["l"]) >= be * cur["risk"]:
-        cur["stop0"], cur["stop"], cur["be"] = cur["stop"], cur["entry"], True
-
-
 DEFAULT_METHOD = {"range": OR_BARS, "mode": "breakout", "sides": "both", "max": MAX_SETUPS}
 
 
@@ -199,12 +188,22 @@ def run_rule(D, st, S=LONDON, max_setups=MAX_SETUPS, m=None):
     hi = max(b["h"] for b in D[:orb])
     lo = min(b["l"] for b in D[:orb])
     s = {"high": hi, "low": lo, "status": "waiting", "signals": [], "armed": True}
-    cur = None
+    cur, watch = None, None
     for i in range(orb, len(D)):
         b = D[i]
         if cur is None:
             if len(s["signals"]) >= max_setups or i >= S["entry_until"]:
                 break
+            if watch:  # the re-entry lesson: a structure break the first trade's way after a protective stop
+                got = re_step(watch, b)
+                if got == "gone":
+                    watch = None
+                elif got:
+                    entry, stop = got
+                    cur = {"n": len(s["signals"]) + 1, "side": watch["side"], "bar": i + 1, "chk": i + 1, "entry": entry,
+                           "stop": stop, "target": watch["target"], "risk": abs(entry - stop), "re": watch["after"]}
+                    watch = None
+                    continue
             if not s["armed"]:  # after a signal: wait for a close back inside the range
                 s["armed"] = lo <= b["c"] <= hi
                 continue
@@ -227,13 +226,16 @@ def run_rule(D, st, S=LONDON, max_setups=MAX_SETUPS, m=None):
             hit_stop, hit_target = b["h"] >= cur["stop"], b["l"] <= cur["target"]
         if hit_stop or hit_target:
             if hit_stop:
-                cur.update(status="stop", exit=cur["stop"], R=0.0 if cur.get("be") else -1.0)
+                cur.update(status="stop", exit=cur["stop"], R=stop_R(cur))
+                if st.get("rebreak") and cur.get("be") and not cur.get("re"):
+                    watch = re_watch(cur, b)
             else:
-                cur.update(status="target", exit=cur["target"], R=st["target_r"])
+                sg = 1 if cur["side"] == "long" else -1
+                cur.update(status="target", exit=cur["target"], R=round(sg * (cur["target"] - cur["entry"]) / cur["risk"], 4))
             s["signals"].append(cur)
             cur, s["armed"] = None, False
         else:
-            breakeven(cur, b, st)
+            protect(cur, b, st, D, i)
     if cur and len(D) >= S["bars"]:
         c = D[S["last"]]["c"]
         sgn = 1 if cur["side"] == "long" else -1
@@ -357,7 +359,7 @@ def _team(S, st, now, bars):
     if lk and lk.get("day") == day and isinstance(lk.get("m"), dict):
         m = dict(lk["m"])
     o = S.get("order", ORDER.get(S["name"], 0))
-    runs = [dict(run_rule(D, st, S, m=m), day=d, bars=D, last=S["last"], order=o) for d, D in full]
+    runs = [dict(run_rule(D, st, S, m=m), day=d, bars=D, last=S["last"], until=S["entry_until"], order=o) for d, D in full]
     dirs = {(d, o): ("up" if D[-1]["c"] >= D[0]["o"] else "down") for d, D in full}
     _TEAM[key] = out = {"day": day, "days": days, "past_d": past_d, "lab": lab, "m": m, "runs": runs, "dirs": dirs}
     return out
@@ -410,13 +412,15 @@ def session_desk(S, st, now_utc=None, bars=None):
     sigs = [x for r in runs for x in r["signals"]]
     lessons = learn(runs, crew=crew, handoff_now=handoff(dirs, day, o), now_key=(day, o))
     runs = [{k: v for k, v in x.items() if k != "bars"} for x in runs]
-    be = (lessons.get("exits") or {}).get("use_be")
+    ex = lessons.get("exits") or {}
+    be, kind = ex.get("use_be"), ex.get("use_kind") or "entry"
+    reb = bool((ex.get("reentry") or {}).get("use"))
     lk = DAY_LOCK.get(name)
     if lk and lk.get("day") == day and "be" in lk and lk["be"] in {v for k, v in EXITS}:  # a rule no longer offered is dropped
-        be = lk["be"]
-    base["day_rules"] = {"m": m, "be": be}
-    if be:  # a proven exit lesson: today's trades move their stop to the entry at +be R
-        st = dict(st, be=be)
+        be, kind, reb = lk["be"], lk.get("kind") or "entry", bool(lk.get("re"))
+    base["day_rules"] = {"m": m, "be": be, "kind": kind if be else None, "re": reb and bool(be)}
+    if be:  # a proven exit lesson: today's trades move their stop at +be R (to the entry, or under the entry's swing)
+        st = dict(st, be=be, be_kind=kind, rebreak=reb)
     history = _hist(sigs, len(past))
     history["long"] = _hist([h for h in sigs if h["side"] == "long"], len(past))
     history["short"] = _hist([h for h in sigs if h["side"] == "short"], len(past))
@@ -451,6 +455,9 @@ def session_desk(S, st, now_utc=None, bars=None):
              "target": r2(x["target"]), "flat_by": S["flat_txt"], "stop_label": mst["stop_rule"]}
         if x.get("be"):
             t["be_stop"] = r2(x["stop"])
+            t["be_kind"] = x.get("be_kind") or "entry"
+        if x.get("re"):
+            t["re"] = x["re"]  # a re-entry on the structure break after signal #re
         t.update(S.get("size", size)(x["entry"], stop, st))
         return t
 

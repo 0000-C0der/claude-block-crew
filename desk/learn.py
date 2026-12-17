@@ -22,7 +22,13 @@
 2. How did it go?  Every finished signal is also reviewed bar by bar: how far it went in
    the team's favour (MFE) and against it (MAE) before it ended. A loser that was first
    +1R in profit is a different lesson from one that never worked. From that the team
-   tests exit rules on its past signals: move the stop to the entry at +1R.
+   tests exit rules on its past signals: move the stop to the entry at +1R, or (the lesson
+   from trades the entry stop took out right before the target came) move it only under the
+   entry's own swing at +1R, so the trade is closed on a structure break, not on a retest of
+   the entry. It also counts how often a protective stop-out reached the target later anyway,
+   and tests a re-entry: after a protective stop-out, a higher low that holds above the first
+   stop and a close through the pullback's high (a structure break the trade's way) takes the
+   trade again, stop under that higher low, same target (used once it earned it on past days).
 
 3. The crew works together.  Each team also learns from the other two teams' signals: their
    pooled memory gives crew lessons for facts the team has no lesson of its own on yet (a crew
@@ -50,9 +56,13 @@ EARLY_BARS = 15        # entry within 60 minutes after the 15-minute range: "fir
 AVOID, FAVOUR = -0.25, 0.25
 HALF_LIFE = 30         # sessions: a lesson from 30 sessions ago counts half
 SPIKE = 3.0            # a candle this many times the usual 5-minute range is "news-size"
-EXITS = (("standard", None), ("be1", 1.0))   # the user chose +1R (Dec 16); +0.5R is no longer tried
+EXITS = (("standard", None), ("be1", 1.0), ("struct1", 1.0))   # the user chose +1R (Dec 16); +0.5R is no longer tried
+EXIT_KIND = {"be1": "entry", "struct1": "struct"}  # where the stop goes at +1R: the entry, or the entry's structure low/high
 EXIT_LABEL = {"standard": "keep the stop where it is", "be05": "stop to the entry at +0.5R",
-              "be1": "stop to the entry at +1R"}
+              "be1": "stop to the entry at +1R",
+              "struct1": "stop under the entry's swing at +1R (out only on a structure break)"}
+RE_MIN_RR = 0.75   # a re-entry needs the first target at least this many of its own risks away
+RE_N, RE_AVG, RE_T = 10, 0.2, 1.0  # a re-entry on a structure break is used once it earned this on past days
 EXIT_N, EXIT_GAIN = 30, 0.03
 
 FACTS = [  # (id, label, condition)
@@ -168,14 +178,26 @@ def balanced(rules, k=6):
     return sorted(good + bad, key=lambda x: -abs(weight(x)))
 
 
-def replay(D, sig, be, last):
-    """Bar-by-bar review of one finished signal: (R with the stop moved to the entry at +be R,
-    or the standard exit if be is None; MFE and MAE in R before it ended)."""
+def struct_level(D, i0, i, up, stop0):
+    """The entry's structure: the lowest low (buy) or highest high (sell) from the entry candle
+    through bar i, never past the first stop. The trade is only wrong once that swing breaks."""
+    xs = [b["l"] if up else b["h"] for b in D[i0:i + 1] if b]
+    if not xs:
+        return stop0
+    return max(min(xs), stop0) if up else min(max(xs), stop0)
+
+
+def replay(D, sig, be, last, kind="entry", full=False):
+    """Bar-by-bar review of one finished signal: (R with the stop moved at +be R, to the entry
+    (kind "entry") or under the entry's swing (kind "struct"), or the standard exit if be is None;
+    MFE and MAE in R before it ended). With full=True also (exit bar, exit price, moved?, "stop"/"target"/"close")."""
     up = sig["side"] == "long"
     e, stop, tgt = sig["entry"], sig["stop"], sig["target"]
-    risk = abs(e - stop)
+    stop0, risk = stop, abs(e - stop)
     if not D or risk <= 0:
         return None
+    sg = 1 if up else -1
+    i0 = max(0, sig.get("chk", sig.get("bar", 1)) - 1)   # the entry candle
     moved, mfe, mae = False, 0.0, 0.0
     for i in range(sig.get("chk", sig["bar"]), min(len(D), last + 1)):
         b = D[i]
@@ -186,17 +208,96 @@ def replay(D, sig, be, last):
         hs = b["l"] <= stop if up else b["h"] >= stop
         ht = b["h"] >= tgt if up else b["l"] <= tgt
         if hs:  # the stop first when a bar touches both (as the desk counts it)
-            mae = max(mae, min(adv, 0 if moved else 1))
-            return (0.0 if moved else -1.0), round(mfe, 2), round(mae, 2)
+            r = sg * (stop - e) / risk
+            mae = max(mae, min(adv, -r))
+            out = (round(r, 4), round(mfe, 2), round(mae, 2))
+            return out + (i, stop, moved, "stop") if full else out
         mae = max(mae, adv)
         if ht:
-            return (tgt - e) / risk * (1 if up else -1), round(max(mfe, fav), 2), round(mae, 2)
+            out = ((tgt - e) / risk * sg, round(max(mfe, fav), 2), round(mae, 2))
+            return out + (i, tgt, moved, "target") if full else out
         mfe = max(mfe, fav)
         if be is not None and not moved and fav >= be:
-            stop, moved = e, True
+            stop = e if kind == "entry" else struct_level(D, i0, i, up, stop0)
+            moved = True
     if len(D) > last and D[last]:
         c = D[last]["c"]
-        return (c - e) / risk * (1 if up else -1), round(mfe, 2), round(mae, 2)
+        out = ((c - e) / risk * sg, round(mfe, 2), round(mae, 2))
+        return out + (last, c, moved, "close") if full else out
+    return None
+
+
+def protect(cur, b, st, D, i):
+    """Live: the team's proven exit lesson on an open trade at bar i. Once it is st["be"] x risk in
+    profit, the stop moves (from the next bar) to the entry, or with st["be_kind"] == "struct" under
+    the entry's swing. Without the lesson nothing changes."""
+    be = st.get("be")
+    if not be or cur.get("be"):
+        return
+    up = cur["side"] == "long"
+    if (b["h"] - cur["entry"] if up else cur["entry"] - b["l"]) >= be * cur["risk"]:
+        cur["stop0"] = cur["stop"]
+        cur["stop"] = (struct_level(D, max(0, cur.get("chk", cur["bar"]) - 1), i, up, cur["stop"])
+                       if st.get("be_kind") == "struct" else cur["entry"])
+        cur["be"] = True
+        cur["be_kind"] = st.get("be_kind") or "entry"
+
+
+def stop_R(cur):
+    """R of a stop-out where the stop sits now (in the first risk): -1, 0 at the entry, in between under the swing."""
+    sg = 1 if cur["side"] == "long" else -1
+    return round(sg * (cur["stop"] - cur["entry"]) / cur["risk"], 4) if cur.get("be") else -1.0
+
+
+def re_watch(cur, b):
+    """Live: after a protective stop-out on bar b, watch for the structure break (as rebreak)."""
+    up = cur["side"] == "long"
+    return {"side": cur["side"], "stop0": cur.get("stop0", cur["stop"]), "target": cur["target"],
+            "ext": b["h"] if up else b["l"], "piv": b["l"] if up else b["h"], "after": cur["n"]}
+
+
+def re_step(w, b):
+    """One bar of the watch: (entry, stop) when the break comes, "gone" when the idea is gone, else None."""
+    up = w["side"] == "long"
+    w["piv"] = min(w["piv"], b["l"]) if up else max(w["piv"], b["h"])
+    if (w["piv"] <= w["stop0"]) if up else (w["piv"] >= w["stop0"]):
+        return "gone"
+    if (b["c"] > w["ext"]) if up else (b["c"] < w["ext"]):
+        risk = abs(b["c"] - w["piv"])
+        if risk <= 0 or (1 if up else -1) * (w["target"] - b["c"]) < RE_MIN_RR * risk:
+            return "gone"
+        return b["c"], w["piv"]
+    w["ext"] = max(w["ext"], b["h"]) if up else min(w["ext"], b["l"])
+    return None
+
+
+def rebreak(D, sig, j, last, until):
+    """After a protective exit at bar j (the stop had moved): the market pulls back, holds above the
+    first stop (a higher low for a buy) and then closes through the pullback's high: a structure break
+    the trade's way. In at that close, stop under the pullback's low, target the first target.
+    Returns (R of that re-entry, entry bar) or None when no clean re-entry came (or the target was under RE_MIN_RR of its risk away)."""
+    up = sig["side"] == "long"
+    sg = 1 if up else -1
+    stop0, tgt = sig["stop"], sig["target"]
+    b = D[j] if j < len(D) else None
+    if not b:
+        return None
+    ext, piv = (b["h"], b["l"]) if up else (b["l"], b["h"])   # the pullback's high and low (buy)
+    for i in range(j + 1, min(until, len(D))):
+        b = D[i]
+        if b is None:
+            continue
+        piv = min(piv, b["l"]) if up else max(piv, b["h"])
+        if (piv <= stop0) if up else (piv >= stop0):
+            return None   # the structure broke the other way: the idea is gone
+        if (b["c"] > ext) if up else (b["c"] < ext):
+            e2, risk = b["c"], abs(b["c"] - piv)
+            if risk <= 0 or sg * (tgt - e2) < RE_MIN_RR * risk:
+                return None
+            s2 = {"side": sig["side"], "entry": e2, "stop": piv, "target": tgt, "bar": i + 1, "chk": i + 1}
+            r = replay(D, s2, None, last)
+            return (round(r[0], 4), i) if r else None
+        ext = max(ext, b["h"]) if up else min(ext, b["l"])
     return None
 
 
@@ -223,6 +324,8 @@ def _how(s, mfe, mae):
     if s["status"] == "stop":
         if s.get("be"):
             return "stopped at the entry after +%.1fR: no loss" % mfe
+        if s.get("be") and s["R"] > -1:
+            return "out on a structure break after +%.1fR (%+.1fR)" % (mfe, s["R"])
         return "gave back +%.1fR before the stop" % mfe if mfe >= 0.5 else "never worked (best +%.1fR)" % mfe
     return "closed at the session end, best +%.1fR" % mfe
 
@@ -287,6 +390,8 @@ def learn(runs, crew=None, handoff_now=None, now_key=None):
     mem, widths, test, reviews = [], [], [], []
     exit_rows = []   # per signal: (session index, {exit id: R})
     mfes = []
+    missed = {}      # per protective exit: how often the first target came later in the session anyway
+    re_rows = {}     # per protective exit: [(session index, R)] of re-entries on a structure break after it
     for k, d in enumerate(runs):
         wmid = statistics.median(widths) if len(widths) >= 10 else None
         rules = table(mem, k) if len(widths) >= MIN_DAYS else []
@@ -305,12 +410,22 @@ def learn(runs, crew=None, handoff_now=None, now_key=None):
                   "backed": [x["label"] for x in hit if x["verdict"] == "favour"]}
             D, last = d.get("bars"), d.get("last")
             if D and last is not None:
-                alt = {eid: replay(D, s, be, last) for eid, be in EXITS}
+                alt = {eid: replay(D, s, be, last, EXIT_KIND.get(eid, "entry"), full=True) for eid, be in EXITS}
                 if all(alt.values()):
                     exit_rows.append((k, {eid: v[0] for eid, v in alt.items()}))
-                    _, mfe, mae = alt["standard"]
+                    _, mfe, mae = alt["standard"][:3]
                     mfes.append((s["status"], mfe, mae, s["R"]))
                     rv.update(mfe=mfe, mae=mae, how=_how(s, mfe, mae))
+                    for eid, v in alt.items():  # a protective exit that the first target came after anyway
+                        if v[5] and v[6] == "stop":
+                            m = missed.setdefault(eid, [0, 0])
+                            m[0] += 1
+                            m[1] += alt["standard"][6] == "target"
+                    for eid, v in alt.items():
+                        if v[5] and v[6] == "stop":
+                            rb = rebreak(D, s, v[3], last, d.get("until", last))
+                            if rb:
+                                re_rows.setdefault(eid, []).append((k, rb[0]))
             reviews.append(rv)
             mem.append((f, s["R"], k))
             own_k.append((f, s["R"], (d["day"], d.get("order", 0))))
@@ -367,6 +482,18 @@ def learn(runs, crew=None, handoff_now=None, now_key=None):
                  "winners_dipped": sum(1 for m in mfes if m[0] == "target" and m[2] >= 0.5),
                  "winners": sum(1 for m in mfes if m[0] == "target"),
                  "rule": {"min_n": EXIT_N, "min_gain_R": EXIT_GAIN}}
+        # lesson from the trades the protective stop took out: did the first target come anyway?
+        pe = best if best != "standard" else max((e for e, _ in EXITS if e != "standard"), key=lambda e: per[e])
+        mi = missed.get(pe) or [0, 0]
+        exits["missed"] = {"exit": pe, "stopped": mi[0], "target_later": mi[1]}
+        # ... and would a re-entry on the structure break (a higher low, then a close through the pullback's high) have paid?
+        rr = [r for _, r in re_rows.get(pe, [])]
+        st_ = _stats(rr) if rr else None
+        re_ok = bool(st_ and st_["n"] >= RE_N and st_["avg_R"] >= RE_AVG and st_["t"] >= RE_T)
+        exits["reentry"] = {"exit": pe, "n": len(rr), "avg_R": st_["avg_R"] if st_ else None, "wins": st_["wins"] if st_ else 0,
+                            "t": st_["t"] if st_ else None, "proven": re_ok, "use": re_ok and proven and pe == best,
+                            "rule": {"min_n": RE_N, "min_avg_R": RE_AVG, "min_t": RE_T}}
+        exits["use_kind"] = EXIT_KIND.get(best) if proven else None
     allr = [s["R"] for d in runs for s in d["signals"]]
     recent = runs[-20:]
     c = ctxs[-1] if ctxs else {}

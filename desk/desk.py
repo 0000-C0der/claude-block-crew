@@ -299,7 +299,7 @@ def lock_day(path):
             x = w.get(key) or {}
             r = x.get("day_rules")
             if x.get("session") and x.get("day") and isinstance(r, dict):
-                DAY_LOCK[x["session"]] = {"day": x["day"], "m": r.get("m"), "be": r.get("be")}
+                DAY_LOCK[x["session"]] = {"day": x["day"], "m": r.get("m"), "be": r.get("be"), "kind": r.get("kind"), "re": r.get("re")}
 
 
 def keep_newer(row, path):
@@ -461,6 +461,8 @@ def main():
             word = {"target": "TP hit", "stop": "SL hit", "close": "closed at session end"}[res["outcome"]]
             if res["outcome"] == "stop" and not res.get("R"):
                 word = "stopped at the entry (learned exit)"
+            elif res["outcome"] == "stop" and res.get("be_stop") is not None and res.get("R", -1) > -1:
+                word = "out on a structure break (learned exit)"
             side = "sell" if res.get("side") == "short" else "buy"
             status = f"#{res.get('n') or 1} {side} · {word} ({res['R']:+g}R)"
             if e.get("status") == "waiting":

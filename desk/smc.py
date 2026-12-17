@@ -20,6 +20,8 @@ method, walk-forward on unseen days; a team only trades one if it holds up there
          low) breaks the structure: trade with the break at the close; stop past the last swing
 """
 
+from learn import protect, re_step, re_watch, stop_R
+
 MODES = ("sweep", "fvg", "ifvg", "ob", "msb")
 MIN_RISK = 1.0      # $ per ounce: tighter stops are noise on 5-minute gold
 MAX_WAIT = 24       # bars a waiting gap or block stays valid (2 hours)
@@ -57,7 +59,7 @@ def run(D, st, S, m, max_setups):
     hi = max(b["h"] for b in D[:orb])
     lo = min(b["l"] for b in D[:orb])
     s = {"high": hi, "low": lo, "status": "waiting", "signals": [], "armed": True}
-    cur = None
+    cur, watch = None, None
     pend = []        # waiting limit orders: {"side", "entry", "stop", "until"}
     gaps = []        # ifvg: gaps not yet closed through: {"dir", "top", "bottom", "k"}
     swh, swl = [], []  # confirmed swing highs / lows: (bar, level)
@@ -102,16 +104,26 @@ def run(D, st, S, m, max_setups):
             hs = b["l"] <= cur["stop"] if up else b["h"] >= cur["stop"]
             ht = b["h"] >= cur["target"] if up else b["l"] <= cur["target"]
             if hs:
-                close(cur, "stop", cur["stop"], 0.0 if cur.get("be") else -1.0)
+                close(cur, "stop", cur["stop"], stop_R(cur))
+                if st.get("rebreak") and cur.get("be") and not cur.get("re"):
+                    watch = re_watch(cur, b)
                 cur = None
             elif ht:
                 close(cur, "target", cur["target"], R)
                 cur = None
             else:
-                be = st.get("be")
-                if be and not cur.get("be") and (b["h"] - cur["entry"] if up else cur["entry"] - b["l"]) >= be * cur["risk"]:
-                    cur["stop"], cur["be"] = cur["entry"], True
+                protect(cur, b, st, D, i)
             continue
+        if watch and len(s["signals"]) < max_setups and i < S["entry_until"]:  # the re-entry lesson
+            got = re_step(watch, b)
+            if got == "gone":
+                watch = None
+            elif got:
+                entry, stop = got
+                cur = {"n": len(s["signals"]) + 1, "side": watch["side"], "bar": i + 1, "chk": i + 1, "entry": entry,
+                       "stop": stop, "target": watch["target"], "risk": abs(entry - stop), "kind": KIND[mode], "re": watch["after"]}
+                watch = None
+                continue
         if len(s["signals"]) >= max_setups or i >= S["entry_until"]:
             continue
         # waiting limit orders (fvg, ob): filled when the price comes back
