@@ -119,6 +119,7 @@ h1{font:700 clamp(22px,3.6vw,34px)/1 Sora,system-ui,sans-serif;margin:0;color:va
 .bk{grid-template-columns:1.4fr 1fr 1fr}.bk .main b{font-size:clamp(24px,3.4vw,32px)}
 .prop em{font-style:normal;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.05em}.prop .pt{font:600 20px Sora,sans-serif}.prop p{margin:0}.prop .row .btn{flex:1}
 .bsum{margin:2px 0 0;color:var(--mute);font-size:15px}
+.bk.tok{margin-top:12px}.bk.tok .main b{font-size:clamp(20px,2.8vw,26px)}
 .seg button{display:grid;place-items:center;gap:0;min-height:58px;font-size:17px;border-radius:12px}.seg button small{font:500 13px Inter,sans-serif;opacity:.8}
 .ofs label{gap:4px}.ofs small{color:var(--mute);font-size:12px}.ofs input{border-radius:10px}
 .step{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;gap:4px}.step button{min-height:44px;border-radius:10px;border:1px solid #ffffff26;background:#ffffff0a;color:var(--ink);font:600 20px Inter,sans-serif;cursor:pointer}.step input{text-align:center;min-width:0;-moz-appearance:textfield}.step input::-webkit-inner-spin-button,.step input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
@@ -904,8 +905,9 @@ function drawProps(){
   el.innerHTML=`<div class="wh"><h2>Trade signals${live?` <span class="bdg">${live} ${AUTO==='off'?'waiting':'being taken'}</span>`:''}</h2> <span>${db?'':' · taking trades needs the app version'}</span></div>${rows}`;
   const bar=$('sigbar');bar.hidden=!live||AUTO!=='off';if(live&&AUTO==='off')bar.innerHTML=`<i class="tglv"></i>${live} signal${live>1?'s':''} waiting for your OK · Review`;
   drawBank();}
-function bankStats(){
-  const set=D.settings||{},start=+set.budget||2500,done=trades.filter(t=>['stop','target','flat','closed'].includes(t.status)),open=trades.filter(t=>t.status==='open');
+const isTok=t=>t.team==='XAU-A'&&!t.own; // Tokyo trades run on their own account (same $ start as the main one)
+function bankStats(acct){
+  const inA=acct==='tokyo'?isTok:t=>!isTok(t),set=D.settings||{},start=+set.budget||2500,done=trades.filter(t=>inA(t)&&['stop','target','flat','closed'].includes(t.status)),open=trades.filter(t=>inA(t)&&t.status==='open');
   const pnl=t=>+t.pnl||0,win=done.filter(t=>pnl(t)>0),loss=done.filter(t=>pnl(t)<0);
   const prof=win.reduce((a,t)=>a+pnl(t),0),lost=loss.reduce((a,t)=>a+pnl(t),0),net=prof+lost;
   const live=open.reduce((a,t)=>a+pnlOpen(t),0);
@@ -934,6 +936,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-jt]');if(!
 function drawBank(){ // the practice account: balance, today, open trades, and every trade you took
   drawAll();
   const {start,done,open,pnl,win,loss,prof,lost,net,live,day,margin}=bankStats();
+  const TK=bankStats('tokyo'),tkd=TK.done.filter(t=>t.day===lonParts(Date.now()).date);
   const cl=n=>n>0?'up':n<0?'down':'';
   const wl=trades.filter(t=>t.status==='pending').map(t=>`<span class="o">
       <em><i class="tglv"></i>Working · ${esc(ORDT[t.order_type]||'Limit')}</em><b>at ${usd(t.entry)}</b>
@@ -960,7 +963,13 @@ function drawBank(){ // the practice account: balance, today, open trades, and e
    </div>
    ${(tt=>tt.length?`<p class="bday">Today <b class="${cl(day)}">${money(day)}</b> = ${tt.map(t=>`${t.own?'my own':esc(SHORT[t.team]||'')+(t.sig>1?' #'+t.sig:' #1')} ${esc(tst(t))} <b class="${cl(pnl(t))}">${money(pnl(t))}</b>`).join(' · ')}${open.length?` · open <b class="${cl(live)}">${money(live)}</b>`:''}</p>`:'')(done.filter(t=>t.day===lonParts(Date.now()).date).slice().reverse())}
    <p class="bsum">${done.some(t=>t.day===lonParts(Date.now()).date)?'All time':`Today <b class="${cl(day)}">${money(day)}</b>`} · <span class="up">${money(prof)}</span> won · <span class="down">${money(lost)}</span> lost · ${done.length+open.length} trade${done.length+open.length===1?'':'s'}${done.length?` · ${Math.round(win.length/done.length*100)}% win rate`:''}</p>
-   <div class="tabs btabs" role="tablist" aria-label="Your positions, orders and history">${[['positions','Positions',open.length],['orders','Orders',trades.filter(t=>t.status==='pending').length],['history','History',done.length]].map(([k,v,n])=>`<button type="button" role="tab" data-btab="${k}" aria-selected="${BTAB===k}">${v}${n?` <i>${n}</i>`:''}</button>`).join('')}</div>
+   <div class="bk tok">
+    <div class="main"><small>Tokyo balance</small><b>${usd(TK.start+TK.net)}</b></div>
+    <div><small>Tokyo total</small><b class="${cl(TK.net)}">${money(TK.net)}</b></div>
+    ${TK.open.length?`<div><small>Tokyo open</small><b class="${cl(TK.live)}">${money(TK.live)}</b></div>`:`<div><small>Tokyo today</small><b class="${cl(TK.day)}">${money(TK.day)}</b></div>`}
+   </div>
+   <p class="bsum">Tokyo · <span class="up">${money(TK.prof)}</span> won · <span class="down">${money(TK.lost)}</span> lost · ${TK.done.length+TK.open.length} trade${TK.done.length+TK.open.length===1?'':'s'}${TK.done.length?` · ${Math.round(TK.win.length/TK.done.length*100)}% win rate`:''}${tkd.length?` · today ${tkd.slice().reverse().map(t=>`#${t.sig||1} ${esc(tst(t))} <b class="${cl(pnl(t))}">${money(pnl(t))}</b>`).join(' · ')}`:''}</p>
+   <div class="tabs btabs" role="tablist" aria-label="Your positions, orders and history">${[['positions','Positions',open.length],['orders','Orders',trades.filter(t=>t.status==='pending').length],['history','History',done.length+TK.done.length]].map(([k,v,n])=>`<button type="button" role="tab" data-btab="${k}" aria-selected="${BTAB===k}">${v}${n?` <i>${n}</i>`:''}</button>`).join('')}</div>
    ${stuck.length?`<p class="warn">! Live gold prices are off${LGerr?' ('+esc(LGerr)+')':''}, so your open trade can't be checked for its stop or target right now.</p>`:''}
    ${BTAB!=='orders'&&tradePick()?'<div class="tg" id="tg"></div>':''}${tl?`<div class="tl" aria-label="${BTAB==='orders'?'Your working orders':'Your trades, newest first. Tap one to see its chart.'}">${tl}</div>`:`<p class="note">${BTAB==='positions'?'No open positions.':BTAB==='orders'?'No working orders. Use + New trade, then At a price.':'No closed trades yet.'} Take a signal when the crew finds one, or tap + New trade.</p>`}
    ${db?'':'<p class="note">Trades need the app version.</p>'}`;
@@ -1196,7 +1205,8 @@ function factSheet(){const now=new Date(),tz=z=>now.toLocaleTimeString('en-GB',{
   return [`Time now: ${now.toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'})} for the user, ${tz('Europe/London')} London, ${tz('America/New_York')} New York, ${now.toLocaleDateString('en-US',{timeZone:'America/New_York',weekday:'long'})}.`,
     `Gold ${goldOpen()?'is trading':'is closed'}; price now ${px!=null?usd(px):'unknown'}${LG?' (live spot)':' (from the last desk run)'}. Desk run data is ${age==null?'missing':age+' minutes old'}.`,
     ...GOLDS.map(teamFacts),
-    `User's practice account: balance ${usd(B.start+B.net)}, today ${money(B.day)}, profits ${money(B.prof)}, losses ${money(B.lost)}, ${B.done.length} closed trades (${B.win.length} won, ${B.loss.length} lost), ${B.open.length} open.`].join('\n');}
+    (T=>`Tokyo team's own practice account (Tokyo trades only, not in the main balance): balance ${usd(T.start+T.net)}, today ${money(T.day)}, ${T.done.length} closed trades (${T.win.length} won, ${T.loss.length} lost), ${T.open.length} open.`)(bankStats('tokyo')),
+    `User's main practice account (all trades except Tokyo's): balance ${usd(B.start+B.net)}, today ${money(B.day)}, profits ${money(B.prof)}, losses ${money(B.lost)}, ${B.done.length} closed trades (${B.win.length} won, ${B.loss.length} lost), ${B.open.length} open.`].join('\n');}
 function checkNums(reply,known){ // gold prices the agent quotes must be in the data the app gave it
   const have=(String(known).match(/\d[\d,]*\.?\d*/g)||[]).map(v=>+v.replace(/,/g,'')).filter(v=>v>=1000&&v<100000);
   const said=(String(reply).match(/\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d{4,5}(?:\.\d+)?/g)||[]).map(v=>+v.replace(/,/g,'')).filter(v=>v>=1000&&v<100000);
@@ -1887,6 +1897,7 @@ function briefSlides(){const B=bankStats(),px=pxNow(),cl=n=>n>0?'up':n<0?'down':
   out.push(`<p class="kick">Your desk · ${esc(now.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'short'}))}</p><h3>${hi}</h3>
     <p class="note" style="margin:0">Practice balance</p><div class="big ${cl(B.net)}" data-count="${(B.start+B.net).toFixed(2)}">${usd(B.start+B.net)}</div>
     <div class="ln"><small>Today</small><b class="${cl(B.day)}">${money(B.day)}</b></div>
+    ${(T=>`<div class="ln"><small>Tokyo balance</small><b class="${cl(T.net)}">${usd(T.start+T.net)}</b></div>`)(bankStats('tokyo'))}
     ${B.open.length?`<div class="bopen"><p class="kick">Open trades · ${B.open.length}</p>${B.open.map(t=>{const v=pnlOpen(t);
       return `<div class="ln"><span><b class="${t.side==='short'?'down':'up'}">${BS(t).toUpperCase()}</b> <small>${esc(t.own?'my own':SHORT[t.team]||t.session||'')} · ${QT(t)} · in ${usd(t.entry)} · SL ${usd(t.stop)}${+t.target>0?' · TP '+usd(t.target):''}</small></span><b class="${cl(v)}">${v==null?'–':money(v)}</b></div>`;}).join('')}</div>`
       :`<div class="ln"><small>Open trades</small><b>none</b></div>`}
