@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de" data-side="green"><head><meta charset="utf-8">
-<title>Held &amp; Maul Kombucha</title>
-<meta name="claude:search" content="Deutschsprachige Website der kleinen Kombucha-Marke Held & Maul. Besucher wechseln zwischen einem grünen Tab mit alkoholfreiem Kombucha und einem roten Tab mit alkoholischen und süßeren Sorten, stöbern durch die Sorten, sehen, wie gebraut wird, und lesen häufige Fragen. Illustrierte Küche, die vom Tag zum Abend wechselt. Landingpage, Produktseite, kombucha brand website in German.">
+<title>Stillwild Kombucha</title>
+<meta name="claude:search" content="Deutschsprachige Website der kleinen Kombucha-Marke Stillwild. Besucher wechseln zwischen Still (grün, alkoholfrei), Wild (rot, mit Alkohol oder süßer) und einem Tab mit erfundenen Beispielbewertungen, stöbern durch die Sorten, sehen, wie gebraut wird, und finden die Kontakt-E-Mail. Illustrierte Küche, die vom Tag zum Abend wechselt. Landingpage, Produktseite, kombucha brand website in German.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Gabarito:wght@600;700&display=swap">
 <style>
@@ -70,22 +70,38 @@ details{border-bottom:1px solid var(--line)}summary{cursor:pointer;font-weight:6
 footer{background:var(--wall);color:var(--wall-ink);padding-block:clamp(40px,5vw,64px);transition:background .4s}
 footer .in{display:flex;flex-wrap:wrap;gap:24px;align-items:end;justify-content:space-between}
 footer .brand{font-size:clamp(38px,6vw,68px);white-space:normal}footer p{margin-top:10px}
-@media(max-width:1000px){.links{display:none}.shelf{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.brand small{display:block;font:500 14px/1.3 Figtree,sans-serif;margin-top:3px}footer .brand small{font-size:19px;margin-top:10px}
+.mail a{display:inline-block;padding-block:10px;font-weight:600;font-size:clamp(17px,2vw,21px);text-underline-offset:5px}
+[data-side=red] .tabs a[aria-current]{color:#a5182a}
+[data-view=reviews] .shop,html:not([data-view=reviews]) .revs{display:none}
+.sum{background:var(--wall);color:var(--wall-ink);padding-block:clamp(36px,5vw,72px)}
+.sum .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px 56px;align-items:center}
+.sum h1+p{font-size:19px;margin-top:16px}.fake{background:var(--accent);color:var(--on-accent);padding:14px 18px;border-radius:14px;margin-top:22px}
+.score{display:grid;grid-template-columns:auto minmax(0,1fr);gap:28px;align-items:center}
+.score strong{display:block;font:700 clamp(64px,9vw,108px)/1 Gabarito,sans-serif}
+.bar{display:grid;grid-template-columns:62px minmax(0,1fr) 20px;gap:10px;align-items:center;font-size:15px;line-height:1.9}
+.bar i{height:10px;border-radius:9px;background:linear-gradient(var(--accent) 0 0) 0/var(--w) 100% no-repeat #0003}
+.stars{letter-spacing:2px;font-size:20px;line-height:1.2}
+.quotes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.quote{display:flex;flex-direction:column;gap:12px;margin:0;padding:24px;border-radius:22px}.quote p{font-size:18px;line-height:1.45}
+.quote footer{all:unset;display:block;margin-top:auto;font-size:15px}.quote footer b{display:block;font-weight:600}
+@media(max-width:1140px){.links{display:none}}
+@media(max-width:1000px){.quotes{grid-template-columns:repeat(2,minmax(0,1fr))}.shelf{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:680px){
-header .in{flex-wrap:wrap;padding-block:12px;gap:10px}.tabs{margin:0;width:100%}.tabs a{flex:1;justify-content:center;padding:0 8px}html{scroll-padding-top:130px}
-.hero .in,.head,.faq .in,.shelf{grid-template-columns:minmax(0,1fr)}.say{padding:24px 0 0}.say p{font-size:18px;margin:14px 0 22px}
+header .in{flex-wrap:wrap;padding-block:12px;gap:10px}.tabs{margin:0;width:100%}.tabs a{flex:1 1 auto;justify-content:center;padding:0 14px}html{scroll-padding-top:150px}
+.hero .in,.head,.faq .in,.shelf,.sum .in,.quotes{grid-template-columns:minmax(0,1fr)}.say{padding:24px 0 0}.say p{font-size:18px;margin:14px 0 22px}
 .item{height:250px;grid-template-columns:minmax(0,1fr) 80px}.item svg{width:80px}.lamp{display:none}ol{grid-template-columns:minmax(0,1fr);gap:26px}ol li{padding:0 0 0 24px;position:relative}ol i,ol li:first-child i,ol li:last-child i{position:absolute;left:0;top:0;bottom:-26px;width:8px;height:auto;margin:0;border-radius:0}ol li:last-child i{bottom:0}ol h3{margin-top:6px}
 .us svg{height:140px}.us{gap:0 8px}.us p{font-size:14px}.us>div{margin-inline:-4px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 </style></head><body>
 
 <header><div class="in">
-<a class="brand" href="#top">Held &amp; Maul</a>
-<nav class="links" aria-label="Bereiche"><a href="#flavours">Sorten</a><a href="#brewing">Brauen</a><a href="#us">Über uns</a><a href="#questions">Fragen</a></nav>
-<nav class="tabs" aria-label="Unsere zwei Sortimente"><a href="#green" aria-current="page">Alkoholfrei</a><a href="#red">Hard &amp; süß</a></nav>
+<a class="brand" href="#top">Stillwild Kombucha<small>Außen ruhig, innen lebendig.</small></a>
+<nav class="links" aria-label="Bereiche"><a href="#flavours">Sorten</a><a href="#brewing">Brauen</a><a href="#us">Über uns</a><a href="#questions">Fragen</a><a href="#kontakt">Kontakt</a></nav>
+<nav class="tabs" aria-label="Hauptbereiche"><a href="#green" aria-current="page">Still</a><a href="#red">Wild</a><a href="#bewertungen">Bewertungen</a></nav>
 </div></header>
 
-<main id="top">
+<main id="top"><div class="shop">
 <div class="hero"><div class="in">
 <div class="say">
 <h1 class="g">Kombucha aus unserer Küche für deine</h1>
@@ -99,8 +115,8 @@ header .in{flex-wrap:wrap;padding-block:12px;gap:10px}.tabs{margin:0;width:100%}
 </div></div>
 
 <section id="flavours"><div class="in">
-<div class="head"><h2 class="g">Das grüne Regal</h2><p class="g">Sechs alkoholfreie Sorten fürs Frühstück, fürs Mittagessen und für alles danach.</p>
-<h2 class="r">Das rote Regal</h2><p class="r">Vier Hard Kombuchas mit Alkohol und zwei süße ohne.</p></div>
+<div class="head"><h2 class="g">Die stille Seite</h2><p class="g">Sechs alkoholfreie Sorten fürs Frühstück, fürs Mittagessen und für alles danach.</p>
+<h2 class="r">Die wilde Seite</h2><p class="r">Vier Hard Kombuchas mit Alkohol und zwei süße ohne.</p></div>
 <div class="shelf g" id="greens"></div><div class="shelf r" id="reds"></div>
 <p class="note">Sorten und Alkoholgehalt sind Beispiele, bis unsere Rezepte feststehen.</p>
 </div></section>
@@ -124,10 +140,16 @@ header .in{flex-wrap:wrap;padding-block:12px;gap:10px}.tabs{margin:0;width:100%}
 <details><summary>Enthält er Koffein?</summary><p>Ja, ein wenig. Er wird aus grünem oder schwarzem Tee gemacht, und ein Teil des Koffeins bleibt im fertigen Getränk.</p></details>
 <details><summary>Warum schwimmt etwas in meiner Flasche?</summary><p>In ungefiltertem Kombucha können sich kleine Fäden der Kultur bilden. Sie sind harmlos. Wenn sie dich stören, gieß ihn einfach durch ein Sieb.</p></details>
 </div></div></section>
-</main>
+</div>
+<div class="revs" id="reviews">
+<div class="sum"><div class="in"><div><h1>Bewertungen</h1><p>So könnte es klingen, wenn die ersten Flaschen verkostet sind.</p><p class="fake"><b>Nur Beispiele:</b> Alle Bewertungen, Namen und Sterne auf dieser Seite sind erfunden. Sie werden durch echte ersetzt.</p></div>
+<div class="score" id="score"></div></div></div>
+<section><div class="in"><div class="quotes" id="quotes"></div></div></section>
+</div></main>
 
-<footer><div class="in"><div><div class="brand">Held &amp; Maul</div><p>Wir fangen gerade erst an.</p></div>
-<a class="btn g" href="#red">Zum roten Regal</a><a class="btn r" href="#green">Zum grünen Regal</a></div></footer>
+<footer id="kontakt"><div class="in"><div><div class="brand">Stillwild<small>Außen ruhig, innen lebendig.</small></div></div>
+<div class="mail"><p>Fragen oder Wünsche? Schreib unserem Kundenservice:</p><a href="mailto:StillwildKB.Service@gmail.com">StillwildKB.Service@gmail.com</a></div>
+<a class="btn g" href="#red">Zur wilden Seite</a><a class="btn r" href="#green">Zur stillen Seite</a></div></footer>
 
 <script>{
 const $=i=>document.getElementById(i);
@@ -199,8 +221,27 @@ ${[[90,500],[120,440],[160,480],[186,420],[104,406],[200,500],[142,516]].map(([x
 <g class="g">${put(296,1.08,'#e8b52c','lemon')+put(424,1.2,'#dd4a72','rasp')+put(566,1.02,'#a9c64a','apple')}<ellipse cx="420" cy="556" rx="40" ry="7" fill="var(--shadow)"/><g transform="translate(404 526) scale(1.15)">${pic.lemon}</g><g transform="translate(556 530)">${pic.rasp}</g></g>
 <g class="r">${put(296,1.08,'#dc4a22','orange')+put(424,1.2,'#8e1027','cherry')+put(566,1.02,'#4d2060','grape')}<ellipse cx="420" cy="556" rx="40" ry="7" fill="var(--shadow)"/><g transform="translate(404 526) scale(1.15)">${pic.orange}</g><g transform="translate(556 530) scale(1.1)">${pic.cherry}</g></g>`;
 
+// Erfundene Beispielbewertungen: vor dem Start durch echte ersetzen.
+const revs=[
+[5,'Endlich ein Kombucha, der nach Ingwer schmeckt und nicht nur danach riecht.','Lena','Ingwer & Zitrone'],
+[5,'Schmeckt wie Kirschen klauen im Sommer. Die Flasche war schneller leer als geplant.','Jonas','Sauerkirsche'],
+[4,'Schön herb und nicht zu süß. Ein bisschen mehr Kohlensäure dürfte es sein.','Miriam','Hausklassiker'],
+[5,'Mit viel Eis auf dem Balkon, besser geht es kaum.','Tobias','Blutorange'],
+[3,'Mir zu scharf, aber mein Mann hat sofort nach der zweiten Flasche gefragt.','Sabine','Ingwer & Chili'],
+[5,'Meine Mutter mag eigentlich keinen Kombucha. Den hier schon.','Emre','Himbeere & Hibiskus'],
+[4,'Ganz mild und fruchtig. Genau richtig für alle, die Kombucha zum ersten Mal probieren.','Carla','Pfirsich & Grüntee'],
+[5,'Passt zur Käseplatte erstaunlich gut. Hätte ich nicht gedacht.','Philipp','Dunkle Traube'],
+[4,'Wie Jahrmarkt, nur ohne klebrige Finger.','Nele','Karamellapfel']];
+const st=n=>`<span class="stars" role="img" aria-label="${n} von 5 Sternen">${'★'.repeat(n)+'☆'.repeat(5-n)}</span>`,esc=t=>t.replace(/&/g,'&amp;');
+const avg=(revs.reduce((a,v)=>a+v[0],0)/revs.length).toFixed(1).replace('.',',');
+$('score').innerHTML=`<div><strong>${avg}</strong>von 5 Sternen<br>(Beispielwert)</div><div>${[5,4,3,2,1].map(n=>{const c=revs.filter(v=>v[0]===n).length;return `<div class="bar"><span>${n} ${n>1?'Sterne':'Stern'}</span><i style="--w:${c/revs.length*100}%"></i><span>${c}</span></div>`}).join('')}</div>`;
+$('quotes').innerHTML=revs.map(([n,t,w,f])=>{const d=[...greens,...reds].find(x=>x[0]===f);return `<blockquote class="quote" style="background:${d[4]};color:${d[5]}">${st(n)}<p>${t}</p><footer><b>${w} (Beispiel)</b>${esc(f)}</footer></blockquote>`}).join('');
+
 const root=document.documentElement,tabs=[...document.querySelectorAll('.tabs a')];
-const show=jump=>{const s=location.hash.slice(1);if(s!=='green'&&s!=='red')return;root.dataset.side=s;
-tabs.forEach(a=>a.hash==='#'+s?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));if(jump)scrollTo(0,0)};
+const show=jump=>{const s=location.hash.slice(1);if(s==='kontakt')return;
+const side=s==='green'||s==='red',rev=s==='bewertungen';
+if(side)root.dataset.side=s;root.dataset.view=rev?'reviews':'shop';
+const on=rev?s:root.dataset.side;tabs.forEach(a=>a.hash==='#'+on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+if(side||rev||s==='top'){if(jump)scrollTo(0,0)}else if(s)$(s)?.scrollIntoView()};
 addEventListener('hashchange',()=>show(true));show();
 }</script></body></html>
