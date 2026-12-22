@@ -2,7 +2,7 @@
 <html lang="de" data-side="green"><head><meta charset="utf-8">
 <link rel="icon" href="logo/stillwild-zeichen.svg">
 <title>Stillwild Kombucha</title>
-<meta name="claude:search" content="Deutschsprachige Website der kleinen Kombucha-Marke Stillwild. Besucher wechseln zwischen Still (grün, alkoholfrei), Wild (rot, mit Alkohol oder süßer) und einem Tab mit erfundenen Beispielbewertungen, stöbern durch die Sorten, sehen, wie gebraut wird, und finden die Kontakt-E-Mail. Fotorealistische Küche, die vom Tag zum Abend wechselt. Landingpage, Produktseite, kombucha brand website in German.">
+<meta name="claude:search" content="Deutschsprachige Website der kleinen Kombucha-Marke Stillwild. Besucher wechseln zwischen Still (grün, alkoholfrei), Wild (rot, mit Alkohol) und einem Tab mit erfundenen Beispielbewertungen, stöbern durch die Sorten, sehen, wie gebraut wird, und finden die Kontakt-E-Mail. Fotorealistische Küche, die vom Tag zum Abend wechselt. Landingpage, Produktseite, kombucha brand website in German.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Gabarito:wght@600;700&display=swap">
 <style>
@@ -84,6 +84,7 @@ header .brand{padding-block:8px}.brand small{display:block;font:500 14px/1.3 Fig
 .quotes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .quote{display:flex;flex-direction:column;gap:12px;margin:0;padding:24px;border-radius:22px}.quote p{font-size:18px;line-height:1.45}
 .quote footer{all:unset;display:block;margin-top:auto;font-size:15px}.quote footer b{display:block;font-weight:600}
+@media(min-width:681px) and (max-width:1000px){.shelf .item:last-child:nth-child(odd){grid-column:span 2}}
 @media(max-width:1140px){.links{display:none}}
 @media(max-width:1000px){.quotes{grid-template-columns:repeat(2,minmax(0,1fr))}.shelf{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:680px){
@@ -108,17 +109,17 @@ header .in{flex-wrap:wrap;padding-block:12px;gap:10px}.tabs{margin:0;width:100%}
 <h1 class="g">Kombucha aus unserer Küche für deine</h1>
 <p class="g">Echter Tee, langsam fermentiert, mit Früchten und Kräutern. Leicht spritzig, etwas herb und alkoholfrei.</p>
 <h1 class="r">Kombucha für den Abend, der länger wird</h1>
-<p class="r">Derselbe langsam gebraute Tee, nur weitergedacht. Manche Flaschen haben Alkohol, andere sind einfach süßer.</p>
+<p class="r">Derselbe langsam gebraute Tee, nur weitergedacht. Eine zweite Gärung bringt den Alkohol und mehr Tiefe.</p>
 <a class="btn" href="#flavours">Sorten ansehen</a>
-<small class="r">Flaschen mit Alkohol sind nur für Erwachsene.</small>
+<small class="r">Mit Alkohol, nur für Erwachsene.</small>
 </div>
 </div>
 <img class="g" src="img/still.webp" alt="Drei Stillwild-Flaschen und ein Glas gärender Kombucha auf einer Holztheke am hellen Küchenfenster">
 <img class="r" src="img/wild.webp" alt="Dieselbe Küche am Abend: drei dunklere Stillwild-Flaschen unter einer warmen Lampe"></div>
 
 <section id="flavours"><div class="in">
-<div class="head"><h2 class="g">Die stille Seite</h2><p class="g">Sechs alkoholfreie Sorten fürs Frühstück, fürs Mittagessen und für alles danach.</p>
-<h2 class="r">Die wilde Seite</h2><p class="r">Vier Hard Kombuchas mit Alkohol und zwei süße ohne.</p></div>
+<div class="head"><h2 class="g">Die stille Seite</h2><p class="g">Neun alkoholfreie Sorten fürs Frühstück, fürs Mittagessen und für alles danach.</p>
+<h2 class="r">Die wilde Seite</h2><p class="r">Sechs Hard Kombuchas mit Alkohol, von spritzig bis rauchig.</p></div>
 <div class="shelf g" id="greens"></div><div class="shelf r" id="reds"></div>
 <p class="note">Sorten und Alkoholgehalt sind Beispiele, bis unsere Rezepte feststehen.</p>
 </div></section>
@@ -160,15 +161,18 @@ const greens=[
 ['Ingwer & Zitrone','Erst warmer Ingwer, dann spritzige Zitrone.','#e8b52c','#ffe680','#3d2f00'],
 ['Apfel & Minze','Knackiger grüner Apfel mit frischer Gartenminze.','#a9c64a','#cfe89a','#1d3a10'],
 ['Himbeere & Hibiskus','Reife Beeren, blumig und kräftig pink.','#dd4a72','#ffc9d6','#4c0c22'],
-['Pfirsich & Grüntee','Weich, rund und die mildeste der sechs Sorten.','#f29a5c','#ffd3b0','#4a2008'],
-['Holunderblüte','Leicht und duftig wie ein Tag im Juni.','#d9cf74','#bfe3cf','#0f3a2a']];
+['Pfirsich & Grüntee','Weich, rund und die mildeste der neun Sorten.','#f29a5c','#ffd3b0','#4a2008'],
+['Holunderblüte','Leicht und duftig wie ein Tag im Juni.','#d9cf74','#bfe3cf','#0f3a2a'],
+['Rhabarber & Vanille','Säuerlicher Rhabarber, cremig abgerundet. Wie Omas Kompott, nur mit Bläschen.','#e8748a','#ffd0d6','#4c0f1f'],
+['Fichtenspitze & Honig','Harzig, hell und leicht süß. Ein Waldspaziergang im Glas.','#8fa650','#d3e0b0','#22330f'],
+['Mango & Maracuja','Saftig, tropisch und herrlich unkompliziert.','#f5a623','#ffdc94','#442600']];
 const reds=[
 ['Sauerkirsche','Dunkle Kirschen, trocken im Abgang.','#8e1027','#f7b3b3','#430510','5 % vol'],
 ['Blutorange','Bittersüß, am besten mit Eis im großen Glas.','#dc4a22','#ffb48c','#4a1202','4,5 % vol'],
 ['Ingwer & Chili','Erst scharf, dann schärfer. Langsam trinken.','#c9782a','#ffcf70','#472400','6 % vol'],
 ['Dunkle Traube','Am nächsten dran an einem Glas Rotwein.','#4d2060','#d9b5e0','#32093f','7 % vol'],
-['Cola & Vanille','Unsere süße Version eines Kindheitslieblings.','#4a2415','#e9c9a4','#3a1a0a','Süß, alkoholfrei'],
-['Karamellapfel','Ein Jahrmarktapfel in der Flasche.','#b8692a','#f3b36b','#421d00','Süß, alkoholfrei']];
+['Schwarzwald','Kirsche, Kakao und Vanille. Die Torte, die man trinken kann.','#5a1420','#e8b9b4','#3a0a10','5,5 % vol'],
+['Rauchtee & Pflaume','Dunkel, rauchig, tief. Für alle, die sonst Whisky bestellen.','#4a2436','#d3b3bf','#2f1220','6,5 % vol']];
 const card=([n,t,l,,,s='Alkoholfrei'])=>`<article class="item" style="--l:${l}"><div><svg class="wm" viewBox="-3.0 -82.0 373.7 124.0" aria-hidden="true"><use href="#lw" x="-3.0" y="-82.0" width="373.7" height="124.0"/></svg><h3>${n.replace('&','&amp;')}</h3><p>${t}</p><b>${s}</b></div></article>`;
 $('greens').innerHTML=greens.map(card).join('');$('reds').innerHTML=reds.map(card).join('');
 
@@ -189,7 +193,7 @@ const revs=[
 [5,'Meine Mutter mag eigentlich keinen Kombucha. Den hier schon.','Emre','Himbeere & Hibiskus'],
 [4,'Ganz mild und fruchtig. Genau richtig für alle, die Kombucha zum ersten Mal probieren.','Carla','Pfirsich & Grüntee'],
 [5,'Passt zur Käseplatte erstaunlich gut. Hätte ich nicht gedacht.','Philipp','Dunkle Traube'],
-[4,'Wie Jahrmarkt, nur ohne klebrige Finger.','Nele','Karamellapfel']];
+[4,'Schwarzwälder Kirschtorte zum Trinken. Klingt verrückt, funktioniert aber.','Nele','Schwarzwald']];
 const st=n=>`<span class="stars" role="img" aria-label="${n} von 5 Sternen">${'★'.repeat(n)+'☆'.repeat(5-n)}</span>`,esc=t=>t.replace(/&/g,'&amp;');
 const avg=(revs.reduce((a,v)=>a+v[0],0)/revs.length).toFixed(1).replace('.',',');
 $('score').innerHTML=`<div><strong>${avg}</strong>von 5 Sternen<br>(Beispielwert)</div><div>${[5,4,3,2,1].map(n=>{const c=revs.filter(v=>v[0]===n).length;return `<div class="bar"><span>${n} ${n>1?'Sterne':'Stern'}</span><i style="--w:${c/revs.length*100}%"></i><span>${c}</span></div>`}).join('')}</div>`;
