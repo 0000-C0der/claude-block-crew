@@ -19,7 +19,9 @@ const reds=[
 ['Rauchtee & Pflaume','Dunkel, rauchig, tief. Für alle, die sonst Whisky bestellen.','#4a2436','#d3b3bf','#2f1220','6,5 % vol']];
 const all=[...greens,...reds],id=n=>all.findIndex(x=>x[0]===n),esc=t=>t.replace(/&/g,'&amp;'),low=matchMedia('(prefers-reduced-motion:reduce)');
 const pic=(n,big)=>`img/flaschen/${id(n)}${big?'':'-s'}.webp`;
-const card=([n,t,,b,k,s='Alkoholfrei'])=>`<article class="item" style="--b:${b};color:${k}"><span class="sh"></span><img src="${pic(n)}" width="256" height="800" loading="lazy" alt="Flasche Stillwild ${esc(n)}"><h3><button type="button" aria-haspopup="dialog" data-n="${esc(n)}">${esc(n)}</button></h3><p>${t}</p><b>${s}</b></article>`;
+// Preise in Cent, dazu 15 Cent Pfand je Flasche
+const cents=n=>id(n)<greens.length?220:290,eur=c=>(c/100).toFixed(2).replace('.',',')+' €',price=n=>`<span class="pr"><strong>${eur(cents(n))}</strong> + 0,15 € Pfand</span>`;
+const card=([n,t,,b,k,s='Alkoholfrei'])=>`<article class="item" style="--b:${b};color:${k}"><span class="sh"></span><img src="${pic(n)}" width="256" height="800" loading="lazy" alt="Flasche Stillwild ${esc(n)}"><h3><button type="button" aria-haspopup="dialog" data-n="${esc(n)}">${esc(n)}</button></h3><p>${t}</p><b>${s}</b>${price(n)}</article>`;
 $('greens').innerHTML=greens.map(card).join('');$('reds').innerHTML=reds.map(card).join('');
 
 const step=([d,h,t,c])=>`<li><strong>${d}</strong><i style="--c:${c}"></i><h3>${h}</h3><p>${t}</p></li>`;
@@ -100,10 +102,10 @@ const open=(name,img)=>{if(dive.open){D.dir=1;return}
  const d=all[id(name)],[z,...st]=tales[name],c0=rgb(d[2]),pale=lum(c0)>.33,c=c0.map(v=>pale?v+(1-v)*.22:v*.62);
  D.img=img;D.name=name;D.k=low.matches?1:0;D.dir=1;D.last=performance.now();
  dive.style.setProperty('--dc',`rgb(${c.map(v=>Math.round(v*255))})`);dive.style.setProperty('--dk',pale?d[4]:'#fff8ec');
- $('dn').textContent=name;const mk=(t,x)=>{const l=document.createElement(t);l.textContent=x;return l};
+ $('dn').textContent=name;$('dp').innerHTML=price(name);const mk=(t,x)=>{const l=document.createElement(t);l.textContent=x;return l};
  $('dz').replaceChildren(...z.split(', ').map(x=>mk('li',x)));$('ds').replaceChildren(...st.map(x=>mk('p',x)));
  $('put').textContent=pack.includes(null)?'In die 6er-Box legen':'Deine 6er-Box ist voll';$('put').disabled=!pack.includes(null);
- D.parts=[$('dn'),$('zh'),...$('dz').children,$('sh'),...$('ds').children,$('put')];D.parts.forEach(p=>p.style.opacity=0);
+ D.parts=[$('dn'),$('dp'),$('zh'),...$('dz').children,$('sh'),...$('ds').children,$('put')];D.parts.forEach(p=>p.style.opacity=0);
  // start with the picture that is already on screen, sharpen it as soon as the big one is decoded
  hero.src=img.currentSrc||img.src;const big=new Image;big.src=pic(name,1);big.decode().then(()=>{if(D.name===name&&dive.open)hero.src=big.src}).catch(()=>{});
  if(!sea)sea=new Sea($('sea'));sea.v.c=sea.v.c2=c;sea.last=0;
@@ -118,6 +120,7 @@ $('put').addEventListener('click',()=>{if(add(D.name,null)){$('put').textContent
 (window.requestIdleCallback||(f=>setTimeout(f,900)))(()=>{if(!sea)sea=new Sea($('sea'))});
 
 // ---------- story: the liquid changes as you scroll ----------
+document.querySelectorAll('.duo button').forEach(b=>b.insertAdjacentHTML('afterend',price(b.dataset.n)));
 const tale=$('story'),chaps=[...document.querySelectorAll('.chap')];let brew=null,seen=false;
 const looks=[['#40200e','#40200e',0,.10],['#6a3412','#6a3412',0,.24],['#8a4d14','#8a4d14',0,.55],['#4c6429','#7d1521',1,.6],['#566f2c','#8f1a24',1,1]].map(([a,b,s,d])=>[rgb(a),rgb(b),s,d]);
 const pour=now=>{if(!seen)return;const mid=innerHeight*.55;let at=0;chaps.forEach((c,i)=>{const b=c.getBoundingClientRect();if(b.top<mid)at=i+cl((mid-b.top)/b.height)});
@@ -141,6 +144,7 @@ const kind=()=>{const w=wilds();return w===0?'still':w===count()?'wild':'mix'};
 const tell=()=>{const n=count(),w=wilds();$('badge').textContent=n||'';$('badge').hidden=!n;
  $('left').textContent=n===6?'Deine Box ist voll':n===0?'Such dir sechs Flaschen aus':n===5?'Noch eine Flasche':`Noch ${6-n} Flaschen`;
  $('sum').textContent=n?`${n-w} still, ${w} wild`:'Misch, wie du magst: still, wild oder beides.';
+ $('cost').innerHTML=n?`<strong>${eur(pack.reduce((c,x)=>c+(x?cents(x):0),0))}</strong> + ${eur(n*15)} Pfand`:'';
  $('bs').style.flexGrow=n-w;$('bw').style.flexGrow=w;$('be').style.flexGrow=6-n;
  $('empty').disabled=!n;crate.classList.toggle('full',n===6);$('tag').textContent=label||(n===6?'Wie heißt deine Mischung?':'');
  document.querySelectorAll('#pick .pk').forEach(p=>{const c=pack.filter(x=>x===p.dataset.f).length;p.querySelector('i').textContent=c?`${c}×`:'';p.querySelector('.plus').disabled=n===6});keep()};
@@ -161,7 +165,7 @@ const add=(n,from,delay=0)=>{const i=pack.indexOf(null);if(i<0)return false;pack
  if(delay>0&&!low.matches){b.style.visibility='hidden';setTimeout(go,delay)}else go();tell();$('live').textContent=`${n} liegt in der Box. ${$('left').textContent}.`;return true};
 const take=i=>{const b=seat[i],n=pack[i];if(!b)return;pack[i]=null;seat[i]=null;tell();$('live').textContent=`${n} ist wieder draußen. ${$('left').textContent}.`;b.disabled=true;
  if(low.matches){b.remove();return}b.style.zIndex=9;quake(i,.5);b.firstChild.animate([{transform:'none',opacity:1},{transform:'translateY(-42%) rotate(3deg)',opacity:1,offset:.55},{transform:'translateY(-62%) rotate(6deg)',opacity:0}],{duration:520,easing:'cubic-bezier(.3,.1,.3,1)',fill:'forwards'}).finished.catch(()=>{}).then(()=>b.remove())};
-$('pick').innerHTML=all.map(([n,t,,b,k,s='Alkoholfrei'],i)=>`<li class="pk" data-f="${esc(n)}" data-card data-s="${i<greens.length?'still':'wild'}" style="--b:${b};color:${k}"><span class="im"><img src="${pic(n)}" width="256" height="800" loading="lazy" alt=""></span><div><h3><button type="button" class="nm" aria-haspopup="dialog" data-n="${esc(n)}">${esc(n)}</button></h3><small>${s}</small></div><i aria-hidden="true"></i><button type="button" class="plus" aria-label="${esc(n)} in die Box legen"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v14M3 10h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></li>`).join('');
+$('pick').innerHTML=all.map(([n,t,,b,k,s='Alkoholfrei'],i)=>`<li class="pk" data-f="${esc(n)}" data-card data-s="${i<greens.length?'still':'wild'}" style="--b:${b};color:${k}"><span class="im"><img src="${pic(n)}" width="256" height="800" loading="lazy" alt=""></span><div><h3><button type="button" class="nm" aria-haspopup="dialog" data-n="${esc(n)}">${esc(n)}</button></h3><small>${s}</small>${price(n)}</div><i aria-hidden="true"></i><button type="button" class="plus" aria-label="${esc(n)} in die Box legen"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v14M3 10h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></li>`).join('');
 $('pick').addEventListener('click',e=>{const p=e.target.closest('.plus');if(p){const l=p.closest('.pk');add(l.dataset.f,l.querySelector('img'))}});
 $('only').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;only=b.dataset.o;[...$('only').children].forEach(x=>x.setAttribute('aria-pressed',x===b));document.querySelectorAll('#pick .pk').forEach(p=>p.hidden=only!=='alle'&&p.dataset.s!==only)});
 $('luck').addEventListener('click',()=>{const pool=all.filter((_,i)=>only==='alle'||(i<greens.length)===(only==='still')).map(x=>x[0]);
