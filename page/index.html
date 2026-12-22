@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Crew Command">
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon-180.png?v=2">
-<link rel="icon" type="image/png" href="icon-192.png?v=2">
+<link rel="apple-touch-icon" href="icon-180.png?v=3">
+<link rel="icon" type="image/png" href="icon-192.png?v=3">
 <title>Crew Command</title>
 <meta name="claude:search" content="A practice-only gold and Bitcoin day-trading desk. Fifteen alien agents in five teams circle a black hole; tap one to chat or see its task. Shows live signals, a practice account with trades and results, odds from replays and a gold chart. Dark neon trading console, also called a paper trading simulator.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1869,7 +1869,7 @@ if(home&&'serviceWorker' in navigator&&location.protocol!=='file:')navigator.ser
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;});
 if(!standalone||home)b.hidden=false;
 b.addEventListener('click',()=>{
-  box.innerHTML=`<p>The app with chat, orders and the live button is the Claude version. It opens with your Claude login.</p>${steps}${link(ART)}`
+  box.innerHTML=`<p>The app with chat, orders and the live button is the Claude version. It opens with your Claude login.</p>${steps}${link(PAGES.replace('/page/','/app/'))}`
    +(home?`<h3>View-only version</h3><p>This GitHub page installs without a login, but can't chat.</p><div class="row"><button class="btn" type="button" id="instgh">Install this one</button></div>`:'');
   dlg.showModal?dlg.showModal():dlg.setAttribute('open','');
 });
