@@ -17,7 +17,7 @@ A Claude Code mod that gives a session a futuristic neon look and a **Block Crew
 
 The **Desks** overview shows each team's gold price, whether it's waiting, between sessions or in a trade, the entry/stop/target, and the most likely ending. Tap a star or a desk to check in with that agent. The **Outcome** window shows the 10,000-replay fan chart for that team's trade, and how the rule did on past sessions. All prices are shifted to live spot gold when Twelve Data is connected.
 
-**Chat in the app.** The Claude version (https://claude.ai/artifact/7xYiYZ7fSqirtJSxw3QqS7) is the app: talk with each agent, give orders (switch an agent to another ticker, target 1–3R, stop rule, max loss), and fetch live data. Add it to your home screen from Safari (Share → Add to Home Screen) or Chrome (⋮ → Add to Home screen). Orders wait in a queue and `desk/apply_orders.py` applies them, within fixed limits, at the next desk run. Settings live in `desk/settings.json`.
+**Chat in the app.** The Claude version (https://claude.ai/artifact/RyJcDSDXPxrTLPga1tg36m) is the app: talk with each agent, give orders (switch an agent to another ticker, target 1–3R, stop rule, max loss), and fetch live data. Add it to your home screen from Safari (Share → Add to Home Screen) or Chrome (⋮ → Add to Home screen). Orders wait in a queue and `desk/apply_orders.py` applies them, within fixed limits, at the next desk run. Settings live in `desk/settings.json`.
 
 **Two gold sessions.** The gold crew (J A R V I) trades the London session as well as New York. London: the range is 08:00-08:15 London time (09:00-09:15 in Germany), a buy comes on a 5-minute close above it, a sell on a close below it (up to three signals per session, see below) until 12:00, and the trade is flat by 14:15, before the New York setup at 9:30. It runs on 5-minute gold futures bars (about 10 minutes behind), shifted to live spot when Twelve Data is connected, with the same stop, target, max-loss and odds rules (desk/europe.py). The app shows how each session's rule did on the last ~60 days, overall and separately for buys and sells; when that is negative, it says so. A run every hour from 08:27 to 13:27 London keeps it up to date. Practice only.
 
@@ -54,6 +54,16 @@ The **Desks** overview shows each team's gold price, whether it's waiting, betwe
 `desk/desk.py` runs those steps with the tools in `vendor/day-trader-skill` (a reviewed, pinned copy of [Jakeschincariol/day-trader-skill](https://github.com/Jakeschincariol/day-trader-skill), MIT) and writes `page/trading.json`; `desk/embed.py` copies the data into the page.
 
 **Practice only.** Nothing here is connected to a broker, so no real money can move. Prices are free, delayed and unofficial. The odds are a simulation, not a prediction. Most day traders lose money. Not financial advice.
+
+## German time and the second gold price
+
+Every time in the app is shown in German time (Europe/Berlin), whatever the device is set to. The
+sessions still follow their own markets, so they move by an hour in German time when only one side
+changes its clock (Tokyo in summer, New York for a few weeks in March and around the end of October).
+
+Each weekday desk run also asks the Alpha Vantage connector once for spot gold and shows under the chart
+whether it agrees with the desk's own price (within 0.5%). It is only a check: it never changes a
+signal, a stop, a target or a size. The free Alpha Vantage plan allows 25 calls a day; a weekday uses about 20.
 
 ## Install
 

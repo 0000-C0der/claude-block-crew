@@ -2,6 +2,10 @@
 
 Snapshot taken Tue 22 Dec 2026, 11:00 Berlin. Use this note to set up Crew Command in a new Claude account and pick up where the old one stopped.
 
+> **Moved on 22 Dec 2026.** The desk now runs in the new account: app, database and all 5 scheduled tasks are set up there,
+> and Alpha Vantage was added as a second gold price check. The cloud environment must allow `query1.finance.yahoo.com`,
+> `query2.finance.yahoo.com` and `feeds.finance.yahoo.com`. The 5 old tasks must be off (step 5 below).
+
 ## What this is
 
 Crew Command is a **practice-only** gold day-trading desk. It runs as a Claude artifact (a web app) and is driven by scheduled Claude Code sessions. Nothing here ever connects to a broker or places a real order.

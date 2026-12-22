@@ -353,11 +353,23 @@ def run_research(st, bars, now, path):
     return rb
 
 
+def second_price(cfd, price):
+    """A second, independent gold price (Alpha Vantage spot) next to the desk's own: only a check that
+    is shown in the app. It never changes a signal, a stop, a target or a size."""
+    ours = (cfd or {}).get("price")
+    if not price or not ours or not 100 < price < 1e5:  # nan and inf fail this too
+        return None
+    diff = (price - ours) / ours * 100
+    return {"source": "Alpha Vantage", "price": r2(price), "diff_pct": round(diff, 2), "ok": abs(diff) <= 0.5,
+            "at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")}
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--now", help='New York time to replay, e.g. "2026-12-04 11:30"')
     ap.add_argument("--out", default=os.path.join(ROOT, "page", "trading.json"))
     ap.add_argument("--spot", action="append", default=[], help="a saved Twelve Data XAU/USD 5min answer to add to desk/spot/")
+    ap.add_argument("--second", type=float, help="gold spot price from Alpha Vantage, to check the desk's price against")
     a = ap.parse_args()
     if a.spot:
         try:
@@ -373,6 +385,9 @@ def main():
     for r in rows:
         if r["sym"] == "GLD":
             r["cfd"] = gold_cfd(a.now)
+            if not a.now and (chk := second_price(r["cfd"], a.second)):
+                r["cfd"]["second"] = chk
+                print("second price:", chk["price"], "%+.2f%%" % chk["diff_pct"], "ok" if chk["ok"] else "PRICES DISAGREE")
             if not a.now:  # the London and New York session desks (live runs only)
                 lock_day(a.out)
                 try:
