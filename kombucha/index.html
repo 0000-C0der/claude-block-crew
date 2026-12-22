@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en" data-side="green"><head><meta charset="utf-8">
+<title>Held &amp; Maul Kombucha</title>
+<meta name="claude:search" content="Brand website for a small kombucha maker, Held & Maul. Visitors switch between a green tab with alcohol-free kombucha and a red tab with alcoholic and sweeter ones, browse flavours, see how it is brewed, meet the founders and read common questions. Illustrated kitchen scene that turns from day to evening. Drinks shop, landing page, product site.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Gabarito:wght@600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--accent:#ffd84a;--on-accent:#1b2d12;
+--bg:light-dark(#f7fbee,#0f2115);--ink:light-dark(#14301d,#e9f5dc);--soft:light-dark(#46604b,#b3c9b0);--line:light-dark(#cfdfbe,#2f4a35);
+--wall:light-dark(#c9e29a,#2a5733);--wall-ink:light-dark(#12301c,#f1f9e2);
+--deep:#1d5a34;--deep-ink:#f2fae4;--deep-soft:#c9e2bf;
+--sky1:light-dark(#8fd0ea,#1c3f63);--sky2:light-dark(#eaf7dc,#6d95a0);--orb:light-dark(#fff3b0,#f3efd2);--hill1:light-dark(#9ccb74,#2f6147);--hill2:light-dark(#5da258,#1f4a35);
+--frame:light-dark(#fffdf3,#dfe8cd);--frame2:light-dark(#dde5c4,#a9b796);--top:light-dark(#e2b27c,#8a6140);--front:light-dark(#c08d58,#6b482e);--shadow:light-dark(#b98650,#57391f);--lamp:light-dark(#1d5a34,#123d22);--glow:0}
+:root[data-side=red]{--accent:#ffc09a;--on-accent:#43090f;
+--bg:light-dark(#fff5f1,#21090d);--ink:light-dark(#3d0b12,#ffe9e1);--soft:light-dark(#7a434a,#dcb0ab);--line:light-dark(#f0cdc4,#56252b);
+--wall:light-dark(#b81f30,#7c1522);--wall-ink:#fff3ec;
+--deep:#6d0f1c;--deep-ink:#fff1ea;--deep-soft:#f3c1b6;
+--sky1:#3a1a4e;--sky2:#f0805a;--orb:#ffe3b8;--hill1:#7c2a4f;--hill2:#4b173a;
+--frame:#f6d9c4;--frame2:#cf9d88;--top:#a85a3a;--front:#7f3c27;--shadow:#82402a;--lamp:#3f0811;--glow:1}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+[data-side=green] .r,[data-side=red] .g{display:none!important}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip;transition:background .4s}
+h1,h2,h3,.brand{font-family:Gabarito,Figtree,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(38px,5.4vw,64px);font-weight:700;letter-spacing:-.015em}
+h2{font-size:clamp(30px,3.6vw,44px);font-weight:700;letter-spacing:-.01em}
+h3{font-size:24px;font-weight:700}
+p{margin:0;max-width:62ch}a{color:inherit}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+.in{width:min(1240px,100% - max(10vw,32px));margin-inline:auto}
+section{padding-block:clamp(48px,7vw,96px)}
+header{position:sticky;top:0;z-index:5;background:var(--wall);color:var(--wall-ink);transition:background .4s}
+header .in{display:flex;align-items:center;gap:12px 28px;min-height:72px}
+.brand{font-size:25px;font-weight:700;text-decoration:none;white-space:nowrap}
+.tabs{display:flex;gap:4px;padding:4px;border-radius:99px;background:#0002;margin-left:auto}
+.tabs a{display:flex;align-items:center;min-height:44px;padding:0 18px;border-radius:99px;text-decoration:none;font-weight:600;white-space:nowrap}
+.tabs a[aria-current]{background:#fff;color:#1d5a34}.tabs a[aria-current][href="#red"]{color:#a5182a}
+.links{display:flex;gap:22px}.links a{text-decoration:none;font-weight:500;padding-block:10px}.links a:hover{text-decoration:underline;text-underline-offset:5px}
+.hero{background:var(--wall);color:var(--wall-ink);overflow:hidden;padding:0;transition:background .4s}
+.hero .in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:24px}
+.say{align-self:center;padding:24px 0 150px;position:relative;z-index:1}
+.say p{font-size:19px;margin:20px 0 30px;max-width:40ch}
+.btn{display:inline-flex;align-items:center;min-height:52px;padding:0 26px;border-radius:99px;background:var(--accent);color:var(--on-accent);font-weight:600;font-size:17px;text-decoration:none}
+.btn:hover{filter:brightness(1.06)}
+.say small{display:block;font-size:15px;margin-top:18px}
+.scene{display:block;width:100%;overflow:visible;align-self:end}
+.head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px 40px;align-items:end;margin-bottom:36px}
+.head p{color:var(--soft)}
+.shelf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.item{display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:8px;height:300px;padding:26px 22px 0 26px;border-radius:22px;overflow:hidden}
+.item div{display:flex;flex-direction:column;padding-bottom:24px}.item p{margin-top:10px;line-height:1.45}
+.item b{margin-top:auto;font-weight:600;font-size:15px}
+.item svg{width:90px;transition:transform .35s;transform:translateY(12px)}.item:hover svg{transform:translateY(0)}
+.note{font-size:15px;color:var(--soft);margin-top:20px}
+.brew{background:var(--deep);color:var(--deep-ink)}
+.brew .head p,.brew li p{color:var(--deep-soft)}
+ol{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
+ol li{padding-right:26px}
+ol strong{display:block;font:700 clamp(24px,2.5vw,32px)/1.1 Gabarito,sans-serif;color:var(--accent)}
+ol i{display:block;height:14px;margin:16px -26px 20px 0;background:var(--c)}ol li:first-child i{border-radius:9px 0 0 9px}ol li:last-child i{border-radius:0 9px 9px 0;margin-right:0}
+ol h3{margin-bottom:8px;font-size:22px}
+.us{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 24px;text-align:center}
+.us svg{display:block;height:210px;margin:0 auto;max-width:100%}
+.us>div{border-top:12px solid var(--top);padding-top:22px;margin-inline:-12px}
+.us h3{font-size:clamp(20px,2.6vw,32px)}.us p{color:var(--soft);margin:6px auto 0;padding-inline:8px}
+.faq{border-top:1px solid var(--line)}
+.faq .in{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:28px 48px}
+details{border-bottom:1px solid var(--line)}summary{cursor:pointer;font-weight:600;font-size:18px;padding:16px 0;min-height:44px}details p{padding:0 0 20px;color:var(--soft)}
+footer{background:var(--wall);color:var(--wall-ink);padding-block:clamp(40px,5vw,64px);transition:background .4s}
+footer .in{display:flex;flex-wrap:wrap;gap:24px;align-items:end;justify-content:space-between}
+footer .brand{font-size:clamp(38px,6vw,68px);white-space:normal}footer p{margin-top:10px}
+@media(max-width:1000px){.links{display:none}.shelf{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){
+header .in{flex-wrap:wrap;padding-block:12px;gap:10px}.tabs{margin:0;width:100%}.tabs a{flex:1;justify-content:center;padding:0 8px}html{scroll-padding-top:130px}
+.hero .in,.head,.faq .in,.shelf{grid-template-columns:minmax(0,1fr)}.say{padding:24px 0 0}.say p{font-size:18px;margin:14px 0 22px}
+.item{height:250px;grid-template-columns:minmax(0,1fr) 80px}.item svg{width:80px}.lamp{display:none}ol{grid-template-columns:minmax(0,1fr);gap:26px}ol li{padding:0 0 0 24px;position:relative}ol i,ol li:first-child i,ol li:last-child i{position:absolute;left:0;top:0;bottom:-26px;width:8px;height:auto;margin:0;border-radius:0}ol li:last-child i{bottom:0}ol h3{margin-top:6px}
+.us svg{height:140px}.us{gap:0 8px}.us p{font-size:14px}.us>div{margin-inline:-4px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style></head><body>
+
+<header><div class="in">
+<a class="brand" href="#top">Held &amp; Maul</a>
+<nav class="links" aria-label="Sections"><a href="#flavours">Flavours</a><a href="#brewing">Brewing</a><a href="#us">About us</a><a href="#questions">Questions</a></nav>
+<nav class="tabs" aria-label="Our two ranges"><a href="#green" aria-current="page">Alcohol-free</a><a href="#red">Hard &amp; sweet</a></nav>
+</div></header>
+
+<main id="top">
+<div class="hero"><div class="in">
+<div class="say">
+<h1 class="g">Kombucha from our kitchen to yours</h1>
+<p class="g">Real tea, slowly fermented, with fruit and herbs. Lightly fizzy, a little tart and alcohol-free.</p>
+<h1 class="r">Kombucha for when the evening gets going</h1>
+<p class="r">The same slow-brewed tea, taken further. Some bottles carry alcohol, others are simply sweeter.</p>
+<a class="btn" href="#flavours">See the flavours</a>
+<small class="r">Bottles with alcohol are for adults only.</small>
+</div>
+<svg class="scene" id="scene" viewBox="0 0 720 620" role="img" aria-label="A kitchen counter with a jar of fermenting kombucha and three swing-top bottles in front of a window"></svg>
+</div></div>
+
+<section id="flavours"><div class="in">
+<div class="head"><h2 class="g">The green shelf</h2><p class="g">Six alcohol-free flavours for breakfast, lunch and everything after.</p>
+<h2 class="r">The red shelf</h2><p class="r">Four hard kombuchas with alcohol, and two sweet ones without.</p></div>
+<div class="shelf g" id="greens"></div><div class="shelf r" id="reds"></div>
+<p class="note">Flavours and strengths are samples while we settle on the recipes.</p>
+</div></section>
+
+<section class="brew" id="brewing"><div class="in">
+<div class="head"><h2 class="g">Two weeks from tea to bottle</h2><h2 class="r">An extra ferment makes it hard</h2>
+<p class="g">Kombucha can't be hurried. These are typical times for a small batch.</p><p class="r">Hard kombucha starts like any other, then yeast gets a second round. These are typical times for a small batch.</p></div>
+<ol class="g" id="gs"></ol><ol class="r" id="rs"></ol>
+</div></section>
+
+<section id="us"><div class="in">
+<div class="head"><h2>A father, a son and a good friend</h2><p>The three of us are starting this together, with a flavour for every taste.</p></div>
+<div class="us" id="people"></div>
+</div></section>
+
+<section class="faq" id="questions"><div class="in">
+<h2>Good to know</h2><div>
+<details open><summary>What is kombucha?</summary><p>Sweetened tea fermented with a culture of yeast and bacteria, often called a SCOBY. The culture turns much of the sugar into acids and natural fizz, which gives the drink its tart taste.</p></details>
+<details class="g"><summary>Is it really alcohol-free?</summary><p>Fermentation always leaves a trace of alcohol. In Germany, drinks with up to 0.5% are generally sold as alcohol-free. If you avoid alcohol completely, kombucha may not be for you.</p></details>
+<details class="r"><summary>How strong is hard kombucha?</summary><p>Usually somewhere between a light beer and a strong one. The strength is shown with each flavour.</p></details>
+<details><summary>Does it contain caffeine?</summary><p>Yes, a little. It's made from green or black tea, and some of the caffeine stays in the finished drink.</p></details>
+<details><summary>Why is there something floating in my bottle?</summary><p>Unfiltered kombucha can form small strands of culture. They're harmless; pour through a sieve if you'd rather not have them.</p></details>
+</div></div></section>
+</main>
+
+<footer><div class="in"><div><div class="brand">Held &amp; Maul</div><p>We're just getting started.</p></div>
+<a class="btn g" href="#red">Visit the red shelf</a><a class="btn r" href="#green">Visit the green shelf</a></div></footer>
+
+<script>{
+const $=i=>document.getElementById(i);
+const leaf=(x,y,a,c='#4f9a4b')=>`<g transform="translate(${x} ${y}) rotate(${a})"><path d="M0 0C-13-9-11-25 0-34C11-25 13-9 0 0Z" fill="${c}"/><path d="M0 0V-26" stroke="#fff8" stroke-width="1.5"/></g>`;
+const ball=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><circle cx="${x-r*.3}" cy="${y-r*.35}" r="${r*.25}" fill="#fff9"/>`;
+const slice=(c,p)=>`<circle r="25" fill="${c}"/><circle r="21" fill="#fff6dc"/>`+[0,60,120,180,240,300].map(a=>`<path transform="rotate(${a})" d="M0-3L-8-16Q0-22 8-16Z" fill="${p}"/>`).join('');
+const pic={
+lemon:slice('#f2c21c','#ffdc4d'),orange:slice('#d9431e','#f0603a'),
+tea:leaf(0,26,0)+leaf(0,24,-52,'#6bb35c')+leaf(0,24,52,'#6bb35c'),
+apple:`<path d="M0-12C-10-20-26-12-24 6C-22 22-8 28 0 22C8 28 22 22 24 6C26-12 10-20 0-12Z" fill="#7db83a"/><path d="M8-14C22-18 27-6 24 6C22 20 12 26 5 24C20 14 20-4 8-14Z" fill="#5c9a2b"/><path d="M0-12Q0-22 5-27" stroke="#5b3a20" stroke-width="3" fill="none"/>`+leaf(4,-17,65),
+rasp:leaf(0,-10,-40)+leaf(0,-10,40)+[[-12,-6],[0,-8],[12,-6],[-8,4],[6,4],[-3,14],[9,12],[1,22]].map(p=>ball(...p,8,'#d8315b')).join(''),
+peach:`<circle r="23" fill="#ffab6b"/><path d="M4-23A23 23 0 0 1 4 23Q22 0 4-23Z" fill="#f27f58"/><path d="M0-22Q-9 0 0 22" stroke="#d9663f" stroke-width="2" fill="none"/>`+leaf(0,-19,60),
+elder:`<path d="M0 28V4M0 12L-14-4M0 12L14-4" stroke="#5c9a4b" stroke-width="3"/>`+[[-16,-8],[0,-14],[16,-8],[-8,2],[8,2],[-9,-20],[9,-20]].map(([x,y])=>[0,72,144,216,288].map(a=>`<circle cx="${x+4.5*Math.sin(a/57.3)}" cy="${y-4.5*Math.cos(a/57.3)}" r="3.6" fill="#fff" stroke="#d5d9b0" stroke-width=".7"/>`).join('')+`<circle cx="${x}" cy="${y}" r="2.4" fill="#f2c21c"/>`).join(''),
+cherry:`<path d="M-11 8Q-6-14 8-26Q10-8 12 10" stroke="#4a7a35" stroke-width="3" fill="none"/>`+leaf(8,-24,75)+ball(-12,13,12,'#a3122a')+ball(12,15,12,'#c21d36'),
+chili:`<path d="M-14-16C-18 6-4 24 22 24C6 18 2 4 0-14Z" fill="#d6281f"/><path d="M-3-14C0 4 6 18 22 24C2 22-6 6-8-15Z" fill="#a81616"/><path d="M-17-14Q-7-23 3-13M-7-19Q-8-26-2-29" stroke="#4a8a3a" stroke-width="5" fill="none" stroke-linecap="round"/>`,
+grape:leaf(0,-14,55)+[[-14,-8],[0,-9],[14,-8],[-7,3],[7,3],[0,14]].map(p=>ball(...p,8.5,'#5b2a6e')).join(''),
+vanilla:`<path d="M-20 24Q-4 4 2-26M-10 26Q8 8 14-20" stroke="#4a2a18" stroke-width="4.5" fill="none" stroke-linecap="round"/>`+[0,72,144,216,288].map(a=>`<ellipse cy="-9" rx="5.5" ry="9" transform="rotate(${a})" fill="#fff" stroke="#e5cf9a"/>`).join('')+'<circle r="4" fill="#f2c21c"/>',
+};
+pic.caramel=pic.apple.replace('#7db83a','#d0812f').replace('#5c9a2b','#a85a1c');
+const bottle=(liq,ic,lab='#fffaf0')=>`<path d="M34 58L30 34Q50 2 70 34L66 58" fill="none" stroke="#8b8f8c" stroke-width="2.5"/>
+<path d="M36 40V88C36 112 8 118 8 150V282Q8 296 22 296H78Q92 296 92 282V150C92 118 64 112 64 88V40Z" fill="${liq}"/>
+<path d="M64 40V88C64 112 92 118 92 150V282Q92 296 78 296H66Q78 290 78 276V152C78 124 55 114 55 88V40Z" fill="#0003"/>
+<path d="M36 42H64V76H36Z" fill="#fff8"/><path d="M34 58H66" stroke="#8b8f8c" stroke-width="3"/>
+<rect x="33" y="20" width="34" height="17" rx="6" fill="#fffdf6"/><rect x="36" y="36" width="28" height="6" rx="2" fill="#d9472b"/>
+<path d="M8 168H92V258H8Z" fill="${lab}"/><path d="M78 168H92V258H78Z" fill="#0001"/><g transform="translate(50 213)">${ic}</g>
+<path d="M18 160V151Q20 136 32 124" stroke="#fffb" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M18 266V280" stroke="#fff9" stroke-width="5" stroke-linecap="round"/>`;
+
+const greens=[
+['House classic','Black tea and nothing else. Tart, clean, a bit like dry cider.','#c98a35','tea','#f3dcab','#3b2508'],
+['Ginger & lemon','Warm ginger first, then sharp lemon.','#e8b52c','lemon','#ffe680','#3d2f00'],
+['Apple & mint','Crisp green apple with fresh garden mint.','#a9c64a','apple','#cfe89a','#1d3a10'],
+['Raspberry & hibiscus','Ripe berries, floral and deep pink.','#dd4a72','rasp','#ffc9d6','#4c0c22'],
+['Peach & green tea','Soft, round and the mildest of the six.','#f29a5c','peach','#ffd3b0','#4a2008'],
+['Elderflower','Light and fragrant, like early June.','#d9cf74','elder','#bfe3cf','#0f3a2a']];
+const reds=[
+['Sour cherry','Dark cherries, dry finish.','#8e1027','cherry','#f7b3b3','#430510','5% alcohol'],
+['Blood orange','Bittersweet, made for ice and a big glass.','#dc4a22','orange','#ffb48c','#4a1202','4.5% alcohol'],
+['Ginger & chili','Hot, then hotter. Sip it slowly.','#c9782a','chili','#ffcf70','#472400','6% alcohol'],
+['Dark grape','Closest to a glass of red wine.','#4d2060','grape','#d9b5e0','#32093f','7% alcohol'],
+['Cola & vanilla','Our sweet take on a childhood favourite.','#4a2415','vanilla','#e9c9a4','#3a1a0a','Sweet, alcohol-free'],
+['Caramel apple','A funfair apple in a bottle.','#b8692a','caramel','#f3b36b','#421d00','Sweet, alcohol-free']];
+const card=([n,t,l,i,b,k,s='Alcohol-free'])=>`<article class="item" style="background:${b};color:${k}"><div><h3>${n.replace('&','&amp;')}</h3><p>${t}</p><b>${s}</b></div><svg viewBox="0 0 100 300" aria-hidden="true">${bottle(l,pic[i])}</svg></article>`;
+$('greens').innerHTML=greens.map(card).join('');$('reds').innerHTML=reds.map(card).join('');
+
+const step=([d,h,t,c])=>`<li><strong>${d}</strong><i style="--c:${c}"></i><h3>${h}</h3><p>${t}</p></li>`;
+const s1=['Day 1','Brew the tea','Loose tea, water and sugar. The sugar is food for the culture.','#8a5a2a'],s2=['Days 2–10','Let it ferment','The culture goes in, a cloth goes on top, and the jar rests somewhere warm.','#c98a35'];
+$('gs').innerHTML=[s1,s2,['Days 11–14','Add the flavour','Fruit and herbs join in the closed bottle, where the fizz builds.','#e8b52c'],['Day 15','Chill and pour','The cold slows the ferment. Keep it in the fridge.','#cfe89a']].map(step).join('');
+$('rs').innerHTML=[s1,s2,['Days 11–21','Ferment again','More sugar and a fresh yeast go in. With the air kept out, it turns to alcohol.','#dc4a22'],['Days 22–28','Flavour and rest','Fruit goes in last, then the bottles rest in the cold.','#ffb48c']].map(step).join('');
+
+const glass=(c,h)=>`<svg viewBox="0 0 130 210" aria-hidden="true"><path d="M21 ${h}H109L100 194Q99 204 90 204H40Q31 204 30 194Z" fill="${c}"/><path d="M92 ${h}H109L100 194Q99 204 90 204H76Q86 200 87 190Z" fill="#0002"/><ellipse cx="65" cy="${h}" rx="44" ry="7" fill="#fff7"/><path d="M12 30H118L102 196Q101 208 90 208H40Q29 208 28 196Z" fill="#fff2" stroke="var(--soft)" stroke-width="3"/><path d="M30 ${h+18}L37 180" stroke="#fff9" stroke-width="6" stroke-linecap="round"/>${[[58,170],[74,146],[52,130],[80,118],[66,104]].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${3+i%3}" fill="#fff8"/>`).join('')}</svg>`;
+$('people').innerHTML=[['#e8b52c',62],['#dd4a72',80],['#c98a35',54]].map(g=>glass(...g)).join('')+[['Florian Held','The son'],['Christoph Maul','The good friend'],['Martin Held','The father']].map(([n,t])=>`<div><h3>${n}</h3><p>${t}</p></div>`).join('');
+
+const put=(x,s,l,i)=>`<ellipse cx="${x+50*s+22}" cy="538" rx="${54*s}" ry="9" fill="var(--shadow)"/><g transform="translate(${x} ${540-296*s}) scale(${s})">${bottle(l,pic[i])}</g>`;
+$('scene').innerHTML=`<defs><linearGradient id="sky" x2="0" y2="1"><stop style="stop-color:var(--sky1)"/><stop offset="1" style="stop-color:var(--sky2)"/></linearGradient><linearGradient id="brew" x2="0" y2="1"><stop stop-color="#e3a549"/><stop offset="1" stop-color="#b56a24"/></linearGradient><radialGradient id="glow"><stop stop-color="#ffd9a0" stop-opacity=".55"/><stop offset="1" stop-color="#ffd9a0" stop-opacity="0"/></radialGradient><clipPath id="pane"><rect x="282" y="52" width="376" height="330"/></clipPath></defs>
+<rect x="262" y="32" width="416" height="370" rx="10" fill="var(--frame)"/>
+<g clip-path="url(#pane)"><rect x="282" y="52" width="376" height="330" fill="url(#sky)"/><circle cx="575" cy="135" r="36" fill="var(--orb)"/><path d="M270 300Q360 220 460 275T670 240V390H270Z" fill="var(--hill1)"/><path d="M270 345Q400 285 520 325T670 310V390H270Z" fill="var(--hill2)"/></g>
+<path d="M470 52V382M282 205H658" stroke="var(--frame)" stroke-width="13"/><path d="M477 52V199M477 212V382M282 212H463M477 212H658" stroke="var(--frame2)" stroke-width="3"/>
+<rect x="244" y="396" width="452" height="20" rx="5" fill="var(--frame)"/><rect x="250" y="416" width="440" height="7" fill="#0002"/>
+<circle cx="130" cy="150" r="240" fill="url(#glow)" style="opacity:var(--glow)"/>
+<g class="lamp"><path d="M130-300V60" stroke="var(--lamp)" stroke-width="5"/><path d="M58 142Q62 62 130 58Q198 62 202 142Z" fill="var(--lamp)"/><path d="M150 60Q198 66 202 142H176Q178 90 150 60Z" fill="#0003"/><ellipse cx="130" cy="143" rx="72" ry="9" fill="#ffe9b8"/></g>
+<rect x="-3000" y="520" width="7000" height="50" fill="var(--top)"/><rect x="-3000" y="566" width="7000" height="400" fill="var(--front)"/><rect x="-3000" y="566" width="7000" height="7" fill="#0002"/>
+<ellipse cx="172" cy="540" rx="128" ry="11" fill="var(--shadow)"/>
+<path d="M62 300Q42 312 42 340V518Q42 544 68 544H232Q258 544 258 518V340Q258 312 238 300Z" fill="#ffffff55"/>
+<path d="M50 350H250V516Q250 536 230 536H70Q50 536 50 516Z" fill="url(#brew)"/><path d="M214 350H250V516Q250 536 230 536H190Q214 530 214 506Z" fill="#0002"/>
+<path d="M50 346Q150 334 250 346V366Q200 378 150 370T50 368Z" fill="#f3dcb2"/><path d="M50 362Q100 378 150 370T250 366V374Q190 386 150 379T50 376Z" fill="#cf9a5a"/>
+${[[90,500],[120,440],[160,480],[186,420],[104,406],[200,500],[142,516]].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${3+i%3*2}" fill="#fff6"/>`).join('')}
+<path d="M66 336V506" stroke="#fff9" stroke-width="9" stroke-linecap="round"/>
+<path d="M66 276Q150 254 234 276L238 300H62Z" fill="#fffaf0"/><path d="M62 298L44 330Q66 322 80 332Q104 320 124 332Q150 320 172 332Q196 320 216 332Q236 322 256 330L238 298Z" fill="#fffaf0"/><path d="M190 266Q220 270 234 276L238 298L256 330Q236 322 216 332Z" fill="#0001"/><path d="M62 299Q150 310 238 299" stroke="var(--accent)" stroke-width="8" fill="none"/>
+<g class="g">${put(296,1.08,'#e8b52c','lemon')+put(424,1.2,'#dd4a72','rasp')+put(566,1.02,'#a9c64a','apple')}<ellipse cx="420" cy="556" rx="40" ry="7" fill="var(--shadow)"/><g transform="translate(404 526) scale(1.15)">${pic.lemon}</g><g transform="translate(556 530)">${pic.rasp}</g></g>
+<g class="r">${put(296,1.08,'#dc4a22','orange')+put(424,1.2,'#8e1027','cherry')+put(566,1.02,'#4d2060','grape')}<ellipse cx="420" cy="556" rx="40" ry="7" fill="var(--shadow)"/><g transform="translate(404 526) scale(1.15)">${pic.orange}</g><g transform="translate(556 530) scale(1.1)">${pic.cherry}</g></g>`;
+
+const root=document.documentElement,tabs=[...document.querySelectorAll('.tabs a')];
+const show=jump=>{const s=location.hash.slice(1);if(s!=='green'&&s!=='red')return;root.dataset.side=s;
+tabs.forEach(a=>a.hash==='#'+s?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));if(jump)scrollTo(0,0)};
+addEventListener('hashchange',()=>show(true));show();
+}</script></body></html>
