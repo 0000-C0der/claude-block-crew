@@ -2,7 +2,7 @@
 <html lang="de" data-side="green"><head><meta charset="utf-8">
 <link rel="icon" href="logo/stillwild-zeichen.svg">
 <title>Stillwild Kombucha</title>
-<meta name="claude:search" content="Deutschsprachige Website der kleinen Kombucha-Marke Stillwild. Besucher wechseln zwischen Still (grün, alkoholfrei), Wild (rot, mit Alkohol) und einem Tab mit erfundenen Beispielbewertungen, stöbern durch die Sorten, sehen, wie gebraut wird, und finden die Kontakt-E-Mail. Fotorealistische Küche, die vom Tag zum Abend wechselt. Landingpage, Produktseite, kombucha brand website in German.">
+<meta name="claude:search" content="Deutschsprachige Website der kleinen Kombucha-Marke Stillwild. Besucher wechseln zwischen Still (grün, alkoholfrei), Wild (rot, mit Alkohol) und einem Tab mit erfundenen Beispielbewertungen, stöbern durch die Sorten, tauchen per Klick in eine Flasche ein (bewegte Flüssigkeit mit Zutaten und Braugeschichte), sehen, wie gebraut wird, und finden die Kontakt-E-Mail. Fotorealistische Küche, die vom Tag zum Abend wechselt. Landingpage, Produktseite, kombucha brand website in German.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Gabarito:wght@600;700&display=swap">
 <style>
@@ -49,6 +49,18 @@ header .in{display:flex;align-items:center;gap:12px 28px;min-height:72px}
 .shelf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
 .item{display:flex;flex-direction:column;padding:62px 0 34px;border-radius:16px;overflow:hidden;background:linear-gradient(90deg,#0006,#0001 14%,#fff4 24%,#fff0 36%,#0000 70%,#0004) var(--l)}
 .item div{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center;padding:26px 24px 24px;color:#2b2a24;background:linear-gradient(90deg,#0003,#0000 16%,#0000 80%,#0003) #f6f2e9;box-shadow:0 1px 3px #0005}
+.item{position:relative;transition:transform .25s}.item:hover{transform:translateY(-4px)}
+.item button{all:unset;cursor:pointer}.item button::after{content:"";position:absolute;inset:0;border-radius:16px}.item button:focus-visible::after{outline:3px solid var(--ink);outline-offset:3px}
+.item em{font-style:normal;font-size:15px;margin-top:8px;text-decoration:underline;text-underline-offset:4px}
+#dive{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:0;overflow:hidden;background:var(--dc);color:var(--dk)}#dive::backdrop{background:none}
+#dive canvas{position:absolute;inset:0;width:100%;height:100%}
+#in{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;display:flex;padding:88px max(6vw,20px) 56px}
+#in>div{margin:auto;width:min(1080px,100%);display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:36px clamp(32px,6vw,88px)}
+#in h2{grid-column:1/-1;font-size:clamp(40px,7vw,84px)}#in h3{font-size:22px;margin-bottom:14px}
+#in ul{list-style:none;margin:0;padding:0;font:700 clamp(21px,2.3vw,28px)/1.3 Gabarito,sans-serif}#in li{padding:7px 0}
+#in p{font-size:clamp(17px,1.5vw,19px);line-height:1.6}#in p+p{margin-top:14px}
+#up{position:absolute;z-index:2;top:max(18px,env(safe-area-inset-top));right:max(6vw,20px);min-height:48px;padding:0 22px;border:0;border-radius:99px;background:var(--dk);color:var(--dc);font:600 16px Figtree,sans-serif;cursor:pointer}
+.ghost{position:fixed!important;z-index:1;margin:0;pointer-events:none}
 .item .wm{width:122px;margin-bottom:16px;--la:#3c4a31;--lb:#8a1f1a}
 .item h3{font-size:27px}.item p{margin:10px 0 18px;line-height:1.45;max-width:30ch}.item b{margin-top:auto;font-weight:600;font-size:15px}
 .note{font-size:15px;color:var(--soft);margin-top:20px}
@@ -87,6 +99,7 @@ header .brand{padding-block:8px}.brand small{display:block;font:500 14px/1.3 Fig
 @media(min-width:681px) and (max-width:1000px){.shelf .item:last-child:nth-child(odd){grid-column:span 2}}
 @media(max-width:1140px){.links{display:none}}
 @media(max-width:1000px){.quotes{grid-template-columns:repeat(2,minmax(0,1fr))}.shelf{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){#in>div{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:680px){
 header .in{flex-wrap:wrap;padding-block:12px;gap:10px}.tabs{margin:0;width:100%}.tabs a{flex:1 1 auto;justify-content:center;padding:0 14px}html{scroll-padding-top:150px}
 .head,.faq .in,.shelf,.sum .in,.quotes{grid-template-columns:minmax(0,1fr)}.hero{display:flex;flex-direction:column}.hero .in{min-height:0}.say{width:100%;padding:24px 0 0}.say p{font-size:18px;margin:14px 0 22px}
@@ -121,7 +134,7 @@ header .in{flex-wrap:wrap;padding-block:12px;gap:10px}.tabs{margin:0;width:100%}
 <div class="head"><h2 class="g">Die stille Seite</h2><p class="g">Neun alkoholfreie Sorten fürs Frühstück, fürs Mittagessen und für alles danach.</p>
 <h2 class="r">Die wilde Seite</h2><p class="r">Sechs Hard Kombuchas mit Alkohol, von spritzig bis rauchig.</p></div>
 <div class="shelf g" id="greens"></div><div class="shelf r" id="reds"></div>
-<p class="note">Sorten und Alkoholgehalt sind Beispiele, bis unsere Rezepte feststehen.</p>
+<p class="note">Klick auf eine Flasche und tauch ein. Sorten, Zutaten, Geschichten und Alkoholgehalt sind Beispiele.</p>
 </div></section>
 
 <section class="brew" id="brewing"><div class="in">
@@ -150,6 +163,7 @@ header .in{flex-wrap:wrap;padding-block:12px;gap:10px}.tabs{margin:0;width:100%}
 <section><div class="in"><div class="quotes" id="quotes"></div></div></section>
 </div></main>
 
+<dialog id="dive" aria-labelledby="dn"><canvas id="sea" aria-hidden="true"></canvas><button id="up" type="button">Auftauchen</button><div id="in"><div><h2 id="dn"></h2><div><h3>Zutaten</h3><ul id="dz"></ul></div><div><h3>Wie sie entstanden ist</h3><div id="ds"></div></div></div></div></dialog>
 <footer id="kontakt"><div class="in"><div><div class="brand"><span role="img" aria-label="Stillwild"><svg class="dr" viewBox="-48 -72 96 134" aria-hidden="true"><use href="#ld" x="-75" y="-80" width="150" height="150"/></svg><svg class="wm" viewBox="-3.0 -82.0 373.7 124.0" aria-hidden="true"><use href="#lw" x="-3.0" y="-82.0" width="373.7" height="124.0"/></svg></span><small>Außen ruhig, innen lebendig.</small></div></div>
 <div class="mail"><p>Fragen oder Wünsche? Schreib unserem Kundenservice:</p><a href="mailto:StillwildKB.Service@gmail.com">StillwildKB.Service@gmail.com</a></div>
 <a class="btn g" href="#red">Zur wilden Seite</a><a class="btn r" href="#green">Zur stillen Seite</a><p class="ki">Die Küchenbilder sind mit KI erstellt.</p></div></footer>
@@ -173,7 +187,7 @@ const reds=[
 ['Dunkle Traube','Am nächsten dran an einem Glas Rotwein.','#4d2060','#d9b5e0','#32093f','7 % vol'],
 ['Schwarzwald','Kirsche, Kakao und Vanille. Die Torte, die man trinken kann.','#5a1420','#e8b9b4','#3a0a10','5,5 % vol'],
 ['Rauchtee & Pflaume','Dunkel, rauchig, tief. Für alle, die sonst Whisky bestellen.','#4a2436','#d3b3bf','#2f1220','6,5 % vol']];
-const card=([n,t,l,,,s='Alkoholfrei'])=>`<article class="item" style="--l:${l}"><div><svg class="wm" viewBox="-3.0 -82.0 373.7 124.0" aria-hidden="true"><use href="#lw" x="-3.0" y="-82.0" width="373.7" height="124.0"/></svg><h3>${n.replace('&','&amp;')}</h3><p>${t}</p><b>${s}</b></div></article>`;
+const card=([n,t,l,,,s='Alkoholfrei'])=>`<article class="item" style="--l:${l}"><div><svg class="wm" viewBox="-3.0 -82.0 373.7 124.0" aria-hidden="true"><use href="#lw" x="-3.0" y="-82.0" width="373.7" height="124.0"/></svg><h3><button type="button" aria-haspopup="dialog" data-n="${n.replace('&','&amp;')}">${n.replace('&','&amp;')}</button></h3><p>${t}</p><b>${s}</b><em aria-hidden="true">Eintauchen</em></div></article>`;
 $('greens').innerHTML=greens.map(card).join('');$('reds').innerHTML=reds.map(card).join('');
 
 const step=([d,h,t,c])=>`<li><strong>${d}</strong><i style="--c:${c}"></i><h3>${h}</h3><p>${t}</p></li>`;
@@ -198,6 +212,70 @@ const st=n=>`<span class="stars" role="img" aria-label="${n} von 5 Sternen">${'�
 const avg=(revs.reduce((a,v)=>a+v[0],0)/revs.length).toFixed(1).replace('.',',');
 $('score').innerHTML=`<div><strong>${avg}</strong>von 5 Sternen<br>(Beispielwert)</div><div>${[5,4,3,2,1].map(n=>{const c=revs.filter(v=>v[0]===n).length;return `<div class="bar"><span>${n} ${n>1?'Sterne':'Stern'}</span><i style="--w:${c/revs.length*100}%"></i><span>${c}</span></div>`}).join('')}</div>`;
 $('quotes').innerHTML=revs.map(([n,t,w,f])=>{const d=[...greens,...reds].find(x=>x[0]===f);return `<blockquote class="quote" style="background:${d[3]};color:${d[4]}">${st(n)}<p>${t}</p><footer><b>${w} (Beispiel)</b>${esc(f)}</footer></blockquote>`}).join('');
+
+// Zutaten und erfundene Braugeschichten, je Sorte: [Zutaten, Absatz, Absatz]
+const tales={
+'Hausklassiker':['Wasser, Assam-Schwarztee, Rohrzucker, Kombucha-Kultur','Der allererste Ansatz stand auf der Fensterbank, zwischen Basilikum und Spülmittel. Wir wollten eigentlich nur wissen, ob es überhaupt klappt.','Nach neun Tagen war das Glas leer und wir hatten kein einziges Mal an Früchte gedacht. Seitdem bleibt dieser hier, wie er ist.'],
+'Ingwer & Zitrone':['Wasser, Grüntee, Rohrzucker, Kombucha-Kultur, frischer Ingwer, Zitronensaft, Zitronenschale','In der ersten Version war so viel Ingwer, dass beim Probieren keiner mehr sprechen konnte. In der zweiten war zu wenig.','Bei Versuch sieben haben wir den Ingwer gerieben statt geschnitten und nur zwei Tage ziehen lassen. Jetzt wärmt er, ohne zu brennen.'],
+'Apfel & Minze':['Wasser, Grüntee, Rohrzucker, Kombucha-Kultur, Saft aus grünen Äpfeln, Gartenminze','Ein Korb Falläpfel, zu sauer zum Essen und zu schade für den Kompost. Also ab in die Presse.','Die Minze kam aus Versehen dazu: Sie lag noch im Sieb. Nach dem ersten Schluck lag sie dort jedes Mal.'],
+'Himbeere & Hibiskus':['Wasser, Schwarztee, Rohrzucker, Kombucha-Kultur, Himbeeren, Hibiskusblüten','Die Himbeeren allein machten den Kombucha blass und ein bisschen brav. Ihm fehlte die Farbe.','Eine Handvoll Hibiskusblüten im letzten Aufguss hat das geändert. Seitdem haben wir auch pinke Holzlöffel.'],
+'Pfirsich & Grüntee':['Wasser, Sencha-Grüntee, Rohrzucker, Kombucha-Kultur, weiße Pfirsiche','Dieser hier braucht Geduld. Der Grüntee zieht kühl und lange, damit er nicht bitter wird.','Die Pfirsiche kommen erst ganz am Schluss dazu, überreif und von Hand zerdrückt. Klebrig, aber jede Minute wert.'],
+'Holunderblüte':['Wasser, Weißtee, Rohrzucker, Kombucha-Kultur, Holunderblüten, Zitrone','Holunder blüht nur wenige Wochen. Wir sind früh losgezogen, mit Leiter, Korb und zu wenig Kaffee.','Die Blüten ziehen eine Nacht im fertigen Kombucha, mehr nicht. Am Morgen riecht die ganze Küche nach Juni.'],
+'Rhabarber & Vanille':['Wasser, Schwarztee, Rohrzucker, Kombucha-Kultur, Rhabarbersaft, Vanilleschote','Das Vorbild war ein Kompott: heiß, sauer und mit viel zu viel Vanillesoße. Genau das wollten wir in die Flasche bekommen.','Der Rhabarber bringt die Säure, eine ausgekratzte Schote rundet sie ab. Die Soße haben wir weggelassen. Meistens.'],
+'Fichtenspitze & Honig':['Wasser, Grüntee, Rohrzucker, Kombucha-Kultur, junge Fichtenspitzen, Waldhonig','Im Mai sind die Spitzen hellgrün und so weich, dass man sie vom Zweig essen kann. Sie schmecken nach Harz und Zitrone.','Wir legen sie zwei Tage in Honig ein, bevor sie in den Kombucha dürfen. Danach riecht das Glas wie ein Waldweg nach dem Regen.'],
+'Mango & Maracuja':['Wasser, Schwarztee, Rohrzucker, Kombucha-Kultur, Mangopüree, Maracujasaft','Draußen war November, drinnen brauchten wir dringend Sommer. Mehr Plan steckte nicht dahinter.','Die Mango macht ihn weich, die Maracuja hält ihn wach. Die Flasche ist beim ersten Öffnen übergelaufen, deshalb füllen wir jetzt etwas weniger ein.'],
+'Sauerkirsche':['Wasser, Schwarztee, Rohrzucker, Kombucha-Kultur, Weinhefe, Sauerkirschen','Drei Eimer Kirschen, ein Entsteiner und ein weißes Hemd, das heute ein Putzlappen ist.','Die Kirschen gären mit der Weinhefe gemeinsam weiter, elf Tage unter Luftabschluss. So bleibt am Ende die Frucht, aber kaum Süße.'],
+'Blutorange':['Wasser, Grüntee, Rohrzucker, Kombucha-Kultur, Champagnerhefe, Blutorangensaft, Orangenschale','Gesucht war etwas für den ersten warmen Abend im Jahr, bitter genug für Eis und ein großes Glas.','Die Schale macht den Unterschied: hauchdünn, ohne Weiß, nur für ein paar Stunden. Einmal haben wir sie vergessen. Einmal.'],
+'Ingwer & Chili':['Wasser, Schwarztee, Rohrzucker, Kombucha-Kultur, Bierhefe, Ingwer, rote Chili','Begonnen hat das als Wette: Wer trinkt das Glas aus, ohne zu blinzeln? Niemand hat gewonnen.','Heute kommt eine Chili auf fünf Liter, ohne Kerne. Zuerst der Ingwer, dann eine kurze Pause, dann merkt man die Chili.'],
+'Dunkle Traube':['Wasser, Schwarztee, Rohrzucker, Kombucha-Kultur, Weinhefe, Saft roter Trauben, Traubenschalen','Wir wollten wissen, wie nah Kombucha an Wein herankommt. Ziemlich nah, wenn man die Schalen mitgären lässt.','Danach ruht er zwei Wochen länger als alle anderen. Am besten schmeckt er aus einem richtigen Weinglas.'],
+'Schwarzwald':['Wasser, Schwarztee, Rohrzucker, Kombucha-Kultur, Weinhefe, Sauerkirschen, Kakaoschalen, Vanille','Die Idee kam bei Kaffee und Kuchen, als vom Kuchen nichts mehr übrig war.','Für den Kakao nehmen wir nur die gerösteten Schalen, denn Pulver macht alles trüb. Kirsche vorne, Schokolade hinten, Sahne bitte dazudenken.'],
+'Rauchtee & Pflaume':['Wasser, geräucherter Lapsang-Souchong-Tee, Rohrzucker, Kombucha-Kultur, Weinhefe, Dörrpflaumen','Der Tee trocknet über Kiefernfeuer. Beim ersten Aufguss haben die Nachbarn gefragt, ob bei uns alles in Ordnung ist.','Die Pflaumen fangen den Rauch auf und machen ihn rund. Ein Kombucha für späte Abende und lange Gespräche.']};
+
+const dive=$('dive'),sea=$('sea'),still=matchMedia('(prefers-reduced-motion:reduce)');
+let gl,un={},raf=0,clock=0,last=0,born=0,from=null,busy=false;
+const FS=`precision highp float;uniform vec2 r;uniform float t;uniform vec3 c;
+float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+float fb(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*n(p);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.5;}return v;}
+void main(){vec2 u=gl_FragCoord.xy/r;float A=r.x/r.y;vec2 p=vec2(u.x*A,u.y)*1.7;p.y-=t*.05;
+vec2 q=vec2(fb(p+t*.06),fb(p+vec2(5.2,1.3)-t*.05));vec2 w=vec2(fb(p+2.4*q+vec2(1.7,9.2)+t*.04),fb(p+2.4*q+vec2(8.3,2.8)));
+float f=fb(p+2.6*w);float g=pow(1.-abs(2.*fract(f*1.5)-1.),5.);
+vec3 k=c*(.72+.5*f+.16*u.y);k+=(vec3(1)-k)*(g*.13+.10*smoothstep(.45,1.25,u.y+.25*w.x));
+for(int l=0;l<3;l++){float L=float(l),s=5.+L*6.;vec2 b=vec2(u.x*A,u.y)*s;float i=floor(b.x),a=h(vec2(i,L+3.)),e=h(vec2(i+9.,L));
+float y=fract(e*7.+t*(.05+.07*a))*1.3-.15;float R=.07+.15*a;vec2 d=vec2(fract(b.x)-.5-.22*sin(t*1.3+a*40.),b.y-y*s);float m=length(d)/R;
+float rim=smoothstep(.55,.95,m)*smoothstep(1.06,.96,m);float hi=smoothstep(.34,.0,length(d/R-vec2(-.38,.42)));k+=(vec3(1)-k)*(rim*.34+hi*.55*step(m,1.)+.05*step(m,1.));}
+gl_FragColor=vec4(k,1.);}`;
+const pour=()=>{gl=sea.getContext('webgl',{antialias:false,alpha:false});if(!gl)return;
+const pr=gl.createProgram();for(const [ty,src] of [[gl.VERTEX_SHADER,'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'],[gl.FRAGMENT_SHADER,FS]]){const o=gl.createShader(ty);gl.shaderSource(o,src);gl.compileShader(o);gl.attachShader(pr,o)}
+gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS)){gl=null;sea.style.display='none';return}
+gl.useProgram(pr);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+const a=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);for(const k of 'rtc')un[k]=gl.getUniformLocation(pr,k)};
+const flow=now=>{if(!dive.open||!gl)return;const w=innerWidth,h=innerHeight,q=Math.min(devicePixelRatio||1,Math.sqrt(8e5/(w*h)));
+const W=Math.round(w*q),H=Math.round(h*q);if(sea.width!==W||sea.height!==H){sea.width=W;sea.height=H;gl.viewport(0,0,W,H)}
+const dt=Math.min(.05,(now-last)/1000||0);last=now;clock+=dt*(1+9*Math.exp(-(now-born)/380));
+gl.uniform2f(un.r,W,H);gl.uniform1f(un.t,clock);gl.drawArrays(gl.TRIANGLES,0,3);if(!still.matches)raf=requestAnimationFrame(flow)};
+const box=el=>{const b=el.getBoundingClientRect();return `inset(${Math.max(0,b.top)}px ${Math.max(0,innerWidth-b.right)}px ${Math.max(0,innerHeight-b.bottom)}px ${Math.max(0,b.left)}px round 16px)`};
+const EASE='cubic-bezier(.6,0,.2,1)';
+const open=btn=>{if(busy||dive.open)return;const d=[...greens,...reds].find(x=>x[0]===btn.dataset.n),[z,...st]=tales[d[0]];from=btn.closest('.item');
+const rgb=[1,3,5].map(i=>parseInt(d[2].slice(i,i+2),16)/255),lum=rgb.reduce((a,v,i)=>a+(v<=.04?v/12.9:((v+.055)/1.055)**2.4)*[.2126,.7152,.0722][i],0);
+const pale=lum>.33,c=rgb.map(v=>pale?v+(1-v)*.22:v*.62);
+dive.style.setProperty('--dc',`rgb(${c.map(v=>Math.round(v*255))})`);dive.style.setProperty('--dk',pale?d[4]:'#fff8ec');
+$('dn').textContent=d[0];$('dz').replaceChildren(...z.split(', ').map(x=>{const l=document.createElement('li');l.textContent=x;return l}));
+$('ds').replaceChildren(...st.map(x=>{const l=document.createElement('p');l.textContent=x;return l}));
+const lab=from.querySelector('div'),b=lab.getBoundingClientRect(),start=box(from);
+dive.showModal();$('in').scrollTop=0;if(!gl)pour();if(gl)gl.uniform3f(un.c,...c);clock=Math.random()*40;born=last=performance.now();cancelAnimationFrame(raf);raf=requestAnimationFrame(flow);
+if(still.matches)return;busy=true;
+const wrap=document.createElement('div');wrap.className='item ghost';wrap.setAttribute('aria-hidden','true');wrap.inert=true;wrap.style.cssText=`left:${b.left}px;top:${b.top}px;width:${b.width}px;height:${b.height}px;padding:0;background:none;overflow:visible;border-radius:0;transition:none`;wrap.append(lab.cloneNode(true));dive.append(wrap);
+const dx=innerWidth/2-b.left-b.width/2,dy=innerHeight/2-b.top-b.height/2;
+wrap.animate([{transform:'none',opacity:1},{opacity:1,offset:.35},{transform:`translate(${dx}px,${dy}px) scale(4.5)`,opacity:0}],{duration:850,easing:EASE,fill:'forwards'});
+$('in').animate([{opacity:0,transform:'translateY(46px)'},{opacity:1,transform:'none'}],{duration:650,delay:600,easing:'cubic-bezier(.2,.7,.2,1)',fill:'backwards'});
+$('up').animate([{opacity:0},{opacity:1}],{duration:400,delay:800,fill:'backwards'});
+dive.animate([{clipPath:start},{clipPath:'inset(0px 0px 0px 0px round 0px)'}],{duration:850,easing:EASE}).finished.catch(()=>{}).then(()=>{wrap.remove();busy=false})};
+const shut=()=>{if(busy||!dive.open)return;if(still.matches)return dive.close();busy=true;
+$('in').animate([{opacity:1},{opacity:0}],{duration:220,fill:'forwards'}).finished.then(a=>{const e=dive.animate([{clipPath:'inset(0px 0px 0px 0px round 0px)'},{clipPath:box(from)}],{duration:600,easing:EASE,fill:'forwards'});
+return e.finished.then(()=>{dive.close();e.cancel();a.cancel()})}).catch(()=>dive.close()).then(()=>{busy=false})};
+document.addEventListener('click',e=>{const b=e.target.closest('.item button[data-n]');if(b)open(b)});
+$('up').addEventListener('click',shut);dive.addEventListener('cancel',e=>{e.preventDefault();shut()});dive.addEventListener('close',()=>cancelAnimationFrame(raf));
 
 const root=document.documentElement,tabs=[...document.querySelectorAll('.tabs a')];
 const show=jump=>{const s=location.hash.slice(1);if(s==='kontakt')return;
