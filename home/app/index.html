@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-title" content="Home Command">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>Home Command</title>
+<script>
+// Home-screen launcher: the icon opens this page with ?go=1, which goes straight to the app.
+// The first visit stays here, so the page (and its icon) can be added to the home screen.
+var APP='https://claude.ai/artifact/RRsiSQbVpGwFsjcE6yrjfx';
+if(/[?&]go=1/.test(location.search))location.replace(APP);
+else history.replaceState(null,'','?go=1');
+</script>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;min-height:100svh;display:grid;place-items:center;padding:24px;background:#000;color:#f2f2f2;font:17px/1.5 system-ui,sans-serif}
+main{width:100%;max-width:360px}
+img{display:block;width:132px;height:132px;border-radius:30px;margin:0 auto 20px;box-shadow:0 0 60px #b45cff66}
+h1{font-size:28px;margin:0 0 20px;text-align:center}
+ol{padding-left:1.3em;margin:0 0 24px}li{margin:8px 0}
+a{display:block;text-align:center;background:#b45cff;color:#000;font-weight:700;text-decoration:none;padding:15px;border-radius:16px}
+</style>
+</head>
+<body><main>
+<img src="icon-512.png" alt="Pink alien in front of a purple black hole">
+<h1>Home Command</h1>
+<ol id="s"></ol>
+<a href="https://claude.ai/artifact/RRsiSQbVpGwFsjcE6yrjfx">Open the app now</a>
+</main>
+<script>
+var ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+document.getElementById('s').innerHTML=(ios?['Open this page in <b>Safari</b>','Tap <b>Share</b>, then <b>Add to Home Screen</b>','If you see <b>Open as Web App</b>, turn it off','Tap <b>Add</b>']
+:['Open this page in <b>Chrome</b>','Tap <b>⋮</b>, then <b>Add to Home screen</b>','Tap <b>Add</b>']).map(function(t){return '<li>'+t+'</li>'}).join('');
+</script>
+</body></html>
