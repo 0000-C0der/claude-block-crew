@@ -192,6 +192,14 @@ body{background:radial-gradient(1100px 600px at 90% -10%,#b45cff14,transparent 6
 .bk div{border-radius:14px}.shipwin svg{max-height:340px}.sugg{margin-top:10px}.mkt{min-height:44px}
 @media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.col{display:contents}.hole svg{max-height:380px}}
 @media(max-width:560px){.bk{grid-template-columns:repeat(2,minmax(0,1fr))}.bk .main{grid-column:1/-1}.mkt{width:100%;min-height:0}.to button{padding:0 2px}}
+.filt{display:grid;grid-template-columns:auto 1fr 1fr;gap:6px;margin:0 0 10px}.filt button{min-height:44px;padding:0 12px;border-radius:12px;border:1px solid #ffffff26;background:none;color:var(--mute);font:600 14px Inter,sans-serif;cursor:pointer}.filt button[aria-pressed=true]{background:var(--holo);border-color:var(--holo);color:#000}
+.wide{width:100%;margin-top:6px}.src{color:var(--mute);font-size:13px}.nw{border-top:1px solid #ffffff14;padding:10px 0;overflow-wrap:anywhere}.nw:first-child{border-top:0;padding-top:0}.nw b{display:block;font:600 16px/1.35 Sora,sans-serif}.nw p{margin:4px 0;color:var(--mute);font-size:15px}.nw a{display:inline-flex;align-items:center;min-height:32px;color:var(--holo);font-size:14px}
+.td .go{grid-column:2;justify-self:start;display:inline-flex;align-items:center;min-height:36px;padding:0 4px;color:var(--holo);font-size:14px}
+#listbtn[aria-pressed=true]{background:var(--holo);color:#000}
+.listview .shipwin,.listview .bank,.listview .win:not(#todos),.listview #briefbtn,.listview #inst{display:none}.listview .grid{grid-template-columns:minmax(0,1fr);max-width:760px;margin:0 auto}.listview .col{display:contents}
+@media(max-width:900px){#newsw{order:2}}
+@media(max-width:380px){.filt button{padding:0 6px;font-size:13px}}
+.toast{width:max-content}.filt button{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -200,6 +208,7 @@ body{background:radial-gradient(1100px 600px at 90% -10%,#b45cff14,transparent 6
     <h1>Home Command</h1>
     <div class="mkt" id="clock"></div>
     <button class="tv" id="briefbtn" type="button" aria-haspopup="dialog">✨ Briefing</button>
+    <button class="tv" id="listbtn" type="button" aria-pressed="false">✅ To-do list</button>
     <button class="tv" id="inst" type="button">Home screen</button>
   </header>
   <dialog id="instd" aria-labelledby="insth"><h2 id="insth">Add to home screen</h2><div id="instb"></div><form method="dialog"><button class="btn main">OK</button></form></dialog>
@@ -227,12 +236,18 @@ body{background:radial-gradient(1100px 600px at 90% -10%,#b45cff14,transparent 6
     <div class="col">
       <section class="win" id="todos" aria-label="To-dos">
         <div class="wh"><h2>To-dos</h2><button class="fold" type="button" id="donebtn" aria-expanded="false">Show done</button></div>
+        <div class="filt" id="filt" role="group" aria-label="Show"><button type="button" data-f="all">All</button><button type="button" data-f="crew">Found by Claude</button><button type="button" data-f="you">Added by you</button></div>
         <form id="addf"><input id="ntext" placeholder="Add a to-do" aria-label="New to-do" maxlength="300" autocomplete="off"><input id="ndue" type="date" aria-label="Due date, optional"><button class="btn main" type="submit">Add</button></form>
         <div id="tlist" class="tlist" aria-live="polite"><p class="note">Loading your to-dos…</p></div>
+        <button class="btn wide" type="button" id="scan">Look for new tasks in my mail</button>
       </section>
       <section class="win" id="mail" aria-label="Mail that needs you">
         <div class="wh"><h2>Mail that needs you</h2><span id="mailage"></span></div>
         <div id="mlist"><p class="note">Loading your mail…</p></div>
+      </section>
+      <section class="win" id="newsw" aria-label="Morning news">
+        <div class="wh"><h2>Morning news</h2><span id="newsage"></span></div>
+        <div id="newst"><p class="note">The first news arrives in the morning, just before 7:00.</p></div>
       </section>
       <section class="win" id="briefw" aria-label="Morning brief">
         <div class="wh"><h2>Morning brief</h2><span id="briefage"></span></div>
@@ -272,7 +287,7 @@ const AG=[
  {k:'T',name:'To-dos',c:'#ff3bc1',job:'Keeps your list. Tell it things in plain words and it writes them down with a date.',ideas:['What is due this week?','Tidy up my list']},
  {k:'S',name:'Scout',c:'#ec7bff',job:'Searches the web: products, trips, opening hours, how-tos. It does not see your mail or to-dos.',ideas:['Find a good gift under €30','Weekend trip ideas near Berlin']}];
 const JOB='trig_01SRfYa39XJS4bviftxPa4mV',LABEL='Label_1',SITE='https://claude.ai/artifact/RRsiSQbVpGwFsjcE6yrjfx';
-let who=1,db=null,mcp=null,ask=null,web=false,tasks=null,mails=null,mailAt=0,mailErr='',brief=null,jobs=null,showDone=false,editing=null;
+let who=1,db=null,mcp=null,ask=null,web=false,tasks=null,mails=null,mailAt=0,mailErr='',brief=null,news=null,filt='all',jobs=null,showDone=false,editing=null;
 const chats={},busy={},NOPE=!(window.claude&&claude.use);
 const pad=n=>String(n).padStart(2,'0'),iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const today=()=>iso(new Date()),plus=n=>{const d=new Date();d.setDate(d.getDate()+n);return iso(d);};
@@ -348,11 +363,12 @@ const NODB=()=>NOPE||db===false;
 function drawTasks(){
  const el=$('tlist');
  if(!tasks){el.innerHTML=`<p class="note">${NODB()?'Your to-dos open in the Claude app when you are signed in.':'Loading your to-dos…'}</p>`;return;}
- const o=open(),t=today(),wk=plus(7),row=x=>`<div class="td${x.done?' dn':''}" style="--c:${x.due&&x.due<=t&&!x.done?'#ff3bc1':'#b45cff'}"><button type="button" class="tk" data-tick="${esc(x.id)}" aria-label="${x.done?'Reopen':'Done'}: ${esc(x.text)}"><i>${x.done?'✓':''}</i></button><button type="button" class="tx" data-edit="${esc(x.id)}"><b>${esc(x.text)}</b>${x.done?(x.doneAt?`<small>Done ${esc(when(x.doneAt))}</small>`:''):x.due?`<small class="${x.due<t?'late':''}">${x.due<t?'Overdue · ':''}${esc(day(x.due))}</small>`:''}</button></div>`;
+ const mine=x=>filt==='all'||(x.by==='crew'?'crew':'you')===filt;document.querySelectorAll('#filt button').forEach(b=>{const f=b.dataset.f;b.setAttribute('aria-pressed',f===filt);b.textContent={all:'All',crew:'Claude found',you:'My own'}[f]+' '+open().filter(x=>f==='all'||(x.by==='crew'?'crew':'you')===f).length;});
+ const o=open().filter(mine),t=today(),wk=plus(7),row=x=>`<div class="td${x.done?' dn':''}" style="--c:${x.due&&x.due<=t&&!x.done?'#ff3bc1':'#b45cff'}"><button type="button" class="tk" data-tick="${esc(x.id)}" aria-label="${x.done?'Reopen':'Done'}: ${esc(x.text)}"><i>${x.done?'✓':''}</i></button><button type="button" class="tx" data-edit="${esc(x.id)}"><b>${esc(x.text)}</b>${x.done?(x.doneAt?`<small>Done ${esc(when(x.doneAt))}</small>`:''):x.due?`<small class="${x.due<t?'late':''}">${x.due<t?'Overdue · ':''}${esc(day(x.due))}</small>`:''}${filt==='all'?`<span class="src">${x.due||x.done?' · ':''}${x.by==='crew'?'Found by Claude':'Added by you'}</span>`:''}</button>${!x.done&&/^https:\/\/mail\.google\.com\//.test(x.link||'')?`<a class="go" href="${esc(x.link)}" target="_blank" rel="noopener">Open the mail</a>`:''}</div>`;
  const grp=(n,l,h)=>l.length?`<h3 class="${h||''}">${n}</h3>${l.map(row).join('')}`:'';
- const dn=tasks.filter(x=>x.done).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0)).slice(0,30);
- el.innerHTML=(o.length?grp('Due now',o.filter(x=>x.due&&x.due<=t),'hot')+grp('Next 7 days',o.filter(x=>x.due>t&&x.due<=wk))+grp('Later',o.filter(x=>x.due>wk))+grp('No date',o.filter(x=>!x.due)):'<p class="note">All done. Add something above, or tell T in the chat.</p>')+(showDone?grp('Done',dn)||'<p class="note">Nothing ticked off yet.</p>':'');
- $('donebtn').hidden=!dn.length;$('donebtn').textContent=showDone?'Hide done':`Show done (${tasks.filter(x=>x.done).length})`;$('donebtn').setAttribute('aria-expanded',showDone);}
+ const dn=tasks.filter(x=>x.done&&mine(x)).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0)).slice(0,30);
+ el.innerHTML=(o.length?grp('Due now',o.filter(x=>x.due&&x.due<=t),'hot')+grp('Next 7 days',o.filter(x=>x.due>t&&x.due<=wk))+grp('Later',o.filter(x=>x.due>wk))+grp('No date',o.filter(x=>!x.due)):`<p class="note">${filt==='crew'?'Claude has found nothing open for you right now.':filt==='you'?'You have not added anything that is still open.':'All done. Add your own to-do above, or let Claude look through your mail.'}</p>`)+(showDone?grp('Done',dn)||'<p class="note">Nothing ticked off yet.</p>':'');
+ $('donebtn').hidden=!dn.length;$('donebtn').textContent=showDone?'Hide done':`Show done (${tasks.filter(x=>x.done&&mine(x)).length})`;$('donebtn').setAttribute('aria-expanded',showDone);}
 let toastT=0,undoFn=null;
 function toast(s,fn){$('toastt').textContent=s;undoFn=fn||null;$('undo').hidden=!fn;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{$('toast').hidden=true;},6000);}
 const fail=()=>toast('That did not save. Check your connection and try again.');
@@ -360,7 +376,11 @@ const bare=t=>{const {id,...r}=t;return r;};
 const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 async function addTask(text,d,by){text=String(text||'').trim().slice(0,300);if(!text)throw Error('Empty to-do');if(!db)throw Error('The list is not available right now');const id=newId();await db.doc('tasks/'+id).set({text,due:okDate(d),done:false,at:Date.now(),by:by||'you'});return id;}
 async function tick(id,v){const t=(tasks||[]).find(x=>x.id===id);if(!t||!db)return;const done=v??!t.done;await db.doc('tasks/'+id).update({done,doneAt:done?Date.now():0});return t;}
-$('addf').onsubmit=async e=>{e.preventDefault();const t=$('ntext').value,d=$('ndue').value;if(!t.trim())return $('ntext').focus();try{await addTask(t,d);$('ntext').value='';$('ndue').value='';}catch(_){fail();}};
+$('addf').onsubmit=async e=>{e.preventDefault();const t=$('ntext').value,d=$('ndue').value;if(!t.trim())return $('ntext').focus();try{await addTask(t,d);$('ntext').value='';$('ndue').value='';if(filt==='crew'){filt='all';drawTasks();}}catch(_){fail();}};
+$('filt').onclick=e=>{const b=e.target.closest('button');if(b){filt=b.dataset.f;drawTasks();}};
+/* the to-do list on its own: #list */
+function view(){const on=location.hash==='#list';document.body.classList.toggle('listview',on);$('listbtn').setAttribute('aria-pressed',on);$('listbtn').textContent=on?'← Back':'✅ To-do list';scrollTo(0,0);}
+$('listbtn').onclick=()=>{location.hash=document.body.classList.contains('listview')?'home':'list';view();};addEventListener('hashchange',view);view();
 $('newt').onclick=()=>{$('todos').scrollIntoView({block:'start',behavior:'smooth'});$('ntext').focus({preventScroll:true});};
 $('donebtn').onclick=()=>{showDone=!showDone;drawTasks();};
 $('tlist').onclick=async e=>{const k=e.target.closest('[data-tick]'),x=e.target.closest('[data-edit]');
@@ -379,16 +399,20 @@ function drawMail(){$('mailage').textContent=mails&&mailAt?'checked '+when(mailA
 $('mlist').onclick=async e=>{const b=e.target.closest('[data-mdone]');if(!b||!mcp)return;b.disabled=true;try{await mcp.callTool('Gmail','unlabel_thread',{threadId:b.dataset.mdone,labelIds:[LABEL]});mails=mails.filter(m=>m.id!==b.dataset.mdone);draw();}catch(_){b.disabled=false;toast('Gmail did not answer. Try again in a moment.');}};
 
 /* ---------- brief and jobs ---------- */
+function drawNews(){if(!news||!Array.isArray(news.items))return;$('newsage').textContent=when(news.at);$('newst').innerHTML=news.items.slice(0,10).map(n=>`<div class="nw"><b>${esc(n.title)}</b><p>${esc(n.text)}</p>${/^https:\/\//.test(n.url||'')?`<a href="${esc(n.url)}" target="_blank" rel="noopener">${esc(n.source||'Read more')}</a>`:''}</div>`).join('');}
 function drawBrief(){if(!brief)return;$('briefage').textContent=when(brief.at);$('brieft').innerHTML=`<p class="bl">${esc(brief.text)}</p>`;}
 const JS={new:'Waiting',working:'Working',done:'Done',needs_ok:'Needs your OK',failed:'Did not work'};
 function drawJobs(){const l=live().length;$('jobst').textContent=l?l+' running':'';
  $('jlist').innerHTML=!jobs?`<p class="note">${NODB()?'Jobs open in the Claude app when you are signed in.':'Loading…'}</p>`:jobs.length?jobs.map(j=>`<div class="jb"><span class="pill ${j.status==='done'?'go':j.status==='needs_ok'||j.status==='failed'?'no':''}">${JS[j.status]||'Waiting'}</span><div>${esc(j.text)}</div>${j.result?`<p class="bl">${esc(j.result)}</p>`:''}${j.status==='needs_ok'?'<p class="note">Answer in your Claude chat to approve it.</p>':''}${j.status==='new'||j.status==='working'?'':`<button type="button" class="lnk" data-jdel="${esc(j.id)}">Remove</button>`}</div>`).join(''):'<p class="note">No jobs yet. Hand over anything that takes longer, like a comparison, a letter or a reminder.</p>';}
 $('jlist').onclick=e=>{const b=e.target.closest('[data-jdel]');if(!b)return;const j=jobs.find(x=>x.id===b.dataset.jdel);db.doc('jobs/'+j.id).delete().then(()=>toast('Removed',()=>db.doc('jobs/'+j.id).set(bare(j)).catch(fail))).catch(fail);};
-$('hand').onclick=async()=>{const t=$('q').value.trim();if(!t){toast('Write the job in the message box first.');return $('q').focus();}
- if(!db)return toast('Jobs need the Claude app, signed in.');
- try{await db.doc('jobs/'+newId()).set({text:t.slice(0,2000),status:'new',at:Date.now(),result:''});$('q').value='';}catch(_){return fail();}
- $('jobs').scrollIntoView({block:'nearest',behavior:'smooth'});
- try{if(!mcp)throw 0;await mcp.callTool('Claude Code Remote','fire_trigger',{trigger_id:JOB,text:'A new job is waiting in Home Command.'});toast('Job handed over. The answer appears here and in your Claude chat.');}catch(_){toast('Saved, but the agent could not be woken. It will do this with the next morning brief.');}};
+const JOBMSG='Job handed over. The answer appears here and in your Claude chat.';
+async function handOver(t,msg){
+ if(!db){toast('Jobs need the Claude app, signed in.');return false;}
+ try{await db.doc('jobs/'+newId()).set({text:t.slice(0,2000),status:'new',at:Date.now(),result:''});}catch(_){fail();return false;}
+ try{if(!mcp)throw 0;await mcp.callTool('Claude Code Remote','fire_trigger',{trigger_id:JOB,text:'A new job is waiting in Home Command.'});toast(msg);}catch(_){toast('Saved, but the agent could not be woken. It will do this with the next morning brief.');}return true;}
+$('hand').onclick=async()=>{const t=$('q').value.trim();if(!t){toast('Write the job in the message box first.');return $('q').focus();}if(await handOver(t,JOBMSG)){$('q').value='';$('jobs').scrollIntoView({block:'nearest',behavior:'smooth'});}};
+const SCAN='Look through my mail for open tasks and add new ones to my to-do list.';
+$('scan').onclick=async()=>{const b=$('scan');if(live().some(j=>j.text===SCAN))return toast('Claude is already looking.');b.disabled=true;await handOver(SCAN,'Claude is looking. New tasks appear here in a few minutes.');b.disabled=false;};
 
 /* ---------- chat ---------- */
 $('tabs').innerHTML=AG.map((a,i)=>`<button type="button" role="tab" data-i="${i}" style="--c:${a.c}">${a.name}</button>`).join('');
@@ -404,7 +428,7 @@ const saveChat=i=>{if(db)db.doc('chats/'+AG[i].k).set({msgs:(chats[i]||[]).slice
 const listText=()=>tasks?tasks.filter(t=>!t.done).map(t=>`[${t.id}] ${t.text}${t.due?' (due '+t.due+')':''}`).join('\n')||'(empty)':'(not loaded)';
 const S=(p,r)=>({type:'object',properties:p,required:r});
 const TOOLS={
- add:{name:'add_todo',description:'Add one to-do to the user\'s list. due is YYYY-MM-DD or empty.',inputSchema:S({text:{type:'string'},due:{type:'string'}},['text']),execute:async x=>{await addTask(x.text,x.due,'crew');return 'Added.';}},
+ add:{name:'add_todo',description:'Add one to-do to the user\'s list. due is YYYY-MM-DD or empty.',inputSchema:S({text:{type:'string'},due:{type:'string'}},['text']),execute:async x=>{await addTask(x.text,x.due,'you');return 'Added.';}},
  upd:{name:'update_todo',description:'Change the text, due date or done state of a to-do by its id from the list.',inputSchema:S({id:{type:'string'},text:{type:'string'},due:{type:'string'},done:{type:'boolean'}},['id']),execute:async x=>{const t=tasks.find(k=>k.id===x.id);if(!t)throw Error('No to-do with that id');const u={};if(x.text)u.text=String(x.text).slice(0,300);if(x.due!==undefined)u.due=okDate(x.due);if(typeof x.done==='boolean'){u.done=x.done;u.doneAt=x.done?Date.now():0;}await db.doc('tasks/'+t.id).update(u);return 'Saved.';}},
  find:{name:'search_mail',description:'Search the user\'s Gmail with Gmail search syntax, e.g. "in:inbox newer_than:7d -category:promotions -category:social". Returns up to 20 mails with id, sender, subject, date and preview.',inputSchema:S({query:{type:'string'}},['query']),execute:async x=>{if(!mcp)throw Error('Gmail is not connected here');const r=await mcp.callTool('Gmail','search_threads',{query:String(x.query),pageSize:20,view:'THREAD_VIEW_SUMMARY'});return JSON.stringify(threads(r.payload).map(m=>({id:m.id,from:m.from,subject:m.subject,date:when(m.at),preview:m.snippet.slice(0,160)})));}},
  read:{name:'read_mail',description:'Read one mail thread in full by its id.',inputSchema:S({id:{type:'string'}},['id']),execute:async x=>{if(!mcp)throw Error('Gmail is not connected here');const r=await mcp.callTool('Gmail','get_thread',{threadId:String(x.id)});return ((r.payload&&r.payload.messages)||[]).slice(-4).map(m=>`From ${m.sender}, ${m.date}\n${m.subject}\n${String(m.plaintextBody||m.snippet||'').slice(0,5000)}`).join('\n---\n');}}};
@@ -433,6 +457,7 @@ const BR={i:0,n:0,shown:false};
 function slides(){const h=new Date().getHours(),hi=h<11?'Good morning':h<18?'Good afternoon':'Good evening',o=open(),d=due(),ln=(a,b)=>`<div class="ln"><span>${esc(a)}</span><small>${esc(b)}</small></div>`;
  const out=[`<p class="kick">Your day</p><h3>${hi}</h3><div class="big">${o.length}</div><p class="note">open to-do${o.length===1?'':'s'}</p>${ln('Due now',d.length)}${ln('Mail that needs you',mails?mails.length:'–')}${ln('Jobs running',live().length)}`];
  if(brief&&brief.date===today())out.push(`<p class="kick">Morning brief</p><h3>${esc(when(brief.at))}</h3><p class="bl">${esc(brief.text)}</p>`);
+ if(news&&news.date===today()&&Array.isArray(news.items))out.push(`<p class="kick">World news</p><h3>This morning</h3>${news.items.slice(0,6).map(n=>`<div class="ln"><span>${esc(n.title)}</span></div>`).join('')}`);
  if(o.length)out.push(`<p class="kick">To-dos</p><h3>What comes next</h3>${o.slice(0,6).map(t=>ln(t.text,day(t.due))).join('')}`);
  if(mails&&mails.length)out.push(`<p class="kick">Mail</p><h3>Waiting for you</h3>${mails.slice(0,5).map(m=>ln(m.subject,m.from)).join('')}`);return out;}
 function go(i){if(i>=BR.n)return shut();if(i<0)return;BR.i=i;document.querySelectorAll('#bsl .sl').forEach((s,k)=>{s.style.setProperty('--o',k-i);s.style.setProperty('--s',k===i?1:.96);s.classList.toggle('cur',k===i);s.inert=k!==i;});document.querySelectorAll('#bbars i').forEach((b,k)=>b.className=k<=i?'done':'');$('bnum').textContent=(i+1)+' of '+BR.n;$('bnext').textContent=i===BR.n-1?'Start':'Next';}
@@ -444,7 +469,7 @@ addEventListener('keydown',e=>{if($('brief').hidden)return;if(e.key==='Escape')s
 let bx0=null;$('bbx').addEventListener('pointerdown',e=>{bx0=e.target.closest('button')?null:e.clientX;});$('bbx').addEventListener('pointerup',e=>{if(bx0===null)return;const d=e.clientX-bx0;bx0=null;if(d<-45)go(BR.i+1);else if(d>45)go(BR.i-1);});
 
 /* ---------- draw ---------- */
-function draw(){drawShip();drawTasks();drawMail();drawBrief();drawJobs();
+function draw(){drawShip();drawTasks();drawMail();drawNews();drawBrief();const sc=live().some(j=>j.text===SCAN);$('scan').textContent=sc?'Claude is looking through your mail…':'Look for new tasks in my mail';drawJobs();
  $('n1').textContent=tasks?open().length:'–';$('n2').textContent=tasks?open().filter(t=>t.due===today()).length:'–';$('n3').textContent=mails?mails.length:'–';
  const late=open().filter(t=>t.due&&t.due<today()).length,nx=open().find(t=>t.due>today());$('daysum').textContent=!tasks?'':late?`${late} overdue`:nx?`Next: ${nx.text} · ${day(nx.due)}`:open().length?'Nothing with a date coming up.':'All clear.';}
 function clock(){const d=new Date();$('clock').innerHTML=`${esc(d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}))} <b>${pad(d.getHours())}:${pad(d.getMinutes())}</b>`;}
@@ -575,6 +600,7 @@ if(!NOPE){
   d.collection('tasks').onSnapshot(s=>{tasks=rows(s);draw();if(!(s.metadata&&s.metadata.fromCache))maybeBrief();},()=>{if(!tasks)$('tlist').innerHTML='<p class="note">Your to-dos could not be loaded. Reopen the app to try again.</p>';});
   d.collection('jobs').orderBy('at','desc').limit(20).onSnapshot(s=>{jobs=rows(s);draw();},()=>{});
   d.doc('agent/brief').onSnapshot(s=>{if(s.exists){brief=s.data();draw();}},()=>{});
+  d.doc('agent/news').onSnapshot(s=>{if(s.exists){news=s.data();draw();}},()=>{});
   d.collection('chats').onSnapshot(s=>{for(const x of s.docs){const i=AG.findIndex(a=>a.k===x.id);if(i>=0&&!busy[i])chats[i]=(x.data().msgs||[]).map(m=>({...m}));}drawAgent();},()=>{});
  }).catch(()=>{db=false;draw();});
  claude.use('mcp').then(m=>{mcp=m;if(!m){mailErr='Mail opens in the Claude app when you are signed in.';return draw();}
