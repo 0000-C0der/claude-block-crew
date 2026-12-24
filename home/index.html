@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-title" content="Home Command">
 <title>Home Command</title>
-<meta name="claude:search" content="A private personal assistant app. Four alien agents, Mail, Brief, To-dos and Scout, sit in a small spaceship and around a black hole; tap one to chat. Keeps a to-do list with due dates, shows mail that needs an answer and the morning brief, and takes jobs. Dark neon purple console, also called a task manager or daily planner.">
+<meta name="claude:search" content="A private personal assistant app. Four alien agents, Mail, Check, Review and News, work along a factory line in a spaceship; give them a task by typing or talking, approve what they propose, and hear answers and the morning news read aloud. Also a to-do list with due dates, mail that needs an answer, and graphs. Dark neon purple console, also called a task manager or daily planner.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
 <style>
@@ -217,6 +217,7 @@ body{background:radial-gradient(1100px 600px at 90% -10%,#b45cff14,transparent 6
 .sa .tread{animation:tread .9s linear infinite}@keyframes tread{from{stroke-dashoffset:14}to{stroke-dashoffset:0}}.sa .drop{animation:drop 2s ease-in infinite}@keyframes drop{0%{transform:translateY(-44px);opacity:0}30%{opacity:1}80%,100%{transform:none;opacity:1}}
 .sa .scan{animation:scan 1.6s ease-in-out infinite alternate}@keyframes scan{from{transform:translateY(-52px)}to{transform:none}}.sa .grow,.sa .type,.sa .orb{transform-box:fill-box}.sa .grow{transform-origin:50% 100%;animation:grow 2.4s ease-in-out infinite}@keyframes grow{50%{transform:scaleY(.35)}}
 .sa .type{transform-origin:0 50%;animation:typ 1.8s ease-in-out infinite}@keyframes typ{0%{transform:scaleX(.1)}70%,100%{transform:none}}.sa .orb{transform-origin:50% 50%;animation:orb 3s ease-in-out infinite}@keyframes orb{50%{transform:translateY(-4px) scale(1.06)}}
+[hidden]{display:none!important}.talk{grid-column:1/-1;align-items:center;gap:8px 14px}.mic.live{background:#ff3bc1;border-color:#ff3bc1;color:#000;animation:mic 1.4s ease-in-out infinite}@keyframes mic{50%{opacity:.75}}@media (prefers-reduced-motion:reduce){.mic.live{animation:none}}#jtext:read-only,#q:read-only{border-color:#ff3bc1}[data-read].lnk{margin-right:14px;text-decoration:none;font-size:14px}#loud,#lang{font-size:14px}.brief .ft{gap:8px;flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -225,6 +226,7 @@ body{background:radial-gradient(1100px 600px at 90% -10%,#b45cff14,transparent 6
     <h1>Home Command</h1>
     <div class="mkt" id="clock"></div>
     <button class="tv" id="briefbtn" type="button" aria-haspopup="dialog">✨ Briefing</button>
+    <button class="tv" type="button" data-read="morning" data-say="Read my morning" hidden>🔊 Read my morning</button>
     <button class="tv" id="listbtn" type="button" aria-pressed="false">✅ To-do list</button>
     <button class="tv" id="inst" type="button">Home screen</button>
   </header>
@@ -236,12 +238,12 @@ body{background:radial-gradient(1100px 600px at 90% -10%,#b45cff14,transparent 6
   <div class="brief" id="brief" hidden role="dialog" aria-modal="true" aria-label="Your briefing"><div class="bx" id="bbx">
     <div class="bars" id="bbars"></div><button class="x" type="button" id="bx" aria-label="Close the briefing">✕</button>
     <div id="bsl"></div>
-    <div class="ft"><span class="note" id="bnum"></span><button class="btn main" type="button" id="bnext">Next</button></div>
+    <div class="ft"><span class="note" id="bnum"></span><button class="btn" type="button" id="bread" data-read="morning" data-say="Read aloud" hidden>🔊 Read aloud</button><button class="btn main" type="button" id="bnext">Next</button></div>
   </div></div>
 
   <section class="win crewtop" id="crew" aria-label="Your agents">
     <div class="wh"><h2>Your agents</h2><span id="crewst"></span></div>
-    <form id="jobf"><label for="jtext" id="jlabel">Give your agents a task</label><textarea id="jtext" rows="2" maxlength="2000" placeholder="For example: draft a reply to my landlord"></textarea><button class="btn main" type="submit" id="jsend">Give task</button></form>
+    <form id="jobf"><label for="jtext" id="jlabel">Give your agents a task</label><textarea id="jtext" rows="2" maxlength="2000" placeholder="For example: draft a reply to my landlord"></textarea><button class="btn main" type="submit" id="jsend">Give task</button><div class="row talk"><button class="btn mic" type="button" data-mic="jtext" aria-pressed="false">🎤 Talk</button><button class="lnk" type="button" id="lang" hidden></button></div></form>
     <p class="note" id="jhint">Mail finds, Check asks for your OK, Review reports. Tap an agent to choose one, or leave it open.</p>
     <div class="crewl" id="crewl" role="group" aria-label="Agents and what they are doing"></div>
     <div id="jobs"><div class="wh"><h3>Tasks for your agents</h3><button class="fold" type="button" id="jall" hidden>Show all</button></div><div id="jlist" aria-live="polite"><p class="note">Loading…</p></div></div>
@@ -292,7 +294,8 @@ body{background:radial-gradient(1100px 600px at 90% -10%,#b45cff14,transparent 6
         <p class="note" id="ajob"></p>
         <div class="chat" id="chat" aria-live="polite"></div>
         <div class="sugg" id="sugg"></div>
-        <form id="askf"><input id="q" aria-label="Your message" placeholder="Write a message" maxlength="2000" autocomplete="off"><button class="btn main" type="submit" id="send">Ask</button></form>
+        <form id="askf"><button class="btn mic" type="button" data-mic="q" aria-pressed="false" aria-label="Speak your message">🎤</button><input id="q" aria-label="Your message" placeholder="Write a message" maxlength="2000" autocomplete="off"><button class="btn main" type="submit" id="send">Ask</button></form>
+        <button class="lnk" type="button" id="loud" aria-pressed="false" hidden></button>
         <p class="note hand">Something to get done? <button class="lnk" type="button" id="hand">Give it as a task</button></p>
       </section>
     </div>
@@ -523,10 +526,12 @@ async function decline(id){if(acting.has(id))return;const ref=db.doc('jobs/'+id)
   await ref.update({status:'declined'});toast('Declined. Nothing was sent or moved.',()=>ref.get().then(x=>x.exists&&x.data().status==='declined'?ref.update({status:'needs_ok'}):0).catch(fail));}
  catch(_){fail();}finally{acting.delete(id);draw();}}
 let jobHtml='';
+let tts=null,reading='';
+const lbtn=(k,s='Listen')=>tts?`<button type="button" class="lnk" data-read="${esc(k)}" data-say="${s}">${reading===k?'⏹ Stop':'🔊 '+s}</button>`:'';
 const CHAIN=['Mail','Check','Review'],chain=j=>{if(!j.found&&!j.check)return '';const at=j.status==='done'?3:j.status==='needs_ok'||j.status==='declined'?1:Math.max(0,CHAIN.indexOf(j.agent));return `<div class="chain">${CHAIN.map((n,k)=>`<span class="${k<at?'ok':k===at?'now':''}">${k<at?'✓ ':''}${n}</span>`).join('<i>→</i>')}</div>`;};
 const said=(n,s,c)=>s?`<p class="bl"><b style="color:${c}">${n}</b> ${esc(s)}</p>`:'';
 function jobCard(j){const ask=j.status==='needs_ok',p=ask||j.status==='approved'||j.status==='declined'?planOf(j):null,b=acting.has(j.id),id=esc(j.id);
- return `<div class="jb"><span class="pill ${j.status==='done'?'go':ask||j.status==='failed'?'no':''}">${b?'One moment…':JS[j.status]||'Waiting'}</span><span class="for">${AG[own(j)].name} · ${esc(when(j.at))}</span><div>${esc(j.text)}</div>${chain(j)}${j.status==='done'?'':said('Mail',j.found,AG[0].c)+said('Check',j.check,AG[1].c)}${j.outcome?`<p class="bl">${esc(j.outcome)}</p>`:''}${j.found||j.check?(j.result?`<p class="bl rep">${esc(j.result)}</p>`:''):j.result?`<p class="bl">${esc(j.result)}</p>`:''}${(Array.isArray(j.viz)?j.viz:[j.viz]).slice(0,4).map(vizHtml).join('')}${j.status==='done'&&(j.found||j.check)?`<details class="how"><summary>What Mail and Check did</summary>${said('Mail',j.found,AG[0].c)+said('Check',j.check,AG[1].c)}</details>`:''}${planHtml(p)}${ask?`${p?'':'<p class="note">The app cannot do this one itself. Write it in your Claude chat if you want it done.</p>'}<div class="row okrow">${p?`<button type="button" class="btn main" data-ok="${id}"${b?' disabled':''}>${PV[p.type][0]}</button>`:''}<button type="button" class="btn" data-no="${id}"${b?' disabled':''}>Decline</button></div>`:''}${j.status==='approved'&&!b?'<p class="note">If this does not change in a few minutes, look in Gmail whether it was done.</p>':''}${ask||b||['new','working','review'].includes(j.status)?'':`<button type="button" class="lnk" data-jdel="${id}">Remove</button>`}</div>`;}
+ return `<div class="jb"><span class="pill ${j.status==='done'?'go':ask||j.status==='failed'?'no':''}">${b?'One moment…':JS[j.status]||'Waiting'}</span><span class="for">${AG[own(j)].name} · ${esc(when(j.at))}</span><div>${esc(j.text)}</div>${chain(j)}${j.status==='done'?'':said('Mail',j.found,AG[0].c)+said('Check',j.check,AG[1].c)}${j.outcome?`<p class="bl">${esc(j.outcome)}</p>`:''}${j.found||j.check?(j.result?`<p class="bl rep">${esc(j.result)}</p>`:''):j.result?`<p class="bl">${esc(j.result)}</p>`:''}${(Array.isArray(j.viz)?j.viz:[j.viz]).slice(0,4).map(vizHtml).join('')}${j.status==='done'&&(j.found||j.check)?`<details class="how"><summary>What Mail and Check did</summary>${said('Mail',j.found,AG[0].c)+said('Check',j.check,AG[1].c)}</details>`:''}${planHtml(p)}${ask?`${p?'':'<p class="note">The app cannot do this one itself. Write it in your Claude chat if you want it done.</p>'}<div class="row okrow">${p?`<button type="button" class="btn main" data-ok="${id}"${b?' disabled':''}>${PV[p.type][0]}</button>`:''}<button type="button" class="btn" data-no="${id}"${b?' disabled':''}>Decline</button></div>`:''}${j.status==='approved'&&!b?'<p class="note">If this does not change in a few minutes, look in Gmail whether it was done.</p>':''}${!b&&(ask||j.status==='done')&&(j.result||j.check||j.found)?lbtn('job:'+j.id)+' ':''}${ask||b||['new','working','review'].includes(j.status)?'':`<button type="button" class="lnk" data-jdel="${id}">Remove</button>`}</div>`;}
 function drawJobs(){$('jall').hidden=!jobs||jobs.length<4;$('jall').textContent=allJobs?'Show fewer':`Show all (${(jobs||[]).length})`;
  const asks=(jobs||[]).filter(j=>j.status==='needs_ok'),rest=(jobs||[]).filter(j=>j.status!=='needs_ok'),shown=[...asks,...(allJobs?rest:rest.filter((j,k)=>k<3||['new','working','approved','review'].includes(j.status)))];
  const h=!jobs?`<p class="note">${NODB()?'Tasks open in the Claude app when you are signed in.':'Loading…'}</p>`:jobs.length?shown.map(jobCard).join(''):'<p class="note">No tasks yet. Try a price comparison, a letter or a mail to someone.</p>';
@@ -550,7 +555,7 @@ function drawAgent(){drawShip();drawCrew();const a=AG[who],el=$('agent');el.styl
  document.querySelectorAll('#tabs button').forEach((b,i)=>b.setAttribute('aria-selected',i===who));document.querySelectorAll('.star').forEach((g,i)=>g.classList.toggle('on',i===who));
  $('aname').textContent=a.k+' · '+a.name;$('aname').style.color=a.c;$('ajob').textContent=a.job;
  const ms=chats[who]||[];$('clr').hidden=!ms.length;
- $('chat').innerHTML=ms.map(m=>`<div class="msg ${m.r==='me'?'me':'ag'}">${m.r==='me'?'':`<span class="who" style="color:${a.c}">${a.k}</span>`}${esc(m.t)}${m.r==='me'?'':(m.g||[]).map(vizHtml).join('')}${(m.s||[]).filter(x=>link(x.url)).map(x=>`<br><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title||x.url)}</a>`).join('')}</div>`).join('')+(busy[who]?(busy[who]===true?'<div class="msg ag wait"><i></i><i></i><i></i></div>':`<div class="msg ag">${esc(busy[who])}</div>`):'');
+ $('chat').innerHTML=ms.map((m,mi)=>`<div class="msg ${m.r==='me'?'me':'ag'}">${m.r==='me'?'':`<span class="who" style="color:${a.c}">${a.k}</span>`}${esc(m.t)}${m.r==='me'?'':(m.g||[]).map(vizHtml).join('')}${(m.s||[]).filter(x=>link(x.url)).map(x=>`<br><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title||x.url)}</a>`).join('')}${m.r==='me'?'':'<br>'.repeat(tts?1:0)+lbtn('msg:'+who+'.'+mi)}</div>`).join('')+(busy[who]?(busy[who]===true?'<div class="msg ag wait"><i></i><i></i><i></i></div>':`<div class="msg ag">${esc(busy[who])}</div>`):'');
  $('chat').scrollTop=1e6;$('sugg').innerHTML=ms.length||busy[who]?'':a.ideas.map(s=>`<button type="button">${esc(s)}</button>`).join('');$('send').disabled=!!busy[who];}
 function choose(i,go){who=i;drawAgent();if(go)$('agent').scrollIntoView({behavior:'smooth',block:'start'});}
 const saveChat=i=>{if(db)db.doc('chats/'+AG[i].d).set({msgs:(chats[i]||[]).slice(-24),at:Date.now()}).catch(()=>{});};
@@ -580,7 +585,7 @@ async function talk(text){const i=who,a=AG[i];text=text.trim();if(!text||busy[i]
  if(i===3){if(web)opts.webSearch=true;}else{delete opts.cache;opts.tools=KIT[i];}
  try{const r=await ask(input,opts);say((r.text||'').trim()||'I have no answer to that.',i===3?(r.sources||[]).slice(0,6).map(x=>({url:String(x.url||''),title:String(x.title||'')})):null);if(i===3&&!web)say('Note: web search is not available here, so this is from memory.');}
  catch(e){const c=e&&e.code;say(c==='not_granted'?'I need your permission to answer. Reload the app and allow it.':c==='rate_limited'?'Your Claude limit is reached for now. Try again later.':'That did not work. Please try again.');}
- busy[i]=false;saveChat(i);drawAgent();}
+ busy[i]=false;saveChat(i);drawAgent();if(loud==='1'&&tts&&!mic)readOut('msg:'+i+'.'+(ms.length-1),[ms[ms.length-1].t]);}
 $('askf').onsubmit=e=>{e.preventDefault();talk($('q').value);};
 $('sugg').onclick=e=>{const b=e.target.closest('button');if(b)talk(b.textContent);};
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(b)choose(+b.dataset.i);};
@@ -599,9 +604,9 @@ function slides(){const h=new Date().getHours(),hi=h<11?'Good morning':h<18?'Goo
 function go(i){if(i>=BR.n)return shut();if(i<0)return;BR.i=i;document.querySelectorAll('#bsl .sl').forEach((s,k)=>{s.style.setProperty('--o',k-i);s.style.setProperty('--s',k===i?1:.96);s.classList.toggle('cur',k===i);s.inert=k!==i;});document.querySelectorAll('#bbars i').forEach((b,k)=>b.className=k<=i?'done':'');$('bnum').textContent=(i+1)+' of '+BR.n;$('bnext').textContent=i===BR.n-1?'Start':'Next';}
 function openBrief(){const s=slides();BR.shown=true;BR.n=s.length;$('bsl').innerHTML=s.map((x,k)=>`<div class="sl" style="--o:${k}">${x}</div>`).join('');$('bbars').innerHTML=s.map(()=>'<i><b></b></i>').join('');const el=$('brief');el.hidden=false;el.classList.remove('off');go(0);requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('on')));$('bnext').focus({preventScroll:true});try{localStorage.setItem('home-brief-at',Date.now());}catch(_){}}
 function shut(){const el=$('brief');if(el.hidden)return;el.classList.add('off');el.classList.remove('on');setTimeout(()=>{el.hidden=true;$('briefbtn').focus({preventScroll:true});},420);}
-function maybeBrief(){if(BR.shown||!tasks)return;BR.shown=true;let t=0;try{t=+localStorage.getItem('home-brief-at')||0;}catch(_){}if(Date.now()-t<30*6e4)return;setTimeout(()=>{if(!/INPUT|DIALOG/.test(document.activeElement.tagName)&&!$('q').value&&!$('ntext').value)openBrief();},1500);}
+function maybeBrief(){if(BR.shown||!tasks)return;BR.shown=true;let t=0;try{t=+localStorage.getItem('home-brief-at')||0;}catch(_){}if(Date.now()-t<30*6e4)return;setTimeout(()=>{if(!/INPUT|TEXTAREA|DIALOG/.test(document.activeElement.tagName)&&!mic&&!reading&&!$('q').value&&!$('jtext').value&&!$('ntext').value)openBrief();},1500);}
 $('briefbtn').onclick=openBrief;$('bx').onclick=shut;$('bnext').onclick=()=>go(BR.i+1);$('brief').onclick=e=>{if(e.target===$('brief'))shut();};
-addEventListener('keydown',e=>{if($('brief').hidden)return;if(e.key==='Escape')shut();else if(e.key==='ArrowRight')go(BR.i+1);else if(e.key==='ArrowLeft')go(BR.i-1);else if(e.key==='Tab'){e.preventDefault();(document.activeElement===$('bnext')?$('bx'):$('bnext')).focus();}});
+addEventListener('keydown',e=>{if($('brief').hidden)return;if(e.key==='Escape')shut();else if(e.key==='ArrowRight')go(BR.i+1);else if(e.key==='ArrowLeft')go(BR.i-1);else if(e.key==='Tab'){e.preventDefault();const f=[$('bx'),...(tts?[$('bread')]:[]),$('bnext')],k=f.indexOf(document.activeElement);f[(k+(e.shiftKey?f.length-1:1)+f.length)%f.length].focus();}});
 let bx0=null;$('bbx').addEventListener('pointerdown',e=>{bx0=e.target.closest('button')?null:e.clientX;});$('bbx').addEventListener('pointerup',e=>{if(bx0===null)return;const d=e.clientX-bx0;bx0=null;if(d<-45)go(BR.i+1);else if(d>45)go(BR.i-1);});
 
 /* ---------- draw ---------- */
@@ -727,6 +732,56 @@ void main(){
 $('inst').onclick=()=>{const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
  $('instb').innerHTML=`<ol>${(ios?['Open the link below in <b>Safari</b>','Tap <b>Share</b>, then <b>Add to Home Screen</b>','If you see <b>Open as Web App</b>, turn it off','Tap <b>Add</b>']:['Open the link below in <b>Chrome</b>','Tap <b>⋮</b>, then <b>Add to Home screen</b>','Tap <b>Add</b>']).map(t=>`<li>${t}</li>`).join('')}</ol><p><code>${SITE}</code></p><div class="row"><button class="btn" type="button" id="copy">Copy link</button><a class="tv" href="${SITE}" target="_blank" rel="noopener">Open</a></div>`;
  $('copy').onclick=()=>navigator.clipboard.writeText(SITE).then(()=>{$('copy').textContent='Copied';}).catch(()=>{$('copy').textContent='Hold the link to copy';});$('instd').showModal();};
+
+/* ---------- voice: talk to the agents, hear the answers ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition,mem=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(_){return null;}};
+let dict=null,readNo=0,mic=null,loud=mem('home-loud'),lang=mem('home-lang')||(/^de/i.test(navigator.language||'')?'de-DE':'en-US');
+const KEYB='Tap the microphone on your keyboard, then speak.';
+const micBlocked=()=>{const [n,t]=(mem('home-mic')||'0,0').split(',').map(Number);return n>1&&Date.now()-t<7*864e5;};
+function paintVoice(){document.querySelectorAll('[data-read]').forEach(b=>{b.hidden=!tts;b.textContent=reading===b.dataset.read?'⏹ Stop':'🔊 '+b.dataset.say;});
+ document.querySelectorAll('[data-mic]').forEach(b=>{const on=!!mic&&mic.to===b.dataset.mic;b.classList.toggle('live',on);b.setAttribute('aria-pressed',on);b.textContent=on?'⏹ Stop':b.dataset.mic==='q'?'🎤':'🎤 Talk';});
+ $('loud').hidden=!tts;$('loud').setAttribute('aria-pressed',loud==='1');$('loud').textContent='Read answers aloud: '+(loud==='1'?'on':'off');
+ $('lang').hidden=!!dict||!SR||micBlocked();$('lang').textContent=lang==='de-DE'?'I speak: Deutsch':'I speak: English';}
+/* plain speech: no bullets, no links, pieces the voice can take */
+function sayLines(list){const out=[];for(const x of list)for(let p of String(x||'').replace(/https?:\/\/\S+/g,'').replace(/[•▪◦*#]+/g,' ').split(/\n+/)){p=p.replace(/\s+/g,' ').trim();while(p.length>1800){const c=Math.max(p.lastIndexOf('. ',1800)+1,0)||1800;out.push(p.slice(0,c).trim());p=p.slice(c).trim();}if(p)out.push(p);}return out.slice(0,80);}
+function stopRead(){if(!reading)return;readNo++;reading='';try{tts.stop();}catch(_){}paintVoice();}
+async function readOut(k,list){if(!tts)return;const l=sayLines(list);if(!l.length)return;if(mic)stopMic();const no=++readNo;reading=k;paintVoice();
+ try{await tts.speak(l.map(text=>({text})));}
+ catch(e){const c=String(e&&e.code||'');if(no===readNo&&!/stop|cancel|replac|abort/.test(c)){if(c==='not_granted')tts=null;toast(c==='busy'?'Finish speaking first, then tap Listen.':c==='rate_limited'?'Too much read aloud for now. Try again in a little while.':c==='not_granted'?'Reading aloud is turned off for this app.':'Reading aloud did not work. Please try again.');}}
+ if(no===readNo){reading='';paintVoice();}}
+function morning(){const out=[],h=new Date().getHours(),o=open(),d=due(),b=brief&&brief.date===today(),n=news&&news.date===today();
+ if(b)out.push(brief.text);else{out.push(h<11?'Good morning.':h<18?'Good afternoon.':'Good evening.');out.push(!tasks?'Your to-dos are not loaded yet.':d.length?`${d.length} to-do${d.length===1?' is':'s are'} due.`:`No to-do is due. ${o.length} ${o.length===1?'is':'are'} open.`);for(const t of d.slice(0,5))out.push(t.text+'.');}
+ const it=x=>`${String(x.title||'').replace(/[.\s]+$/,'')}. ${x.text||''}`;
+ if(n&&(news.updates||[]).length){out.push('News since this morning.');news.updates.slice(0,5).forEach(x=>out.push(it(x)));}
+ if(n&&Array.isArray(news.items)&&news.items.length){out.push('The news this morning.');news.items.slice(0,7).forEach(x=>out.push(it(x)));}
+ else out.push('Today\'s news is not here yet.');return out;}
+const readers={morning:()=>morning(),job:id=>{const j=(jobs||[]).find(x=>x.id===id);if(!j)return[];return j.status==='needs_ok'?[j.check||j.result||j.found||'','This waits for your OK. Look at the task, then tap Approve or Decline.']:[j.result];},msg:k=>{const [i,n]=k.split('.');return[((chats[i]||[])[n]||{}).t];}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-read]');if(!b)return;const k=b.dataset.read;if(reading===k)return stopRead();const c=k.indexOf(':');readOut(k,readers[c<0?k:k.slice(0,c)](c<0?'':k.slice(c+1)));});
+/* the microphone: built-in dictation, else the browser's, else the keyboard's */
+const micText=()=>{if(!mic)return;const el=$(mic.to);el.value=(mic.base+(mic.fin+' '+mic.part).replace(/\s+/g,' ').trim()).slice(0,2000);el.scrollTop=1e6;};
+const useKeys=to=>{$(to).focus();toast(KEYB);};
+function endMic(err){const m=mic;if(!m)return;micText();mic=null;clearTimeout(m.timer);const el=$(m.to),got=(m.fin+m.part).trim();el.readOnly=false;el.dispatchEvent(new Event('input',{bubbles:true}));paintVoice();
+ if(err==='no'){const n=+(mem('home-mic')||'0').split(',')[0];mem('home-mic',`${n+1},${Date.now()}`);paintVoice();return toast('The microphone is not available here. '+KEYB);}
+ if(err==='audio')return toast('No microphone found. '+KEYB);if(got)mem('home-mic','0,0');
+ if(err&&!got)return toast('I could not hear you. Tap the microphone and try again.');if(!got)return;
+ if(m.to==='q'){if(busy[who])return toast('Wait for the answer, then tap Ask.');if(loud===null&&tts){loud='1';paintVoice();}talk(el.value);}else toast('Check the text, then tap Give task.');}
+function stopMic(){const m=mic;if(!m)return;try{if(m.rec)m.rec.stop();else Promise.resolve(dict.stop()).catch(()=>{}).then(()=>{if(mic===m)endMic();});}catch(_){endMic();}setTimeout(()=>{if(mic===m)endMic();},2500);}
+function startMic(to){if(mic)return stopMic();if((!dict&&!SR)||(!dict&&micBlocked()))return useKeys(to);stopRead();
+ const el=$(to),old=el.value.trim(),m=mic={to,base:old?old+' ':'',fin:'',part:''};
+ if(dict)Promise.resolve(dict.start()).catch(e=>{if(mic===m)endMic(e&&e.code==='not_granted'?'no':e&&e.code==='dismissed'?'dismissed':'error');});
+ else{const r=m.rec=new SR();r.lang=lang;r.interimResults=true;r.maxAlternatives=1;const mine=f=>e=>{if(mic===m)f(e);};
+  r.onstart=mine(()=>clearTimeout(m.timer));r.onresult=mine(e=>{clearTimeout(m.timer);m.fin='';m.part='';for(const x of e.results)m[x.isFinal?'fin':'part']+=' '+x[0].transcript;micText();});
+  r.onerror=mine(e=>{m.err=/not-allowed|service-not-allowed/.test(e.error)?'no':e.error==='audio-capture'?'audio':e.error==='aborted'?'':'error';});r.onend=mine(()=>endMic(m.err));
+  m.timer=setTimeout(()=>{if(mic===m){try{r.abort();}catch(_){}if(mic===m)endMic('no');}},15000);
+  try{r.start();}catch(_){return endMic('no');}}
+ el.readOnly=true;paintVoice();}
+document.querySelectorAll('[data-mic]').forEach(b=>b.onclick=()=>startMic(b.dataset.mic));
+$('loud').onclick=()=>{loud=loud==='1'?'0':'1';mem('home-loud',loud);if(loud==='0')stopRead();paintVoice();};
+$('lang').onclick=()=>{lang=lang==='de-DE'?'en-US':'de-DE';mem('home-lang',lang);paintVoice();};
+addEventListener('pagehide',()=>{stopRead();if(mic&&mic.rec)try{mic.rec.abort();}catch(_){}});
+paintVoice();
+if(!NOPE){claude.use('tts').then(t=>{tts=t||null;paintVoice();drawJobs();drawAgent();}).catch(()=>{});
+ claude.use('dictation').then(d=>{if(!d)return;dict=d;d.onPartial(({text})=>{if(mic&&!mic.rec){mic.part=text||'';micText();}});d.onFinal(({text})=>{if(mic&&!mic.rec){mic.fin+=' '+(text||'');mic.part='';micText();}});d.onState(({state})=>{if(state==='listening'&&mic)mic.on=true;if(state==='idle'&&mic&&!mic.rec&&mic.on)endMic();});paintVoice();}).catch(()=>{});}
 
 /* ---------- live data ---------- */
 if(!NOPE){
