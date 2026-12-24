@@ -231,7 +231,7 @@ const HELLO = { ask: ['Hi, I’m Berri! Ask me everyday things: what to cook, a 
 const bubble = m => `<div class="msg ${m.w}">${esc(m.t).replace(/\n/g, '<br>')}${m.go?.length ? `<div class="chips onpink">${m.go.map(x => b('tab', x, GO[x])).join('')}</div>` : ''}</div>`;
 const msgs = k => bubble({ w: 'berry', t: HELLO[k][0] }) + S.chat[k].map(bubble).join('') + (busy === k ? '<div class="msg berry dots" aria-label="Thinking"><i></i><i></i><i></i></div>' : '');
 function chatView(k) {
-  return `<div id="msgs" role="log" aria-live="polite">${msgs(k)}</div>${S.chat[k].length ? '' : `<div class="chips">${HELLO[k][1].map(x => b('say', x, x)).join('')}</div>`}
+  return `<div id="msgs" class="${k}" role="log" aria-live="polite">${msgs(k)}</div>${S.chat[k].length ? '' : `<div class="chips">${HELLO[k][1].map(x => b('say', x, x)).join('')}</div>`}
   <form class="talk" data-f="chat"><input id="say" maxlength="1000" autocomplete="off" enterkeyhint="send" aria-label="Message" placeholder="${k === 'ask' ? 'Ask Berri' : 'Tell Bibi'}"><button class="btn round" aria-label="Send">${Art.send}</button></form>
   <p class="saved">${k === 'feel' ? 'Bibi is a berry, not a therapist. In an emergency call 112, or find a free helpline at findahelpline.com.' : 'Berri can be wrong, so check important things.'} ${S.ai ? 'Messages are answered by Google Gemini.' : 'Answers come from the app itself. Nothing is sent anywhere.'} ${S.chat[k].length ? b('wipe', k, 'Clear chat', 'link') : ''}</p>`;
 }
@@ -274,9 +274,9 @@ setInterval(() => {
 }, 1000);
 function headline() {
   const rs = dayRoutines(day), left = rs.filter(r => !look(day).r.includes(r.id)).length, m = look(day).mood;
-  const happy = rs.length && !left, art = `<div class="${bounce ? 'bounce' : ''}">${tab === 'feel' ? bibi(busy ? 2 : 1) : berri(happy || bounce ? 0 : m >= 3 ? m : 1)}</div>`;
+  const happy = rs.length && !left, art = `<div class="mas">${tab === 'today' ? Art.halo('#d4ff3a') : ''}<div class="${bounce ? 'bounce' : ''}">${tab === 'feel' ? bibi(busy ? 2 : 1) : berri(happy || bounce ? 0 : m >= 3 ? m : 1)}</div></div>`;
   const G = groupOf(tab), subs = G[2].length > 1 ? `<div class="subs" role="group" aria-label="${G[1]}">${G[2].map(([k, n]) => b('tab', k, n, '', press(k === tab))).join('')}</div>` : '';
-  if (tab !== 'today') return `<div class="small"><h1>${{ ask: 'Ask Berri', feel: 'Talk to Bibi' }[tab] || G[2].find(x => x[0] === tab)[1]}</h1>${art}</div>${subs}`;
+  if (tab !== 'today') return `<div class="small"><h1>${{ ask: 'Ask Berri', feel: 'Talk to Bibi' }[tab] || G[2].find(x => x[0] === tab)[1]}</h1>${Art.sign(G[0])}${art}</div>${subs}`;
   const h = new Date().getHours(), hi = h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
   const line = m === 4 ? 'Tough days count too. Be gentle with yourself.' : happy ? 'Every routine done. Berri is so proud!' : rs.length ? `${left} little thing${left === 1 ? '' : 's'} left on your routines.` : 'Let’s plan something nice.';
   return `<div class="hi"><div><h1>${hi}${S.name ? ', ' + esc(S.name) : ''}</h1><p>${line}</p></div>${art}${b('settings', '', gear, 'gear', 'aria-label="Settings"')}</div>`;
@@ -554,7 +554,7 @@ let BOX = null;
 function begin() { $('tabs').hidden = false; render(); scrollTo(0, 0); if (!S.welcomed) welcome(); navigator.storage?.persist?.().catch(() => {}); }
 function lockScreen() {
   $('tabs').hidden = true;
-  $('top').innerHTML = cloth(`<div class="hi"><div><h1>Hello you</h1><p>Berri is keeping your things safe.</p></div><div>${berri(3)}</div></div>`);
+  $('top').innerHTML = cloth(`<div class="hi"><div><h1>Hello you</h1><p>Berri is keeping your things safe.</p></div><div class="mas">${Art.halo('#3df2ff')}<div>${berri(3)}</div></div></div>`);
   $('main').innerHTML = `<form class="paper" data-f="unlock"><label class="f" for="lk">Your passcode</label><input id="lk" type="password" autocomplete="current-password" required><p id="lerr" class="late" role="alert" style="min-height:26px"></p><div class="acts"><button class="btn">Open</button></div><div class="center">${b('forgot', '', 'I forgot it', 'link')}</div></form>`;
   $('lk').focus();
 }
