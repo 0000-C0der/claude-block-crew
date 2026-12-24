@@ -28,7 +28,7 @@ const str = (x, n = 300) => typeof x === 'string' ? x.slice(0, n) : '';
 const int = (x, a, b, d) => Number.isInteger(x) && x >= a && x <= b ? x : d;
 function clean(o) {
   o = o && typeof o === 'object' ? o : {};
-  const s = { name: str(o.name, 30), welcomed: !!o.welcomed, goal: int(o.goal, 1, 16, 8), routines: [], todos: [], log: {} };
+  const s = { name: typeof o.name === 'string' ? str(o.name, 30) : 'Eli', welcomed: !!o.welcomed, goal: int(o.goal, 1, 16, 8), routines: [], todos: [], log: {} };
   for (const r of arr(o.routines)) if (r && str(r.t)) s.routines.push({ id: str(r.id, 40) || uid(), t: str(r.t), p: PARTS.some(p => p[0] === r.p) ? r.p : 'any', d: arr(r.d).filter(n => Number.isInteger(n) && n >= 0 && n < 7), from: isDate(r.from) ? r.from : now(), end: isDate(r.end) ? r.end : '' });
   for (const t of arr(o.todos)) if (t && str(t.t)) s.todos.push({ id: str(t.id, 40) || uid(), t: str(t.t), due: isDate(t.due) ? t.due : '', star: !!t.star, done: isDate(t.done) ? t.done : '' });
   for (const [k, l] of Object.entries(o.log && typeof o.log === 'object' ? o.log : {})) if (isDate(k) && l && typeof l === 'object')
@@ -197,7 +197,7 @@ function mealForm(m, k) {
 }
 function welcome() {
   F = { ideas: [] };
-  sheet('Hello, I’m Berri!', `<p>I’ll keep you company through routines, meals, to-dos and how you feel.</p><label class="f" for="fn">What should I call you?</label><input id="fn" maxlength="30" autocomplete="given-name" value="${esc(S.name)}"><label class="f">Pick a few routines to start with</label>${pick('ideas', IDEAS.map((x, i) => [i, x[0]]), 1)}<div class="acts"><button class="btn">Let’s go</button></div>`, 'welcome');
+  sheet(S.name ? `Hello ${esc(S.name)}, I’m Berri!` : 'Hello, I’m Berri!', `<p>I’ll keep you company through routines, meals, to-dos and how you feel.</p><label class="f" for="fn">What should I call you?</label><input id="fn" maxlength="30" autocomplete="given-name" value="${esc(S.name)}"><label class="f">Pick a few routines to start with</label>${pick('ideas', IDEAS.map((x, i) => [i, x[0]]), 1)}<div class="acts"><button class="btn">Let’s go</button></div>`, 'welcome');
 }
 function settings() {
   F = {};
