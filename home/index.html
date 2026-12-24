@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#05130a">
 <meta name="apple-mobile-web-app-title" content="Home Command">
 <title>Home Command</title>
-<meta name="claude:search" content="A private personal assistant app. Four alien agents, Mail, Check, Review and News, work along a factory line in a spaceship; give them a task by typing or talking, approve what they propose, and hear answers and the morning news read aloud. Also a to-do list with due dates, mail that needs an answer, and graphs. Dark neon purple console, also called a task manager or daily planner.">
+<meta name="claude:search" content="A private personal assistant app. Four alien agents, Mail, Check, Review and News, work along a factory line in a treehouse; give them a task by typing or talking, approve what they propose, and hear answers and the morning news read aloud. Also a to-do list with due dates, mail that needs an answer, and graphs. Dark green Amazon rainforest look with falling rain, a waterfall and a toucan, also called a task manager or daily planner.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
 <style>
-:root{color-scheme:dark;--bg:#000000;--glass:#0a090bd9;--line:#b45cff40;--holo:#b45cff;--ink:#f2f2f2;--mute:#9e84b0;--ok:#b45cff;--bad:#ff3bc1;--gold:#ff3bc1}
+:root{color-scheme:dark;--bg:#000000;--glass:#08170ee0;--line:#5fd97240;--holo:#5fd972;--ink:#f1f8ee;--mute:#a9c9ac;--ok:#5fd972;--bad:#ff8a5c;--gold:#ff8a5c}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 html{overflow-x:clip}
@@ -24,7 +24,7 @@ h1{font:700 clamp(22px,3.6vw,34px)/1 Sora,system-ui,sans-serif;margin:0;color:va
 .rf,.tv{display:inline-flex;align-items:center;min-height:38px;padding:0 12px;border:1px solid var(--holo);border-radius:3px;background:none;color:var(--holo);text-decoration:none;font:700 12px Sora,sans-serif;white-space:nowrap;cursor:pointer}
 .rf:disabled{opacity:.6;cursor:default}
 .grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}
-.shipwin{padding:10px 10px 6px}.shipwin svg{display:block;width:100%;height:auto;border-radius:12px;background:#050406}.shipwin .wh{margin-bottom:6px}.shipwin .note{margin:6px 2px 0;min-height:1.2em}
+.shipwin{padding:10px 10px 6px}.shipwin svg{display:block;width:100%;height:auto;border-radius:12px;background:#07130b}.shipwin .wh{margin-bottom:6px}.shipwin .note{margin:6px 2px 0;min-height:1.2em}
 .wh .bdg{display:inline-block;margin-left:8px;padding:2px 10px;border-radius:99px;background:var(--ok);color:#000;font:600 13px Inter,sans-serif;vertical-align:middle}
 .col{display:grid;gap:16px;align-content:start}
 .win{position:relative;background:var(--glass);border:1px solid var(--line);border-radius:4px;padding:14px 16px}
@@ -62,7 +62,7 @@ h1{font:700 clamp(22px,3.6vw,34px)/1 Sora,system-ui,sans-serif;margin:0;color:va
 .tglv{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:6px;animation:blip 1.6s infinite}
 .tgp{animation:tgp 1.1s ease-out both}@keyframes tgp{from{stroke-dashoffset:300;opacity:0}to{opacity:1}}
 .tgl{transform-box:fill-box;transform-origin:center;animation:tgl 1.8s ease-out infinite}@keyframes tgl{from{transform:scale(.5);opacity:.6}to{transform:scale(1.8);opacity:0}}
-.pill{font-size:14px;font-weight:700;padding:0 8px;border-radius:2px;border:1px solid #b45cff38;color:var(--mute);white-space:nowrap}
+.pill{font-size:14px;font-weight:700;padding:0 8px;border-radius:2px;border:1px solid #5fd97238;color:var(--mute);white-space:nowrap}
 .pill.go{border-color:var(--ok);color:var(--ok)}
 .up{color:var(--ok)}.down{color:var(--bad)}
 .agent h2 b{font-size:26px;margin-right:8px}
@@ -71,14 +71,14 @@ h1{font:700 clamp(22px,3.6vw,34px)/1 Sora,system-ui,sans-serif;margin:0;color:va
 .btn.main{background:var(--holo);color:#000000;border-color:var(--holo)}
 .chat{display:grid;gap:6px;max-height:300px;overflow:auto;margin:0 0 8px}
 .msg{padding:6px 10px;border-radius:3px;font-size:16px;line-height:1.35}
-.msg.me{justify-self:end;background:#b45cff1c;max-width:85%}
+.msg.me{justify-self:end;background:#5fd9721c;max-width:85%}
 .msg.ag{border-left:3px solid var(--c);background:#ffffff08;max-width:92%}
 .msg .q{display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap;font-size:14px;color:var(--mute)}
 .sugg{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
-.sugg button{all:unset;cursor:pointer;font-size:15px;padding:4px 10px;border-radius:14px;border:1px solid #b45cff38;color:var(--mute)}
+.sugg button{all:unset;cursor:pointer;font-size:15px;padding:4px 10px;border-radius:14px;border:1px solid #5fd97238;color:var(--mute)}
 .sugg button:hover{color:var(--ink);border-color:var(--holo)}
 form{display:flex;gap:6px}
-input{font:600 16px Inter,sans-serif;color:var(--ink);background:#000000cc;border:1px solid var(--line);border-radius:3px;padding:8px 10px;min-height:44px;flex:1}
+input{font:600 16px Inter,sans-serif;color:var(--ink);background:#020a05cc;border:1px solid var(--line);border-radius:3px;padding:8px 10px;min-height:44px;flex:1}
 input:focus,button:focus-visible{outline:2px solid var(--holo);outline-offset:1px}
 .note{color:var(--mute);font-size:15px;margin:0}
 .note a{color:var(--holo)}
@@ -87,8 +87,8 @@ input:focus,button:focus-visible{outline:2px solid var(--holo);outline-offset:1p
 .msg.wait i:nth-child(2){animation-delay:.2s}.msg.wait i:nth-child(3){animation-delay:.4s}
 @keyframes blip{0%,100%{opacity:.25}50%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.msg.wait i{animation:none;opacity:.7}}
-dialog{max-width:min(440px,92vw);background:#0a090b;color:var(--ink);border:1px solid var(--holo);border-radius:4px;padding:18px 20px}
-dialog::backdrop{background:#000000cc}
+dialog{max-width:min(440px,92vw);background:#07130b;color:var(--ink);border:1px solid var(--holo);border-radius:4px;padding:18px 20px}
+dialog::backdrop{background:#020a05cc}
 dialog h2{font:700 18px Sora,sans-serif;margin:0 0 10px;color:var(--holo)}
 dialog h3{font:700 14px Sora,sans-serif;margin:14px 0 4px}
 dialog ol{margin:0 0 10px;padding-left:22px;font-size:17px}
@@ -106,20 +106,20 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .tw{animation:tw 5s ease-in-out infinite}
 .spark{transform-box:fill-box;transform-origin:center;animation:twinkle 3.2s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
-.msg.sys{background:none;border:1px dashed #b45cff55;color:#d09fe8;font-size:.85em;padding:6px 10px}
+.msg.sys{background:none;border:1px dashed #5fd97255;color:#a9e0b0;font-size:.85em;padding:6px 10px}
 
 .brief{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:18px;background:#000000b3;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);opacity:0;transition:opacity .4s ease}
 .brief[hidden]{display:none}
 .brief.on{opacity:1}
 .brief .bx{position:relative;width:min(420px,100%);height:min(470px,82vh);border-radius:24px;padding:16px 18px;overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none;
-  background:radial-gradient(120% 70% at 85% 0%,#b45cff1f,transparent 60%),radial-gradient(90% 60% at 0% 100%,#ff3bc11a,transparent 60%),#060507;
-  border:1px solid #b45cff55;box-shadow:0 30px 80px #000e,0 0 50px #b45cff1c,inset 0 1px 0 #ffffff10;
+  background:radial-gradient(120% 70% at 85% 0%,#5fd9721f,transparent 60%),radial-gradient(90% 60% at 0% 100%,#ff8a5c1a,transparent 60%),#07130b;
+  border:1px solid #5fd97255;box-shadow:0 30px 80px #000e,0 0 50px #5fd9721c,inset 0 1px 0 #ffffff10;
   transform:translateY(28px) scale(.92);opacity:0;transition:transform .6s cubic-bezier(.2,.9,.25,1.12),opacity .45s ease}
 .brief.on .bx{transform:none;opacity:1}
 .brief.off .bx{transform:translateY(16px) scale(.96);opacity:0;transition-duration:.3s}
 .brief .bars{display:flex;gap:5px;margin:2px 34px 0 0}
 .brief .bars i{flex:1;height:3px;border-radius:3px;background:#ffffff1f;overflow:hidden}
-.brief .bars i b{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ok),#df9dff);box-shadow:0 0 8px var(--ok)}
+.brief .bars i b{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ok),#b8f5c0);box-shadow:0 0 8px var(--ok)}
 .brief .bars i.done b{width:100%}
 .brief .bars i.run b{animation:bfill var(--dur,5s) linear forwards}
 .brief.hold .bars i.run b{animation-play-state:paused}
@@ -153,10 +153,10 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .sa .zz{animation:zz 3s ease-in-out infinite;opacity:0}@keyframes zz{0%{opacity:0;transform:translate(0,0)}40%{opacity:.8}100%{opacity:0;transform:translate(10px,-22px)}}
 .sa .seat{cursor:pointer}.sa .seat:focus{outline:none}.sa .seat:focus .ring{opacity:1}
 @media (prefers-reduced-motion:reduce){.sa *{animation:none!important}}
-body{background:radial-gradient(1100px 600px at 90% -10%,#b45cff14,transparent 60%),radial-gradient(900px 520px at -10% 105%,#ff3bc10e,transparent 60%),#000;background-attachment:fixed}
-.win{border-radius:24px;border:1px solid #b45cff45;padding:16px 18px;
-  background:radial-gradient(120% 70% at 85% 0%,#b45cff14,transparent 60%),radial-gradient(90% 60% at 0% 100%,#ff3bc110,transparent 60%),#060507;
-  box-shadow:0 24px 70px #000d,0 0 40px #b45cff14,inset 0 1px 0 #ffffff10}
+body{background:radial-gradient(1100px 600px at 90% -10%,#5fd97214,transparent 60%),radial-gradient(900px 520px at -10% 105%,#ff8a5c0e,transparent 60%),#000;background-attachment:fixed}
+.win{border-radius:24px;border:1px solid #5fd97245;padding:16px 18px;
+  background:radial-gradient(120% 70% at 85% 0%,#5fd97214,transparent 60%),radial-gradient(90% 60% at 0% 100%,#ff8a5c10,transparent 60%),#07130b;
+  box-shadow:0 24px 70px #000d,0 0 40px #5fd97214,inset 0 1px 0 #ffffff10}
 .win::before,.win::after{display:none}
 .win.hole{padding:0;background:#000}
 .wh h2{font-size:1.15rem;letter-spacing:-.01em}
@@ -164,19 +164,19 @@ body{background:radial-gradient(1100px 600px at 90% -10%,#b45cff14,transparent 6
 .bk div{background:#ffffff06;border-color:#ffffff14}
 .shipwin svg{border-radius:16px}
 [hidden]{display:none!important}
-.lv1{display:grid;gap:8px;padding:12px 14px;margin:8px 0 0;border-radius:16px;border:1px solid #b45cff66;border-left:4px solid var(--ok);background:#b45cff10;cursor:pointer}
-.lv1.down{border-color:#ff3bc177;border-left-color:var(--bad);background:#ff3bc110}
+.lv1{display:grid;gap:8px;padding:12px 14px;margin:8px 0 0;border-radius:16px;border:1px solid #5fd97266;border-left:4px solid var(--ok);background:#5fd97210;cursor:pointer}
+.lv1.down{border-color:#ff8a5c77;border-left-color:var(--bad);background:#ff8a5c10}
 @media (prefers-reduced-motion:reduce){.live{animation:none}}
 /* Home Command additions */
-.shipwin,.bank{margin-bottom:16px}.hole{position:relative}.shipwin svg{background:#0a080b}
+.shipwin,.bank{margin-bottom:16px}.hole{position:relative}.shipwin svg{background:#07130b}
 .wh{align-items:center}.wh span{font-size:14px}.to{grid-template-columns:repeat(4,minmax(0,1fr))}.to button{min-height:44px;border-radius:12px}
 .col>.win{min-width:0}.hole svg{max-height:520px}
 #addf{flex-wrap:wrap;margin:0 0 10px}#ntext{flex:1 1 100%}#ndue{flex:1 1 130px}input{border-radius:12px;width:100%}input[type=date]{color-scheme:dark;-webkit-appearance:none;appearance:none}
 .btn{min-height:44px}.tv{min-height:44px}
 .tlist h3{font:700 13px Sora,sans-serif;margin:14px 0 6px;color:var(--mute)}.tlist h3.hot{color:var(--bad)}
-.td{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;border:1px solid #ffffff14;border-left:3px solid var(--c,#b45cff);border-radius:14px;background:#ffffff06;margin:0 0 8px;padding:4px 6px 4px 0}
-.td .tk{all:unset;box-sizing:border-box;width:44px;height:44px;display:grid;place-items:center;cursor:pointer}.td .tk i{width:22px;height:22px;border-radius:50%;border:2px solid var(--c,#b45cff);display:grid;place-items:center;color:#000;font:700 13px Inter,sans-serif}
-.td.dn .tk i{background:var(--c,#b45cff)}.td.dn .tx b{text-decoration:line-through;color:var(--mute);font-weight:400}
+.td{display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;border:1px solid #ffffff14;border-left:3px solid var(--c,#5fd972);border-radius:14px;background:#ffffff06;margin:0 0 8px;padding:4px 6px 4px 0}
+.td .tk{all:unset;box-sizing:border-box;width:44px;height:44px;display:grid;place-items:center;cursor:pointer}.td .tk i{width:22px;height:22px;border-radius:50%;border:2px solid var(--c,#5fd972);display:grid;place-items:center;color:#000;font:700 13px Inter,sans-serif}
+.td.dn .tk i{background:var(--c,#5fd972)}.td.dn .tx b{text-decoration:line-through;color:var(--mute);font-weight:400}
 .td .tx{all:unset;box-sizing:border-box;cursor:pointer;padding:6px 4px;overflow-wrap:anywhere}.td .tx b{font-weight:500;display:block}.td .tx small{color:var(--mute);font-size:13px}.td .tx small.late{color:var(--bad)}
 .tk:focus-visible,.tx:focus-visible,.lnk:focus-visible,.sugg button:focus-visible{outline:2px solid var(--holo);outline-offset:1px;border-radius:12px}
 .ml{border:1px solid #ffffff14;border-left:3px solid var(--bad);border-radius:14px;background:#ffffff06;padding:10px 12px;margin:0 0 8px;overflow-wrap:anywhere}.ml b{display:block}.ml small{color:var(--mute);font-size:13px}.ml p{margin:4px 0 8px;font-size:15px;color:var(--mute);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -185,10 +185,10 @@ body{background:radial-gradient(1100px 600px at 90% -10%,#b45cff14,transparent 6
 .msg{border-radius:14px;overflow-wrap:anywhere;white-space:pre-wrap}.msg.wait{white-space:normal}.chat{max-height:420px}.chat:empty{display:none}.msg a{color:var(--holo)}
 .lnk{min-height:44px;color:var(--holo)}#clr{color:var(--mute);font-size:14px}.hand{margin-top:4px}.sugg button{padding:9px 14px;border-radius:99px}
 .stackf{display:grid;gap:6px}.stackf label{font-size:14px;color:var(--mute)}dialog{border-radius:24px;width:min(440px,92vw)}.del{border-color:var(--bad);color:var(--bad)}
-.toast{position:fixed;z-index:70;left:50%;bottom:max(16px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;align-items:center;gap:8px;max-width:calc(100% - 24px);padding:6px 8px 6px 18px;border-radius:99px;background:#1b111c;border:1px solid var(--holo);box-shadow:0 8px 30px #000c}.toast button{all:unset;cursor:pointer;color:var(--holo);font-weight:700;padding:10px 12px}
+.toast{position:fixed;z-index:70;left:50%;bottom:max(16px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;align-items:center;gap:8px;max-width:calc(100% - 24px);padding:6px 8px 6px 18px;border-radius:99px;background:#0f2616;border:1px solid var(--holo);box-shadow:0 8px 30px #000c}.toast button{all:unset;cursor:pointer;color:var(--holo);font-weight:700;padding:10px 12px}
 .brief .sl .ln span{overflow-wrap:anywhere}.brief .ft .btn{min-width:90px}
 @media(max-width:900px){#todos{order:1}#mail{order:2}#briefw{order:3}.hole{order:4}.agent{order:5}}
-.btn{font:700 13px Sora,sans-serif;padding:0 14px;border-radius:12px;border:1px solid #b45cff55;background:#b45cff12;color:var(--ink);cursor:pointer}.btn:hover{background:#b45cff2a}.btn.main,.btn.main:hover{background:var(--holo);color:#000;border-color:var(--holo)}.btn.del{border-color:var(--bad);color:var(--bad)}
+.btn{font:700 13px Sora,sans-serif;padding:0 14px;border-radius:12px;border:1px solid #5fd97255;background:#5fd97212;color:var(--ink);cursor:pointer}.btn:hover{background:#5fd9722a}.btn.main,.btn.main:hover{background:var(--holo);color:#000;border-color:var(--holo)}.btn.del{border-color:var(--bad);color:var(--bad)}
 .bk div{border-radius:14px}.shipwin svg{max-height:340px}.sugg{margin-top:10px}.mkt{min-height:44px}
 @media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}.col{display:contents}.hole svg{max-height:380px}}
 @media(max-width:560px){.bk{grid-template-columns:repeat(2,minmax(0,1fr))}.bk .main{grid-column:1/-1}.mkt{width:100%;min-height:0}.to button{padding:0 2px}}
@@ -201,33 +201,46 @@ body{background:radial-gradient(1100px 600px at 90% -10%,#b45cff14,transparent 6
 @media(max-width:380px){.filt button{padding:0 6px;font-size:13px}}
 .toast{width:max-content}.filt button{white-space:nowrap}
 
-.crewtop{margin-bottom:16px}#jobf{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch;margin:0}#jobf label{grid-column:1/-1;font:600 15px Sora,sans-serif}#jtext{width:100%;min-height:64px;resize:vertical;border-radius:12px;border:1px solid #b45cff55;background:#000;color:var(--ink);font:500 16px/1.4 Inter,sans-serif;padding:10px 12px}#jtext:focus-visible{outline:2px solid var(--holo);outline-offset:1px}
+.crewtop{margin-bottom:16px}#jobf{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch;margin:0}#jobf label{grid-column:1/-1;font:600 15px Sora,sans-serif}#jtext{width:100%;min-height:64px;resize:vertical;border-radius:12px;border:1px solid #5fd97255;background:#000;color:var(--ink);font:500 16px/1.4 Inter,sans-serif;padding:10px 12px}#jtext:focus-visible{outline:2px solid var(--holo);outline-offset:1px}
 #jhint{margin:8px 0}.crewl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.cr{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;align-items:center;min-height:68px;padding:8px 10px 8px 8px;border:1px solid #ffffff1c;border-radius:14px;background:#ffffff06}.cr[aria-pressed=true]{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}.cr:focus-visible{outline:2px solid var(--holo);outline-offset:2px}.cr svg{width:52px;height:52px;display:block}
 .cr .hd{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.cr b{font:700 15px Sora,sans-serif;color:var(--c)}.cr .st{font-size:13px;font-weight:600;color:var(--mute);display:inline-flex;align-items:center;gap:6px}.cr .st::before{content:"";width:8px;height:8px;border-radius:50%;border:1.5px solid currentColor;box-sizing:border-box}.cr .st.on{color:var(--ink)}.cr .st.on::before{background:var(--c);border-color:var(--c)}.cr .st.ok{color:var(--bad)}.cr .st.ok::before{background:var(--bad)}
 .cr .say{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;line-height:1.4;color:var(--mute);overflow-wrap:anywhere}
 #jobs{margin-top:14px}#jobs h3{font:600 15px Sora,sans-serif;margin:0}.jb .for{color:var(--mute);font-size:13px;margin-left:8px}
 @media(max-width:640px){.crewl{grid-template-columns:minmax(0,1fr);gap:6px}}
-.plan{margin:8px 0;padding:10px 12px;border:1px solid #b45cff55;border-radius:12px;background:#000;overflow-wrap:anywhere}.plan>b{display:block;font:600 14px Sora,sans-serif;margin-bottom:6px}.plan p{margin:0 0 4px}.plan small{color:var(--mute);font-size:13px}.jb .plan .bl{color:var(--ink);margin-top:8px;padding-top:8px;border-top:1px solid #ffffff1c}.plan ul{margin:0;padding:0;list-style:none}.plan li{padding:6px 0;border-top:1px solid #ffffff14}.plan li:first-child{border-top:0}.plan li small{display:block}.okrow{margin:10px 0 4px}.okrow .btn{flex:1 1 120px}.okrow .btn:disabled{opacity:.5;cursor:default}
+.plan{margin:8px 0;padding:10px 12px;border:1px solid #5fd97255;border-radius:12px;background:#000;overflow-wrap:anywhere}.plan>b{display:block;font:600 14px Sora,sans-serif;margin-bottom:6px}.plan p{margin:0 0 4px}.plan small{color:var(--mute);font-size:13px}.jb .plan .bl{color:var(--ink);margin-top:8px;padding-top:8px;border-top:1px solid #ffffff1c}.plan ul{margin:0;padding:0;list-style:none}.plan li{padding:6px 0;border-top:1px solid #ffffff14}.plan li:first-child{border-top:0}.plan li small{display:block}.okrow{margin:10px 0 4px}.okrow .btn{flex:1 1 120px}.okrow .btn:disabled{opacity:.5;cursor:default}
 .chain{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0;font-size:13px;color:var(--mute)}.chain i{font-style:normal}.chain .ok{color:var(--ink)}.chain .now{color:var(--holo);font-weight:700}.jb .bl b{font-weight:700}.jb .bl.rep{color:var(--ink)}.jb .plan .bl.flat{border-top:0;margin-top:0;padding-top:0}.how summary,.viz summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--holo);font-size:14px}
 .viz{margin:12px 0;padding:12px;border:1px solid #ffffff1c;border-radius:12px;background:#000;max-width:480px;white-space:normal;overflow-wrap:anywhere}.viz figcaption{font:600 15px/1.35 Sora,sans-serif;margin-bottom:8px}.viz figcaption small{font:400 13px Inter,sans-serif;color:var(--mute)}.viz img{display:block;width:100%;height:auto;border-radius:8px}.viz .note{margin:8px 0 0}
 .vkey{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin-bottom:8px}.vkey i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}.vb{margin:0 0 10px}.vb>span{font-size:14px;color:var(--mute)}.vr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;margin-top:2px}.vr b{font:600 13px Inter,sans-serif;min-width:34px;text-align:right}.vtr{position:relative;height:14px}.vtr i{position:absolute;top:0;bottom:0;min-width:2px;border-radius:0 4px 4px 0}.vtr i.neg{border-radius:4px 0 0 4px}
 .vl{display:block;width:100%;height:auto;touch-action:pan-y;cursor:crosshair}.vl text{font:12px Inter,sans-serif;fill:var(--mute)}.vread{margin:0 0 4px;font-size:13px;color:var(--mute);min-height:1.5em}.vt{overflow-x:auto}.vt table{border-collapse:collapse;font-size:13px}.vt th,.vt td{padding:6px 12px 6px 0;text-align:right;border-top:1px solid #ffffff14;font-weight:400}.vt th:first-child{text-align:left;color:var(--mute)}
-.nw.up{border-left:3px solid var(--holo);padding-left:12px}.nw small{color:var(--holo);font-size:13px;font-weight:600}.nh{font:700 13px Sora,sans-serif;color:var(--mute);margin:14px 0 6px}#topici{width:100%;resize:vertical;border-radius:12px;border:1px solid #b45cff55;background:#000;color:var(--ink);font:500 16px/1.4 Inter,sans-serif;padding:10px 12px}
+.nw.up{border-left:3px solid var(--holo);padding-left:12px}.nw small{color:var(--holo);font-size:13px;font-weight:600}.nh{font:700 13px Sora,sans-serif;color:var(--mute);margin:14px 0 6px}#topici{width:100%;resize:vertical;border-radius:12px;border:1px solid #5fd97255;background:#000;color:var(--ink);font:500 16px/1.4 Inter,sans-serif;padding:10px 12px}
 .sa .item{transform:translateX(var(--s));animation:ride 6s linear infinite}@keyframes ride{0%{transform:translateX(0);opacity:0}8%,90%{opacity:1}100%{transform:translateX(var(--l));opacity:0}}
 .sa .tread{animation:tread .9s linear infinite}@keyframes tread{from{stroke-dashoffset:14}to{stroke-dashoffset:0}}.sa .drop{animation:drop 2s ease-in infinite}@keyframes drop{0%{transform:translateY(-44px);opacity:0}30%{opacity:1}80%,100%{transform:none;opacity:1}}
 .sa .scan{animation:scan 1.6s ease-in-out infinite alternate}@keyframes scan{from{transform:translateY(-52px)}to{transform:none}}.sa .grow,.sa .type,.sa .orb{transform-box:fill-box}.sa .grow{transform-origin:50% 100%;animation:grow 2.4s ease-in-out infinite}@keyframes grow{50%{transform:scaleY(.35)}}
 .sa .type{transform-origin:0 50%;animation:typ 1.8s ease-in-out infinite}@keyframes typ{0%{transform:scaleX(.1)}70%,100%{transform:none}}.sa .orb{transform-origin:50% 50%;animation:orb 3s ease-in-out infinite}@keyframes orb{50%{transform:translateY(-4px) scale(1.06)}}
-[hidden]{display:none!important}.talk{grid-column:1/-1;align-items:center;gap:8px 14px}.mic.live{background:#ff3bc1;border-color:#ff3bc1;color:#000;animation:mic 1.4s ease-in-out infinite}@keyframes mic{50%{opacity:.75}}@media (prefers-reduced-motion:reduce){.mic.live{animation:none}}#jtext:read-only,#q:read-only{border-color:#ff3bc1}[data-read].lnk{margin-right:14px;text-decoration:none;font-size:14px}#loud,#lang{font-size:14px}.brief .ft{gap:8px;flex-wrap:wrap}
+[hidden]{display:none!important}.talk{grid-column:1/-1;align-items:center;gap:8px 14px}.mic.live{background:#ff8a5c;border-color:#ff8a5c;color:#000;animation:mic 1.4s ease-in-out infinite}@keyframes mic{50%{opacity:.75}}@media (prefers-reduced-motion:reduce){.mic.live{animation:none}}#jtext:read-only,#q:read-only{border-color:#ff8a5c}[data-read].lnk{margin-right:14px;text-decoration:none;font-size:14px}#loud,#lang{font-size:14px}.brief .ft{gap:8px;flex-wrap:wrap}
+/* rainforest */
+html{background:#05130a}body{background:none}#forest{position:fixed;inset:0;height:100lvh;z-index:-1;overflow:hidden;pointer-events:none}#forest svg,#forest canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.win{background:linear-gradient(180deg,#0f2e1ce6,#07180ee6);border-color:#5fd97240;box-shadow:0 18px 50px #020a05b0,inset 0 1px 0 #d5f7e426}.win.hole{background:#0a2415}
+.tv{background:#07180ed9}.btn.main,.tv[aria-pressed=true]:not(#rainbtn){box-shadow:0 4px 18px #5fd97230}h1,.mkt,.fine{text-shadow:0 1px 8px #03110a,0 0 2px #03110a}.mkt{color:#d3ead4}.fine{color:#c4dcc6}
+.rainf{animation:rainf .8s linear infinite}@keyframes rainf{to{transform:translateY(var(--h))}}.dry .rainf{display:none}
+.fallw{animation:fallw .9s linear infinite}.fallw.f2{animation-duration:1.3s}@keyframes fallw{to{stroke-dashoffset:-56}}
+.rip{transform-box:fill-box;transform-origin:center;animation:rip 2.8s ease-out infinite}@keyframes rip{from{transform:scale(.25);opacity:.8}to{transform:scale(1.15);opacity:0}}
+@media (prefers-reduced-motion:reduce){.rainf,.fallw,.rip{animation:none!important}}.listview #rainbtn{display:none}
+#jtext,#topici,input{background:#04100a!important}.shipwin svg{background:#1a1209}#sound{width:44px;height:44px;border-radius:12px}#sound.ask{outline:3px solid #ffd24a;outline-offset:3px}.michint{grid-column:1/-1;margin:4px 0;padding:10px 12px;border:1px solid #ffd24a88;border-radius:12px;background:#ffd24a14;color:var(--ink)}
+h1{color:#e2f9cf}
 </style>
 </head>
 <body>
+<div id="forest" aria-hidden="true"><svg id="wood" preserveAspectRatio="xMidYMin slice"></svg><canvas id="rain"></canvas></div>
 <main class="band"><div class="wrap">
   <header class="top">
     <h1>Home Command</h1>
+    <span id="sound" hidden></span>
     <div class="mkt" id="clock"></div>
     <button class="tv" id="briefbtn" type="button" aria-haspopup="dialog">✨ Briefing</button>
     <button class="tv" type="button" data-read="morning" data-say="Read my morning" hidden>🔊 Read my morning</button>
     <button class="tv" id="listbtn" type="button" aria-pressed="false">✅ To-do list</button>
+    <button class="tv" id="rainbtn" type="button" aria-pressed="true">🌧️ Rain: on</button>
     <button class="tv" id="inst" type="button">Home screen</button>
   </header>
   <dialog id="instd" aria-labelledby="insth"><h2 id="insth">Add to home screen</h2><div id="instb"></div><form method="dialog"><button class="btn main">OK</button></form></dialog>
@@ -243,15 +256,15 @@ body{background:radial-gradient(1100px 600px at 90% -10%,#b45cff14,transparent 6
 
   <section class="win crewtop" id="crew" aria-label="Your agents">
     <div class="wh"><h2>Your agents</h2><span id="crewst"></span></div>
-    <form id="jobf"><label for="jtext" id="jlabel">Give your agents a task</label><textarea id="jtext" rows="2" maxlength="2000" placeholder="For example: draft a reply to my landlord"></textarea><button class="btn main" type="submit" id="jsend">Give task</button><div class="row talk"><button class="btn mic" type="button" data-mic="jtext" aria-pressed="false">🎤 Talk</button><button class="lnk" type="button" id="lang" hidden></button></div></form>
+    <form id="jobf"><label for="jtext" id="jlabel">Give your agents a task</label><textarea id="jtext" rows="2" maxlength="2000" placeholder="For example: draft a reply to my landlord"></textarea><button class="btn main" type="submit" id="jsend">Give task</button><div class="row talk"><button class="btn mic" type="button" data-mic="jtext" aria-pressed="false">🎤 Talk</button><button class="lnk" type="button" id="lang" hidden></button></div><p class="note michint" data-hint="jtext" role="status" hidden></p></form>
     <p class="note" id="jhint">Mail finds, Check asks for your OK, Review reports. Tap an agent to choose one, or leave it open.</p>
     <div class="crewl" id="crewl" role="group" aria-label="Agents and what they are doing"></div>
     <div id="jobs"><div class="wh"><h3>Tasks for your agents</h3><button class="fold" type="button" id="jall" hidden>Show all</button></div><div id="jlist" aria-live="polite"><p class="note">Loading…</p></div></div>
   </section>
 
-  <section class="win shipwin sa" aria-label="Your crew at work on the ship">
+  <section class="win shipwin sa" aria-label="Your crew at work in the treehouse">
     <div class="wh"><h2>The factory line</h2><span id="shipst"></span></div>
-    <svg id="ship" viewBox="0 150 560 356" role="group" aria-label="A factory line in a spaceship: Mail sorts mail onto a belt, Check scans it, Review draws the report, and News researches at a computer. Tap one to see what it is doing."></svg>
+    <svg id="ship" viewBox="0 150 560 356" role="group" aria-label="A factory line in a treehouse in the rainforest: Mail sorts mail onto a belt, Check scans it, Review draws the report, and News researches at a computer. Tap one to see what it is doing."></svg>
     <p class="note" id="shipsay" aria-live="polite">Tap an agent to see what it is doing.</p>
   </section>
 
@@ -286,7 +299,7 @@ body{background:radial-gradient(1100px 600px at 90% -10%,#b45cff14,transparent 6
     </div>
     <div class="col">
       <section class="win hole" aria-label="Agents">
-        <canvas id="bhgl" aria-hidden="true"></canvas><svg id="bh" viewBox="0 -10 600 560" role="group" aria-label="A black hole with four alien agents. Tap one to chat."></svg>
+        <svg id="bh" viewBox="0 -10 600 560" role="group" aria-label="A waterfall pool in the rainforest with four alien agents. Tap one to chat."></svg>
       </section>
       <section class="win agent" id="agent" aria-label="Chat with an agent">
         <div class="to" id="tabs" role="tablist" aria-label="Choose an agent"></div>
@@ -295,6 +308,7 @@ body{background:radial-gradient(1100px 600px at 90% -10%,#b45cff14,transparent 6
         <div class="chat" id="chat" aria-live="polite"></div>
         <div class="sugg" id="sugg"></div>
         <form id="askf"><button class="btn mic" type="button" data-mic="q" aria-pressed="false" aria-label="Speak your message">🎤</button><input id="q" aria-label="Your message" placeholder="Write a message" maxlength="2000" autocomplete="off"><button class="btn main" type="submit" id="send">Ask</button></form>
+        <p class="note michint" data-hint="q" role="status" hidden></p>
         <button class="lnk" type="button" id="loud" aria-pressed="false" hidden></button>
         <p class="note hand">Something to get done? <button class="lnk" type="button" id="hand">Give it as a task</button></p>
       </section>
@@ -309,10 +323,10 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* the four agents */
 const AG=[
- {k:'M',d:'M',name:'Mail',c:'#b45cff',job:'The first in the chain. Filters your mail and finds what a task needs, then hands it to Check. It changes nothing.',ideas:['Anything important this week?','Find all bills from this month','Who writes to me most?']},
- {k:'C',d:'C',name:'Check',c:'#906bff',job:'Goes over what Mail found, throws out mistakes and asks for your OK before a task starts.',ideas:['What is waiting for my OK?','Is this mail real or a scam?']},
- {k:'R',d:'B',name:'Review',c:'#ff3bc1',job:'Reports on finished tasks and draws graphs and sketches. Also does research and writing tasks, plans your day and keeps your to-do list.',ideas:['Review my last task','Graph my open to-dos by week','Plan my day']},
- {k:'N',d:'N',name:'News',c:'#ec7bff',job:'Only news. Looks through the day and alerts you when something really matters to you.',ideas:['What happened today?','What moved the markets?']}];
+ {k:'M',d:'M',name:'Mail',c:'#a6e05a',job:'The first in the chain. Filters your mail and finds what a task needs, then hands it to Check. It changes nothing.',ideas:['Anything important this week?','Find all bills from this month','Who writes to me most?']},
+ {k:'C',d:'C',name:'Check',c:'#35cfae',job:'Goes over what Mail found, throws out mistakes and asks for your OK before a task starts.',ideas:['What is waiting for my OK?','Is this mail real or a scam?']},
+ {k:'R',d:'B',name:'Review',c:'#ff8a5c',job:'Reports on finished tasks and draws graphs and sketches. Also does research and writing tasks, plans your day and keeps your to-do list.',ideas:['Review my last task','Graph my open to-dos by week','Plan my day']},
+ {k:'N',d:'N',name:'News',c:'#ffd24a',job:'Only news. Looks through the day and alerts you when something really matters to you.',ideas:['What happened today?','What moved the markets?']}];
 const JOB='trig_01YZgSWqVfTFKCGytUsEcHJC',LABEL='Label_1',SITE='https://claude.ai/artifact/RRsiSQbVpGwFsjcE6yrjfx';
 let who=1,db=null,mcp=null,ask=null,web=false,tasks=null,mails=null,mailAt=0,mailErr='',brief=null,news=null,filt='all',jobs=null,showDone=false,editing=null;
 const chats={},busy={},NOPE=!(window.claude&&claude.use);
@@ -329,9 +343,9 @@ const live=()=>(jobs||[]).filter(j=>['new','working','review'].includes(j.status
 const shade=(h,f)=>{const n=parseInt(h.slice(1),16),c=[n>>16,n>>8&255,n&255].map(v=>Math.round(f<0?v*(1+f):v+(255-v)*f));return '#'+c.map(v=>v.toString(16).padStart(2,'0')).join('');};
 function alienDefs(){ // skin, eyes and suit shading for the six alien agents
   return AG.map((a,i)=>`<radialGradient id="sk${i}" cx=".36" cy=".28" r=".8"><stop offset="0" stop-color="${shade(a.c,.6)}"/><stop offset=".45" stop-color="${shade(a.c,.02)}"/><stop offset="1" stop-color="${shade(a.c,-.62)}"/></radialGradient>`).join('')
-   +`<radialGradient id="aeye" cx=".32" cy=".3" r=".85"><stop offset="0" stop-color="#4e3b50"/><stop offset=".45" stop-color="#0d0b0f"/><stop offset="1" stop-color="#000"/></radialGradient>
+   +`<radialGradient id="aeye" cx=".32" cy=".3" r=".85"><stop offset="0" stop-color="#2f5040"/><stop offset=".45" stop-color="#0d0b0f"/><stop offset="1" stop-color="#000"/></radialGradient>
    <radialGradient id="ajaw" cx=".5" cy=".1" r=".95"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient>
-   <linearGradient id="asuit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b303c"/><stop offset="1" stop-color="#060506"/></linearGradient>`;}
+   <linearGradient id="asuit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2d4433"/><stop offset="1" stop-color="#060506"/></linearGradient>`;}
 const HEAD='M0 -36 C17 -36 25 -24 24 -9 C23 5 12 19 0 21 C-12 19 -23 5 -24 -9 C-25 -24 -17 -36 0 -36Z';
 function alienBody(i){const a=AG[i],lt=shade(a.c,.65);
   return `<g class="al" style="animation-delay:-${(i*.7).toFixed(1)}s">
@@ -348,6 +362,48 @@ function alienBody(i){const a=AG[i],lt=shade(a.c,.65);
      <circle cx="-9" cy="-6" r=".9" fill="#fff" opacity=".4"/><circle cx="15" cy="-6" r=".9" fill="#fff" opacity=".4"/></g>
     <ellipse cx="-2" cy="6" rx=".8" ry="1.2" fill="#000" opacity=".55"/><ellipse cx="2" cy="6" rx=".8" ry="1.2" fill="#000" opacity=".55"/>
     <path d="M-4.5 12.5 Q0 14 4.5 12.5" stroke="#000" stroke-opacity=".5" fill="none" stroke-width="1.1" stroke-linecap="round"/></g>`;}
+
+/* ---------- the rainforest: leaves, trees and rain, all drawn here ---------- */
+const seeded=s=>()=>(s=s*16807%2147483647)/2147483647,f1=v=>v.toFixed(1);
+/* one palm frond: a bent stem with leaflets on both sides */
+function frond(x,y,rot,len,c,n=13){let s='';for(let k=1;k<=n;k++){const t=k/n,px=len*t,py=len*.34*t*t,l=len*.36*Math.sin(Math.PI*(.12+t*.84))+3,a=.5+t*.5;for(const d of [-1,1]){const an=.32*t*2+d*(1.15-a*.45),ex=px+Math.cos(an)*l,ey=py+Math.sin(an)*l,mx=(px+ex)/2-Math.sin(an)*l*.13*d,my=(py+ey)/2+Math.cos(an)*l*.13*d;s+=`M${f1(px)} ${f1(py)}Q${f1(mx)} ${f1(my)} ${f1(ex)} ${f1(ey)}Q${f1((px+ex)/2+Math.sin(an)*l*.07*d)} ${f1((py+ey)/2-Math.cos(an)*l*.07*d)} ${f1(px)} ${f1(py)}`;}}
+ return `<g transform="translate(${f1(x)} ${f1(y)}) rotate(${f1(rot)})"><path d="${s}" fill="${c}"/><path d="M0 0Q${f1(len*.5)} ${f1(len*.05)} ${f1(len)} ${f1(len*.34)}" fill="none" stroke="${c}" stroke-width="${f1(Math.max(1,len/55))}"/></g>`;}
+/* one monstera leaf */
+const monstera=(x,y,rot,k,c,v)=>`<g transform="translate(${f1(x)} ${f1(y)}) rotate(${f1(rot)}) scale(${k})"><path d="M0 4C-8 -14 -38 -12 -44 12L-22 15L-47 25C-47 35 -44 43 -39 50L-19 35L-33 58C-23 71 -10 79 0 90C10 79 23 71 33 58L19 35L39 50C44 43 47 35 47 25L22 15L44 12C38 -12 8 -14 0 4Z" fill="${c}"/><path d="M0 4V82M0 18L-30 4M0 18L30 4M0 36L-34 32M0 36L34 32M0 54L-26 54M0 54L26 54" fill="none" stroke="${v}" stroke-width="1.6" stroke-linecap="round"/></g>`;
+/* a row of rainforest trunks with buttress roots, and a crown of leaves above */
+function trees(seed,n,W,y0,y1,w,c){const r=seeded(seed);let s='';for(let k=0;k<n;k++){const x=(k+.15+r()*.7)*W/n,b=w*(.6+r()*.8),l=(r()-.5)*b*1.5;s+=`M${f1(x+l-b*.4)} ${y0}C${f1(x-b*.5)} ${f1(y0+(y1-y0)*.4)} ${f1(x-b*.5)} ${f1(y1-(y1-y0)*.2)} ${f1(x-b*1.7)} ${y1}H${f1(x+b*1.7)}C${f1(x+b*.5)} ${f1(y1-(y1-y0)*.2)} ${f1(x+b*.5)} ${f1(y0+(y1-y0)*.4)} ${f1(x+l+b*.4)} ${y0}Z`;}return `<path d="${s}" fill="${c}"/>`;}
+function crown(seed,n,W,y,h,c){const r=seeded(seed);let s='';for(let k=0;k<=n;k++){const x=k*W/n+(r()-.5)*W/n*.6,a=W/n*(.6+r()*.5),b=h*(.55+r()*.6);s+=`<ellipse cx="${f1(x)}" cy="${f1(y+(r()-.5)*h*.4)}" rx="${f1(a)}" ry="${f1(b)}"/>`;}return `<g fill="${c}">${s}</g>`;}
+/* falling rain inside a drawing: a tile that repeats without a seam */
+function drizzle(seed,n,W,H,l,o,t){const r=seeded(seed);let s='';for(let k=0;k<n;k++){const x=f1(r()*W),y=r()*H,m=l*(.6+r()*.8);for(const d of [0,-H])s+=`M${x} ${f1(y+d)}v${f1(m)}`;}return `<path class="rainf" style="--h:${H}px;animation-duration:${t}s" d="${s}" stroke="#d5f7e4" stroke-width="1.2" stroke-linecap="round" opacity="${o}"/>`;}
+function drawForest(){const W=Math.max(320,innerWidth),H=Math.max(560,innerHeight),u=Math.min(W,H*.9),q=W<700?1:1.7,svg=$('wood');svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+ const r=seeded(23);let ferns='';for(let x=-20;x<W+40;x+=46*q)for(const a of [-125,-92,-58])ferns+=frond(x+r()*24,H+16,a+r()*18-9,(60+r()*50)*q,['#0f3a20','#0b2d18','#124526'][Math.floor(r()*3)],10);
+ let vines='';for(let k=0;k<Math.round(W/150)+2;k++){const x=r()*W,l=H*(.18+r()*.4);vines+=`<path d="M${f1(x)} 0q${f1(12-r()*24)} ${f1(l*.5)} 0 ${f1(l)}" fill="none" stroke="#174a29" stroke-width="2"/>`;for(let y=20;y<l;y+=22)vines+=`<ellipse cx="${f1(x+(y%44?5:-5))}" cy="${f1(y)}" rx="6" ry="3.2" fill="#1c5a31" transform="rotate(${y%44?35:-35} ${f1(x)} ${f1(y)})"/>`;}
+ svg.innerHTML=`<defs><linearGradient id="wsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f7a4c"/><stop offset=".35" stop-color="#17492c"/><stop offset=".75" stop-color="#0a2415"/><stop offset="1" stop-color="#05130a"/></linearGradient><radialGradient id="wmist" cx=".5" cy=".18" r=".7"><stop offset="0" stop-color="#b9f0c9" stop-opacity=".34"/><stop offset="1" stop-color="#b9f0c9" stop-opacity="0"/></radialGradient></defs>
+ <rect width="${W}" height="${H}" fill="url(#wsky)"/><rect width="${W}" height="${H}" fill="url(#wmist)"/>${trees(5,Math.round(W/60),W,0,H*.82,7*q,'#1c5a36')}<rect y="${H*.45}" width="${W}" height="${H*.4}" fill="#7fd39a" opacity=".07"/>${trees(11,Math.round(W/110),W,0,H*.93,13*q,'#113d23')}${trees(31,Math.round(W/230)+1,W,0,H,24*q,'#0a2615')}
+ ${crown(3,Math.round(W/70),W,-6,38*q,'#0d3a1f')}${vines}${frond(-14,-8,48,u*.52,'#16603a')}${frond(-20,30,18,u*.44,'#1d7a45')}${frond(W+14,-8,132,u*.52,'#16603a')}${frond(W+20,40,158,u*.42,'#1d7a45')}${ferns}${W>=700?monstera(20,H-150,20,1.5,'#1a6b3c','#0c3a20')+monstera(W-24,H-170,-24,1.6,'#1a6b3c','#0c3a20'):''}`;}
+let rainOn=true;try{rainOn=localStorage.getItem('home-rain')!=='0';}catch(_){}
+/* the rain behind the app: three depths, small splashes at the bottom; rests when hidden or when motion is reduced */
+(function(){const cv=$('rain'),g=cv.getContext('2d'),rm=matchMedia('(prefers-reduced-motion: reduce)');let W=0,H=0,k=1,raf=0,last=0,D=[],P=[];
+ const put=(d,top)=>{d.z=Math.random();d.x=Math.random()*(W+80);d.y=top?-40:Math.random()*H;d.v=520+d.z*620;d.l=10+d.z*24;return d;};
+ const size=()=>{k=Math.min(devicePixelRatio||1,1.5);W=innerWidth;H=Math.max(innerHeight,cv.clientHeight);cv.width=W*k;cv.height=H*k;D=Array.from({length:Math.min(190,Math.round(W*H/4200))},()=>put({}));};
+ const paint=dt=>{g.setTransform(k,0,0,k,0,0);g.clearRect(0,0,W,H);g.lineCap='round';g.strokeStyle='#d5f7e4';for(const [a,b,w,o] of [[0,.4,.9,.3],[.4,.75,1.2,.46],[.75,1.01,1.7,.66]]){g.beginPath();g.lineWidth=w;g.globalAlpha=o;for(const d of D){if(d.z<a||d.z>=b)continue;g.moveTo(d.x,d.y);g.lineTo(d.x-d.l*.1,d.y+d.l);}g.stroke();}
+  for(const d of D){d.y+=d.v*dt;d.x-=d.v*dt*.1;if(d.y>H-8-(1-d.z)*50){if(d.z>.5&&P.length<40)P.push({x:d.x,y:d.y,t:0});put(d,true);}}
+  g.lineWidth=1;P=P.filter(p=>(p.t+=dt)<.45);for(const p of P){g.globalAlpha=.5*(1-p.t/.45);g.beginPath();g.ellipse(p.x,p.y+8,3+p.t*26,1+p.t*7,0,0,7);g.stroke();}g.globalAlpha=1;};
+ const loop=t=>{raf=requestAnimationFrame(loop);if(t-last<30)return;const dt=Math.min(.06,(t-last)/1000);last=t;paint(dt);};
+ const set=()=>{cancelAnimationFrame(raf);raf=0;document.body.classList.toggle('dry',!rainOn);$('rainbtn').setAttribute('aria-pressed',rainOn);$('rainbtn').textContent=rainOn?'🌧️ Rain: on':'🌤️ Rain: off';if(!rainOn)return g.clearRect(0,0,cv.width,cv.height);if(rm.matches)return paint(0);if(!document.hidden){last=0;raf=requestAnimationFrame(loop);}};
+ $('rainbtn').onclick=()=>{rainOn=!rainOn;try{localStorage.setItem('home-rain',rainOn?'1':'0');}catch(_){}set();};
+ let w0=innerWidth,h0=innerHeight,T=0;addEventListener('resize',()=>{if(innerWidth===w0&&Math.abs(innerHeight-h0)<160)return;w0=innerWidth;h0=innerHeight;clearTimeout(T);T=setTimeout(()=>{drawForest();size();set();},120);});
+ document.addEventListener('visibilitychange',set);rm.addEventListener&&rm.addEventListener('change',set);drawForest();size();set();})();
+/* a toucan on its branch */
+const toucan=(x,y,k)=>`<g transform="translate(${x} ${y}) scale(${k})"><path d="M-60 26Q0 18 66 30" fill="none" stroke="#5a4428" stroke-width="7" stroke-linecap="round"/><path d="M-10 14L-26 58L-14 56L0 22Z" fill="#0b0f0c"/><path d="M-16 20C-20 -8 -4 -32 14 -30C28 -28 30 -10 22 4C16 18 2 26 -16 20Z" fill="#101613"/><path d="M8 -26C24 -30 30 -14 23 0C18 8 10 8 7 0C2 -10 2 -20 8 -26Z" fill="#fff3d6"/><path d="M22 -24C40 -34 60 -24 62 -4C52 -12 40 -12 25 -8Z" fill="#ffb02e"/><path d="M62 -4C61 -14 56 -21 49 -25C50 -17 54 -10 62 -4Z" fill="#101613"/><path d="M25 -14C38 -20 50 -16 62 -4" fill="none" stroke="#e2571f" stroke-width="2"/><circle cx="15" cy="-19" r="4.6" fill="#35b8e0"/><circle cx="15" cy="-19" r="2.3" fill="#000"/><path d="M-4 21V28M4 20V28" stroke="#ffb02e" stroke-width="3"/></g>`;
+/* the waterfall and its pool */
+function poolScene(){const rip=(x,y,r,d)=>`<ellipse class="rip" style="animation-delay:-${d}s" cx="${x}" cy="${y}" rx="${r}" ry="${r*.28}" fill="none" stroke="#c9f7e0" stroke-width="1.6"/>`,pad=(x,y,r)=>`<path d="M${x} ${y}L${x+r} ${y-r*.12}A${r} ${r*.34} 0 1 1 ${x+r*.72} ${y-r*.26}Z" fill="#2f8f4b" stroke="#66c97e" stroke-width="1"/>`;
+ return `<defs><linearGradient id="psky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f9f6d"/><stop offset=".5" stop-color="#1d5a37"/><stop offset="1" stop-color="#0a2415"/></linearGradient><linearGradient id="pfall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9fff4"/><stop offset="1" stop-color="#8fdcc4"/></linearGradient><radialGradient id="pool" cx=".5" cy=".2" r=".8"><stop offset="0" stop-color="#4fc4a4"/><stop offset=".55" stop-color="#17705d"/><stop offset="1" stop-color="#0a3a30"/></radialGradient><radialGradient id="pmist"><stop offset="0" stop-color="#f0fff7" stop-opacity=".75"/><stop offset="1" stop-color="#f0fff7" stop-opacity="0"/></radialGradient></defs>
+ <rect y="-10" width="600" height="560" fill="url(#psky)"/>${trees(9,13,600,-10,330,8,'#2b7549')}${trees(17,7,600,-10,360,14,'#174f2e')}
+ <path d="M150 340C150 240 178 130 214 104C250 84 350 84 388 104C424 130 452 240 452 340Z" fill="#26362b"/><path d="M168 340C172 250 190 160 226 122L240 340ZM434 340C430 250 410 160 376 122L362 340Z" fill="#35493a"/><path d="M196 200q14 -8 26 2M186 262q16 -10 34 2M382 190q14 -8 24 4M384 256q18 -10 30 2" stroke="#4c9a5c" stroke-width="5" fill="none" stroke-linecap="round"/>
+ <path d="M252 98C262 90 338 90 348 98L356 344H244Z" fill="url(#pfall)"/><path class="fallw" d="M264 98L258 344M282 96L278 344M300 95V344M318 96L322 344M336 98L342 344" stroke="#fff" stroke-width="5" stroke-dasharray="34 22" opacity=".75" fill="none"/><path class="fallw f2" d="M273 98L268 344M291 96L289 344M309 96L311 344M327 98L332 344" stroke="#5fb99f" stroke-width="3" stroke-dasharray="20 36" opacity=".8" fill="none"/>
+ <ellipse cx="300" cy="432" rx="330" ry="104" fill="url(#pool)"/><ellipse cx="300" cy="346" rx="104" ry="36" fill="url(#pmist)"/>${rip(300,372,90,0)}${rip(300,372,90,1.4)}${rip(214,440,40,.6)}${rip(384,452,46,1.9)}${rip(300,500,54,1.1)}${pad(238,470,30)}${pad(344,486,24)}${pad(290,430,18)}<path d="M252 462c-7 -9 -4 -17 0 -20c5 3 8 11 0 20M252 462c-13 -3 -17 -10 -17 -15c8 0 15 5 17 15M252 462c13 -3 17 -10 17 -15c-8 0 -15 5 -17 15" fill="#ff9ccf"/>
+ ${crown(4,9,600,-14,40,'#0f4224')}${frond(-10,-20,34,190,'#1d7a45')}${frond(-14,170,-8,130,'#1a6b3c')}${frond(610,-20,146,190,'#1d7a45')}${frond(614,190,188,130,'#1a6b3c')}${frond(-6,560,-52,150,'#0f4a28')}${frond(606,560,-128,150,'#0f4a28')}${frond(180,570,-74,90,'#0f4a28',10)}${frond(420,570,-106,90,'#0f4a28',10)}${toucan(150,222,.72)}${drizzle(41,46,600,560,20,.4,.95)}`;}
 
 const SCAN='Look through my mail for open tasks and add new ones to my to-do list.';
 const own=j=>{if(j.status==='needs_ok')return 1;const i=AG.findIndex(a=>a.name===j.agent);return i>=0?i:2;};
@@ -374,17 +430,17 @@ function screenOf(i){const c=AG[i].c,t=(y,s,z)=>`<text x="0" y="${y}" text-ancho
  if(i===2)return `<path d="M-14 12 H14" stroke="${c}" stroke-width="1.6"/><path d="M-9 9 V1 M0 9 V-6 M9 9 V-12" stroke="${c}" stroke-width="5"/>`;
  return `<rect x="-14" y="-12" width="28" height="24" rx="2" fill="none" stroke="${c}" stroke-width="1.8"/><path d="M-9 -6 H9 M-9 0 H9 M-9 6 H3" stroke="${c}" stroke-width="1.8"/>`;}
 /* the factory line: Mail sorts, Check scans at the gate, Review draws the report, News researches at its own desk */
-const ENV=(c,k)=>`<rect x="-10" y="-14" width="20" height="14" rx="1.5" fill="${k?'#f3ecff':'#2a1c33'}" stroke="${c}" stroke-width="1.4"/>${k?`<path d="M-6 -4 V-6 M-1 -4 V-10 M4 -4 V-8" stroke="${c}" stroke-width="2.6"/>`:`<path d="M-10 -13 L0 -6 L10 -13" fill="none" stroke="${c}" stroke-width="1.4"/>`}`;
+const ENV=(c,k)=>`<rect x="-10" y="-14" width="20" height="14" rx="1.5" fill="${k?'#effbe9':'#16361f'}" stroke="${c}" stroke-width="1.4"/>${k?`<path d="M-6 -4 V-6 M-1 -4 V-10 M4 -4 V-8" stroke="${c}" stroke-width="2.6"/>`:`<path d="M-10 -13 L0 -6 L10 -13" fill="none" stroke="${c}" stroke-width="1.4"/>`}`;
 function gear(i,b){const c=AG[i].c,ask=i===1&&jobOf(1,'needs_ok');
- if(i===0)return `<path d="M-66 256 V350 H-44 V256" fill="#171219" stroke="#3a2c3b" stroke-width="1.5"/><path d="M-66 274 H-44 M-66 304 H-44" stroke="#3a2c3b"/><path d="M-70 350 H-40 L-44 366 H-66Z" fill="#241b28" stroke="${c}" stroke-opacity=".6"/>${b?`<g class="drop"><g transform="translate(-55 398)">${ENV(c)}</g></g>`:''}`;
- if(i===1)return `<path d="M-50 408 V302 Q-50 292 -40 292 H40 Q50 292 50 302 V408" fill="none" stroke="#33263a" stroke-width="9"/><path d="M-50 408 V302 Q-50 292 -40 292 H40 Q50 292 50 302 V408" fill="none" stroke="${ask?'#ff3bc1':c}" stroke-opacity="${b||ask?.9:.3}" stroke-width="1.6"/>`;
- if(i===2)return `<g transform="translate(50 306)"><path d="M0 30 V106" stroke="#3a2c3b" stroke-width="4"/><rect x="-20" y="-32" width="40" height="62" rx="4" fill="#0f0d10" stroke="${c}" stroke-opacity=".8" stroke-width="1.5"/><path d="M-14 22 H14" stroke="${c}" stroke-width="1.4"/>${[18,30,24,42].map((h,k)=>`<rect class="${b?'grow':''}" style="animation-delay:-${k*.5}s" x="${-13+k*7}" y="${22-h}" width="5" height="${h}" fill="${c}" opacity="${b?1:.45}"/>`).join('')}</g>`;
+ if(i===0)return `<path d="M-66 256 V350 H-44 V256" fill="#1a140c" stroke="#5a4428" stroke-width="1.5"/><path d="M-66 274 H-44 M-66 304 H-44" stroke="#5a4428"/><path d="M-70 350 H-40 L-44 366 H-66Z" fill="#2a2012" stroke="${c}" stroke-opacity=".6"/>${b?`<g class="drop"><g transform="translate(-55 398)">${ENV(c)}</g></g>`:''}`;
+ if(i===1)return `<path d="M-50 408 V302 Q-50 292 -40 292 H40 Q50 292 50 302 V408" fill="none" stroke="#4a3720" stroke-width="9"/><path d="M-50 408 V302 Q-50 292 -40 292 H40 Q50 292 50 302 V408" fill="none" stroke="${ask?'#ff8a5c':c}" stroke-opacity="${b||ask?.9:.3}" stroke-width="1.6"/>`;
+ if(i===2)return `<g transform="translate(50 306)"><path d="M0 30 V106" stroke="#5a4428" stroke-width="4"/><rect x="-20" y="-32" width="40" height="62" rx="4" fill="#0a160d" stroke="${c}" stroke-opacity=".8" stroke-width="1.5"/><path d="M-14 22 H14" stroke="${c}" stroke-width="1.4"/>${[18,30,24,42].map((h,k)=>`<rect class="${b?'grow':''}" style="animation-delay:-${k*.5}s" x="${-13+k*7}" y="${22-h}" width="5" height="${h}" fill="${c}" opacity="${b?1:.45}"/>`).join('')}</g>`;
  return `<g class="${b?'orb':''}"><circle cx="0" cy="${254}" r="19" fill="${shade(c,-.8)}" stroke="${c}" stroke-width="1.4" opacity=".9"/><path d="M-19 254 H19 M0 235 V273 M-16 245 H16 M-16 263 H16" stroke="${c}" stroke-opacity=".55"/><ellipse cx="0" cy="254" rx="9" ry="19" fill="none" stroke="${c}" stroke-opacity=".7"/></g>`;}
 function front(i,b,d){const c=AG[i].c,ask=i===1&&jobOf(1,'needs_ok');
- const panel=(x,y,k)=>`<g transform="translate(${x} ${y}) scale(${k})"><rect x="-38" y="-24" width="76" height="48" rx="5" fill="#0f0d10" stroke="${c}" stroke-opacity=".7" stroke-width="1.5"/><g class="scr" style="animation-delay:-${d}s" opacity="${b?1:.7}"><rect x="-33" y="-19" width="66" height="38" rx="3" fill="${shade(c,-.85)}"/>${screenOf(i)}</g></g>`;
- if(i<3)return panel(0,447,.72)+(i===1?`${b?`<path class="scan" d="M-44 398 H44" stroke="${c}" stroke-width="3" stroke-linecap="round"/>`:''}<circle class="${ask?'led':''}" cx="0" cy="292" r="6" fill="${ask?'#ff3bc1':b?c:'#584268'}"/>${ask?`<g transform="translate(0 408)">${ENV('#ff3bc1')}</g><path d="M54 408 V372 M54 378 H22" stroke="#ff3bc1" stroke-width="4" stroke-linecap="round"/><g transform="translate(0 272)"><rect x="-37" y="-13" width="74" height="22" rx="11" fill="#ff3bc1"/><text y="4" text-anchor="middle" font-size="14" font-weight="700" fill="#000">Your OK?</text></g>`:''}`:'');
- const mon=(x,w,k)=>`<g transform="translate(${x} 374)"><rect x="${-w/2}" y="-21" width="${w}" height="42" rx="4" fill="#0f0d10" stroke="${c}" stroke-opacity=".7" stroke-width="1.5"/>${[0,1,2,3].map(q=>`<rect class="${b?'type':''}" style="animation-delay:-${(q*.4+k).toFixed(1)}s" x="${-w/2+5}" y="${-14+q*8}" width="${(w-10)*[.9,.6,.8,.45][q]}" height="3.4" rx="1.7" fill="${c}" opacity="${b?.9:.4}"/>`).join('')}</g>`;
- return mon(-41,30,.3)+mon(41,30,.9)+`<g transform="translate(0 376)"><rect x="-24" y="-21" width="48" height="42" rx="4" fill="#0f0d10" stroke="${c}" stroke-opacity=".8" stroke-width="1.5"/><g class="scr" opacity="${b?1:.7}">${screenOf(3)}</g></g><path d="M-62 408 H62 L66 426 H-66Z" fill="#211b25" stroke="#3a2c3b"/><path d="M-54 426 V462 M54 426 V462" stroke="#322633" stroke-width="6"/><rect x="-26" y="411" width="52" height="8" rx="2" fill="#120f14" stroke="#423344"/>`;}
+ const panel=(x,y,k)=>`<g transform="translate(${x} ${y}) scale(${k})"><rect x="-38" y="-24" width="76" height="48" rx="5" fill="#0a160d" stroke="${c}" stroke-opacity=".7" stroke-width="1.5"/><g class="scr" style="animation-delay:-${d}s" opacity="${b?1:.7}"><rect x="-33" y="-19" width="66" height="38" rx="3" fill="${shade(c,-.85)}"/>${screenOf(i)}</g></g>`;
+ if(i<3)return panel(0,447,.72)+(i===1?`${b?`<path class="scan" d="M-44 398 H44" stroke="${c}" stroke-width="3" stroke-linecap="round"/>`:''}<circle class="${ask?'led':''}" cx="0" cy="292" r="6" fill="${ask?'#ff8a5c':b?c:'#4a6a44'}"/>${ask?`<g transform="translate(0 408)">${ENV('#ff8a5c')}</g><path d="M54 408 V372 M54 378 H22" stroke="#ff8a5c" stroke-width="4" stroke-linecap="round"/><g transform="translate(0 272)"><rect x="-37" y="-13" width="74" height="22" rx="11" fill="#ff8a5c"/><text y="4" text-anchor="middle" font-size="14" font-weight="700" fill="#000">Your OK?</text></g>`:''}`:'');
+ const mon=(x,w,k)=>`<g transform="translate(${x} 374)"><rect x="${-w/2}" y="-21" width="${w}" height="42" rx="4" fill="#0a160d" stroke="${c}" stroke-opacity=".7" stroke-width="1.5"/>${[0,1,2,3].map(q=>`<rect class="${b?'type':''}" style="animation-delay:-${(q*.4+k).toFixed(1)}s" x="${-w/2+5}" y="${-14+q*8}" width="${(w-10)*[.9,.6,.8,.45][q]}" height="3.4" rx="1.7" fill="${c}" opacity="${b?.9:.4}"/>`).join('')}</g>`;
+ return mon(-41,30,.3)+mon(41,30,.9)+`<g transform="translate(0 376)"><rect x="-24" y="-21" width="48" height="42" rx="4" fill="#0a160d" stroke="${c}" stroke-opacity=".8" stroke-width="1.5"/><g class="scr" opacity="${b?1:.7}">${screenOf(3)}</g></g><path d="M-62 408 H62 L66 426 H-66Z" fill="#33260f" stroke="#5a4428"/><path d="M-54 426 V462 M54 426 V462" stroke="#4a3720" stroke-width="6"/><rect x="-26" y="411" width="52" height="8" rx="2" fill="#0b140c" stroke="#5a4428"/>`;}
 function seat(i){const a=AG[i],b=working(i),d=(i*.37).toFixed(2),hy=i===3?411:403;
  return `<g class="seat${b?'':' idle'}" data-i="${i}" tabindex="0" role="button" aria-label="${a.name}: ${esc(status(i))}" transform="translate(${82+i*132} 0)">
   <rect x="-66" y="232" width="132" height="262" fill="transparent"/><ellipse class="ring" cx="0" cy="470" rx="46" ry="8" fill="none" stroke="${a.c}" stroke-width="2" opacity="0"/>
@@ -393,20 +449,20 @@ function seat(i){const a=AG[i],b=working(i),d=(i*.37).toFixed(2),hy=i===3?411:40
 function seatFront(i){const a=AG[i],b=working(i),d=(i*.37).toFixed(2),hy=i===3?411:404;
  return `<g class="${b?'':'idle'}" pointer-events="none" transform="translate(${82+i*132} 0)">${front(i,b,d)}<circle class="hand" cx="-15" cy="${hy}" r="5" fill="url(#sk${i})"/><circle class="hand b" cx="15" cy="${hy}" r="5" fill="url(#sk${i})"/><text x="0" y="490" text-anchor="middle" font-size="22" font-weight="700" fill="${a.c}">${a.name}</text></g>`;}
 function belt(){const m=working(0)||working(1),v=working(2),on=m||v,go=(x,n,len,c,k)=>`<g transform="translate(${x} 408)">${Array.from({length:n},(_,q)=>`<g class="item" style="--s:${Math.round(len*(q+.5)/n)}px;--l:${len}px;animation-delay:-${(q*6/n).toFixed(1)}s">${ENV(c,k)}</g>`).join('')}</g>`;
- return `<path d="M40 428 V462 M148 428 V462 M280 428 V462 M398 428 V462" stroke="#322633" stroke-width="6"/><rect x="12" y="408" width="402" height="20" rx="10" fill="#1a141d" stroke="#4a364c" stroke-width="1.5"/><path class="${on?'tread':''}" d="M20 418 H406" stroke="#5a4260" stroke-width="7" stroke-dasharray="3 11"/>${m?go(34,3,150,AG[0].c):''}${v?go(226,3,166,AG[2].c,1):''}`;}
+ return `<path d="M40 428 V462 M148 428 V462 M280 428 V462 M398 428 V462" stroke="#4a3720" stroke-width="6"/><rect x="12" y="408" width="402" height="20" rx="10" fill="#3a2a16" stroke="#7a5a30" stroke-width="1.5"/><path class="${on?'tread':''}" d="M20 418 H406" stroke="#8a6a3a" stroke-width="7" stroke-dasharray="3 11"/>${m?go(34,3,150,AG[0].c):''}${v?go(226,3,166,AG[2].c,1):''}`;}
 let shipKey='';
 function drawShip(){const key=AG.map((_,i)=>status(i)+working(i)).join()+(mails?mails.length:'')+(jobs||[]).filter(j=>j.status==='needs_ok').length;if(key===shipKey)return;shipKey=key;
- let sd=7,s1='',s2='';const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
- for(let k=0;k<110;k++){const x=rnd()*1620,y=168+rnd()*76,c=v=>`<circle cx="${v.toFixed(0)}" cy="${y.toFixed(0)}" r="${(.5+(k%4)*.3).toFixed(1)}" fill="#fff" opacity="${(.4+(k%6)*.1).toFixed(1)}"/>`;k%3?s2+=c(x)+c(x+1620):s1+=c(x)+c(x+1620);}
  const f=document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#ship .seat'),fi=f&&f.dataset.i;
- $('ship').innerHTML=`<defs>${alienDefs()}<linearGradient id="shwall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b111c"/><stop offset="1" stop-color="#0a080b"/></linearGradient><linearGradient id="shfloor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f1520"/><stop offset="1" stop-color="#070607"/></linearGradient><clipPath id="shwin"><rect x="24" y="166" width="512" height="84" rx="38"/></clipPath></defs>
-  <rect y="150" width="560" height="356" fill="url(#shwall)"/><g clip-path="url(#shwin)"><rect x="24" y="166" width="512" height="84" fill="#000"/><g class="flow2">${s2}</g><g class="flow">${s1}</g><circle cx="440" cy="226" r="40" fill="#3a1633" opacity=".8"/><circle cx="430" cy="216" r="40" fill="#000" opacity=".35"/></g>
-  <rect x="24" y="166" width="512" height="84" rx="38" fill="none" stroke="#3e2c40" stroke-width="7"/><path d="M152 166V250M280 166V250M408 166V250" stroke="#3e2c40" stroke-width="4"/>
-  <rect y="440" width="560" height="66" fill="url(#shfloor)"/><path d="M0 440H560" stroke="#3e2c40" stroke-width="3"/>${AG.map((_,i)=>seat(i)).join('')}<g pointer-events="none">${belt()}</g>${AG.map((_,i)=>seatFront(i)).join('')}`;
+ $('ship').innerHTML=`<defs>${alienDefs()}<linearGradient id="shsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ddcb0"/><stop offset="1" stop-color="#3f8f5a"/></linearGradient><linearGradient id="shwall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a2a16"/><stop offset="1" stop-color="#1a1209"/></linearGradient><linearGradient id="shfloor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a3720"/><stop offset="1" stop-color="#140d06"/></linearGradient><clipPath id="shwin"><rect x="24" y="166" width="512" height="84" rx="16"/></clipPath></defs>
+  <rect y="150" width="560" height="356" fill="url(#shwall)"/><path d="M0 188H560M0 226H560M0 264H560M0 302H560M0 340H560M0 378H560M0 416H560" stroke="#120c05" stroke-width="2"/><path d="M90 150V188M330 150V188M200 264V302M470 264V302M60 302V340M350 302V340M240 340V378M500 340V378M120 378V416M400 378V416" stroke="#120c05" stroke-width="1.5"/>
+  <g clip-path="url(#shwin)"><rect x="24" y="166" width="512" height="84" fill="url(#shsky)"/><g transform="translate(0 160)">${trees(13,19,560,0,96,5,'#3f8f5a')}${trees(29,9,560,0,100,9,'#1c5a36')}</g><g transform="translate(24 166)">${drizzle(7,46,512,84,13,.75,.42)}</g>${[60,130,210,300,390,470].map((x,q)=>frond(x,254,-118+q*11,44,q%2?'#124a29':'#1a6b3c',9)).join('')}</g>
+  <rect x="24" y="166" width="512" height="84" rx="16" fill="none" stroke="#6b4d29" stroke-width="8"/><path d="M152 168V248M280 168V248M408 168V248" stroke="#6b4d29" stroke-width="5"/><path d="M20 163H540" stroke="#8a6a3a" stroke-width="2"/>
+  ${frond(8,150,40,82,'#1d7a45',11)}${frond(4,158,8,64,'#2a9455',10)}${frond(552,150,140,82,'#1d7a45',11)}${frond(556,158,172,64,'#2a9455',10)}<path d="M150 152q4 26 -3 44M410 152q-5 20 2 36" fill="none" stroke="#1d7a45" stroke-width="2.4"/><g fill="#2a9455"><ellipse cx="156" cy="170" rx="6" ry="3.4"/><ellipse cx="146" cy="182" rx="6" ry="3.4"/><ellipse cx="150" cy="197" rx="6" ry="3.4"/><ellipse cx="404" cy="168" rx="6" ry="3.4"/><ellipse cx="413" cy="180" rx="6" ry="3.4"/></g>
+  <rect y="440" width="560" height="66" fill="url(#shfloor)"/><path d="M0 440H560" stroke="#6b4d29" stroke-width="4"/>${AG.map((_,i)=>seat(i)).join('')}<g pointer-events="none">${belt()}</g>${AG.map((_,i)=>seatFront(i)).join('')}`;
  if(fi!=null){const e=$('ship').querySelector(`[data-i="${fi}"]`);e&&e.focus();}
  const n=AG.filter((_,i)=>working(i)).length;$('shipst').textContent=n?n+' of 4 at work':jobOf(1,'needs_ok')?'Waiting for your OK':'The line is resting';}
 const STARS=[[112,95],[488,95],[112,408],[488,408]];
-function drawStars(){$('stars').innerHTML=`<path d="M112 95L488 95L488 408L112 408Z" fill="none" stroke="#b45cff" stroke-opacity=".3" stroke-width="1.5" stroke-dasharray="2 6"/>`+AG.map((a,i)=>`<g class="star${i===who?' on':''}" data-i="${i}" tabindex="0" role="button" aria-label="Chat with ${a.name}" transform="translate(${STARS[i]}) scale(1.2)"><circle r="46" fill="transparent"/><circle class="sel" r="44" fill="none" stroke="${a.c}" stroke-width="2" stroke-dasharray="4 5" opacity="0"/><circle class="halo" r="34" fill="${a.c}" opacity=".16"/>${alienBody(i)}<text y="64" text-anchor="middle" font-size="19" font-weight="700" fill="${a.c}">${a.name}</text></g>`).join('');}
+function drawStars(){$('stars').innerHTML=``+AG.map((a,i)=>`<g class="star${i===who?' on':''}" data-i="${i}" tabindex="0" role="button" aria-label="Chat with ${a.name}" transform="translate(${STARS[i]}) scale(1.2)"><circle r="46" fill="#06180d" opacity=".62"/><circle class="sel" r="44" fill="none" stroke="${a.c}" stroke-width="2" stroke-dasharray="4 5" opacity="0"/><circle class="halo" r="34" fill="${a.c}" opacity=".16"/>${alienBody(i)}<rect x="-41" y="48" width="82" height="24" rx="12" fill="#06180d" opacity=".85"/><text y="66" text-anchor="middle" font-size="18" font-weight="700" fill="${a.c}">${a.name}</text></g>`).join('');}
 
 /* ---------- to-dos ---------- */
 const NODB=()=>NOPE||db===false;
@@ -414,7 +470,7 @@ function drawTasks(){
  const el=$('tlist');
  if(!tasks){el.innerHTML=`<p class="note">${NODB()?'Your to-dos open in the Claude app when you are signed in.':'Loading your to-dos…'}</p>`;return;}
  const mine=x=>filt==='all'||(x.by==='crew'?'crew':'you')===filt;document.querySelectorAll('#filt button').forEach(b=>{const f=b.dataset.f;b.setAttribute('aria-pressed',f===filt);b.textContent={all:'All',crew:'Claude found',you:'My own'}[f]+' '+open().filter(x=>f==='all'||(x.by==='crew'?'crew':'you')===f).length;});
- const o=open().filter(mine),t=today(),wk=plus(7),row=x=>`<div class="td${x.done?' dn':''}" style="--c:${x.due&&x.due<=t&&!x.done?'#ff3bc1':'#b45cff'}"><button type="button" class="tk" data-tick="${esc(x.id)}" aria-label="${x.done?'Reopen':'Done'}: ${esc(x.text)}"><i>${x.done?'✓':''}</i></button><button type="button" class="tx" data-edit="${esc(x.id)}"><b>${esc(x.text)}</b>${x.done?(x.doneAt?`<small>Done ${esc(when(x.doneAt))}</small>`:''):x.due?`<small class="${x.due<t?'late':''}">${x.due<t?'Overdue · ':''}${esc(day(x.due))}</small>`:''}${filt==='all'?`<span class="src">${x.due||x.done?' · ':''}${x.by==='crew'?'Found by Claude':'Added by you'}</span>`:''}</button>${!x.done&&/^https:\/\/mail\.google\.com\//.test(x.link||'')?`<a class="go" href="${esc(x.link)}" target="_blank" rel="noopener">Open the mail</a>`:''}</div>`;
+ const o=open().filter(mine),t=today(),wk=plus(7),row=x=>`<div class="td${x.done?' dn':''}" style="--c:${x.due&&x.due<=t&&!x.done?'#ff8a5c':'#5fd972'}"><button type="button" class="tk" data-tick="${esc(x.id)}" aria-label="${x.done?'Reopen':'Done'}: ${esc(x.text)}"><i>${x.done?'✓':''}</i></button><button type="button" class="tx" data-edit="${esc(x.id)}"><b>${esc(x.text)}</b>${x.done?(x.doneAt?`<small>Done ${esc(when(x.doneAt))}</small>`:''):x.due?`<small class="${x.due<t?'late':''}">${x.due<t?'Overdue · ':''}${esc(day(x.due))}</small>`:''}${filt==='all'?`<span class="src">${x.due||x.done?' · ':''}${x.by==='crew'?'Found by Claude':'Added by you'}</span>`:''}</button>${!x.done&&/^https:\/\/mail\.google\.com\//.test(x.link||'')?`<a class="go" href="${esc(x.link)}" target="_blank" rel="noopener">Open the mail</a>`:''}</div>`;
  const grp=(n,l,h)=>l.length?`<h3 class="${h||''}">${n}</h3>${l.map(row).join('')}`:'';
  const dn=tasks.filter(x=>x.done&&mine(x)).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0)).slice(0,30);
  el.innerHTML=(o.length?grp('Due now',o.filter(x=>x.due&&x.due<=t),'hot')+grp('Next 7 days',o.filter(x=>x.due>t&&x.due<=wk))+grp('Later',o.filter(x=>x.due>wk))+grp('No date',o.filter(x=>!x.due)):`<p class="note">${filt==='crew'?'Claude has found nothing open for you right now.':filt==='you'?'You have not added anything that is still open.':'All done. Add your own to-do above, or let Claude look through your mail.'}</p>`)+(showDone?grp('Done',dn)||'<p class="note">Nothing ticked off yet.</p>':'');
@@ -460,10 +516,10 @@ const JS={new:'Waiting',working:'Working',done:'Done',needs_ok:'Needs your OK',a
 
 /* ---------- graphs and sketches ---------- */
 /* Data comes from an agent, so every number is checked and every word is escaped. A sketch is shown as an image, where scripts cannot run. */
-const PAL=['#9a5cf0','#d9489f','#3987e5','#c98500'],num=v=>v===null||v===undefined||v===''?null:Number.isFinite(+v)?+v:null;
+const PAL=['#2f9e5b','#d9489f','#3987e5','#c98500'],num=v=>v===null||v===undefined||v===''?null:Number.isFinite(+v)?+v:null;
 const fmt=v=>v===null?'–':v.toLocaleString('en-GB',{maximumFractionDigits:Math.abs(v)<10?2:Math.abs(v)<1000?1:0});
 function vizOf(g){if(!g||typeof g!=='object')return null;const title=String(g.title||'').slice(0,140),note=String(g.note||'').slice(0,300);
- if(g.type==='sketch'){const s=String(g.svg||'').trim();return /^<svg[\s>]/i.test(s)&&/<\/svg>$/i.test(s)&&s.length<=40000?{type:'sketch',title,note,svg:/xmlns=/.test(s.slice(0,400))?s:s.replace(/^<svg/i,'<svg font-family="sans-serif" xmlns="http://www.w3.org/2000/svg"')}:null;}
+ if(g.type==='sketch'){const s=String(g.svg||'').trim().replace(/#b45cff/gi,'#5fd972').replace(/#ff3bc1/gi,'#ff8a5c');return /^<svg[\s>]/i.test(s)&&/<\/svg>$/i.test(s)&&s.length<=40000?{type:'sketch',title,note,svg:/xmlns=/.test(s.slice(0,400))?s:s.replace(/^<svg/i,'<svg font-family="sans-serif" xmlns="http://www.w3.org/2000/svg"')}:null;}
  if(g.type!=='bar'&&g.type!=='line')return null;const max=g.type==='bar'?24:120,labels=(Array.isArray(g.labels)?g.labels:[]).slice(0,max).map(x=>String(x).slice(0,60)),n=labels.length;
  const series=(Array.isArray(g.series)?g.series:[]).slice(0,4).map((s,i)=>({name:String((s&&s.name)||'Series '+(i+1)).slice(0,40),values:labels.map((_,k)=>num(((s&&s.values)||[])[k]))})).filter(s=>s.values.some(v=>v!==null));
  return n&&series.length&&(g.type==='bar'||n>1)?{type:g.type,title,note,unit:String(g.unit||'').slice(0,16),labels,series}:null;}
@@ -526,8 +582,8 @@ async function decline(id){if(acting.has(id))return;const ref=db.doc('jobs/'+id)
   await ref.update({status:'declined'});toast('Declined. Nothing was sent or moved.',()=>ref.get().then(x=>x.exists&&x.data().status==='declined'?ref.update({status:'needs_ok'}):0).catch(fail));}
  catch(_){fail();}finally{acting.delete(id);draw();}}
 let jobHtml='';
-let tts=null,reading='';
-const lbtn=(k,s='Listen')=>tts?`<button type="button" class="lnk" data-read="${esc(k)}" data-say="${s}">${reading===k?'⏹ Stop':'🔊 '+s}</button>`:'';
+let tts=null,ttsOff=false,reading='';const canRead=()=>!ttsOff&&!!(tts||window.speechSynthesis);
+const lbtn=(k,s='Listen')=>canRead()?`<button type="button" class="lnk" data-read="${esc(k)}" data-say="${s}">${reading===k?'⏹ Stop':'🔊 '+s}</button>`:'';
 const CHAIN=['Mail','Check','Review'],chain=j=>{if(!j.found&&!j.check)return '';const at=j.status==='done'?3:j.status==='needs_ok'||j.status==='declined'?1:Math.max(0,CHAIN.indexOf(j.agent));return `<div class="chain">${CHAIN.map((n,k)=>`<span class="${k<at?'ok':k===at?'now':''}">${k<at?'✓ ':''}${n}</span>`).join('<i>→</i>')}</div>`;};
 const said=(n,s,c)=>s?`<p class="bl"><b style="color:${c}">${n}</b> ${esc(s)}</p>`:'';
 function jobCard(j){const ask=j.status==='needs_ok',p=ask||j.status==='approved'||j.status==='declined'?planOf(j):null,b=acting.has(j.id),id=esc(j.id);
@@ -543,7 +599,7 @@ async function handOver(t,msg,i){
  try{await db.doc('jobs/'+newId()).set({text:t.slice(0,2000),status:'new',agent:AG[i??guess(t)].name,at:Date.now(),result:''});}catch(_){fail();return false;}
  await wake(msg,'Saved, but the agent could not be woken. It will do this with the next morning brief.');return true;}
 $('hand').onclick=async()=>{const t=$('q').value.trim();if(!t){toast('Write the task in the message box first.');return $('q').focus();}if(await handOver(t,JOBMSG,who)){$('q').value='';$('crew').scrollIntoView({block:'start',behavior:'smooth'});}};
-$('jobf').onsubmit=async e=>{e.preventDefault();const t=$('jtext').value.trim(),b=$('jsend');if(!t)return $('jtext').focus();if(b.disabled)return;b.disabled=true;if(await handOver(t,JOBMSG,toWho<0?guess(t):toWho)){$('jtext').value='';toWho=-1;drawCrew();}b.disabled=false;};
+$('jobf').onsubmit=async e=>{e.preventDefault();hint('');const t=$('jtext').value.trim(),b=$('jsend');if(!t)return $('jtext').focus();if(b.disabled)return;b.disabled=true;if(await handOver(t,JOBMSG,toWho<0?guess(t):toWho)){$('jtext').value='';toWho=-1;drawCrew();}b.disabled=false;};
 $('crewl').onclick=e=>{const b=e.target.closest('.cr');if(!b)return;toWho=toWho===+b.dataset.i?-1:+b.dataset.i;drawCrew();};
 $('jall').onclick=()=>{allJobs=!allJobs;drawJobs();};
 $('scan').onclick=async()=>{const b=$('scan');if(live().some(j=>j.text===SCAN))return toast('Claude is already looking.');b.disabled=true;await handOver(SCAN,'Claude is looking. New tasks appear here in a few minutes.',0);b.disabled=false;};
@@ -555,7 +611,7 @@ function drawAgent(){drawShip();drawCrew();const a=AG[who],el=$('agent');el.styl
  document.querySelectorAll('#tabs button').forEach((b,i)=>b.setAttribute('aria-selected',i===who));document.querySelectorAll('.star').forEach((g,i)=>g.classList.toggle('on',i===who));
  $('aname').textContent=a.k+' · '+a.name;$('aname').style.color=a.c;$('ajob').textContent=a.job;
  const ms=chats[who]||[];$('clr').hidden=!ms.length;
- $('chat').innerHTML=ms.map((m,mi)=>`<div class="msg ${m.r==='me'?'me':'ag'}">${m.r==='me'?'':`<span class="who" style="color:${a.c}">${a.k}</span>`}${esc(m.t)}${m.r==='me'?'':(m.g||[]).map(vizHtml).join('')}${(m.s||[]).filter(x=>link(x.url)).map(x=>`<br><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title||x.url)}</a>`).join('')}${m.r==='me'?'':'<br>'.repeat(tts?1:0)+lbtn('msg:'+who+'.'+mi)}</div>`).join('')+(busy[who]?(busy[who]===true?'<div class="msg ag wait"><i></i><i></i><i></i></div>':`<div class="msg ag">${esc(busy[who])}</div>`):'');
+ $('chat').innerHTML=ms.map((m,mi)=>`<div class="msg ${m.r==='me'?'me':'ag'}">${m.r==='me'?'':`<span class="who" style="color:${a.c}">${a.k}</span>`}${esc(m.t)}${m.r==='me'?'':(m.g||[]).map(vizHtml).join('')}${(m.s||[]).filter(x=>link(x.url)).map(x=>`<br><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title||x.url)}</a>`).join('')}${m.r==='me'?'':'<br>'.repeat(canRead()?1:0)+lbtn('msg:'+who+'.'+mi)}</div>`).join('')+(busy[who]?(busy[who]===true?'<div class="msg ag wait"><i></i><i></i><i></i></div>':`<div class="msg ag">${esc(busy[who])}</div>`):'');
  $('chat').scrollTop=1e6;$('sugg').innerHTML=ms.length||busy[who]?'':a.ideas.map(s=>`<button type="button">${esc(s)}</button>`).join('');$('send').disabled=!!busy[who];}
 function choose(i,go){who=i;drawAgent();if(go)$('agent').scrollIntoView({behavior:'smooth',block:'start'});}
 const saveChat=i=>{if(db)db.doc('chats/'+AG[i].d).set({msgs:(chats[i]||[]).slice(-24),at:Date.now()}).catch(()=>{});};
@@ -570,7 +626,7 @@ let made=[];
 const draw1=g=>{const v=vizOf(g);if(!v)throw Error('Not a valid graph or sketch. Check the format.');if(made.length>=3)throw Error('At most three per answer.');made.push(v);return 'Shown to the user below your answer.';};
 const SER={type:'array',items:{type:'object',properties:{name:{type:'string'},values:{type:'array',items:{type:'number'}}},required:['name','values']}};
 TOOLS.chart={name:'draw_graph',description:'Show the user a graph. type "bar" compares things (up to 24 labels), "line" shows change over time (up to 120 points). Up to 4 series with one common unit; each series has one value per label. Use only real numbers you were given or read, never invented ones; say in note where they come from.',inputSchema:S({type:{type:'string',enum:['bar','line']},title:{type:'string'},unit:{type:'string'},labels:{type:'array',items:{type:'string'}},series:SER,note:{type:'string'}},['type','title','labels','series']),execute:async x=>draw1(x)};
-TOOLS.sketch={name:'draw_sketch',description:'Show the user a simple drawing: a plan, a flow, a layout, a diagram. svg is one complete <svg viewBox="0 0 360 H"> element on a black background, light lines (#f3ecff) and purple or pink accents (#b45cff, #ff3bc1), text at least 13px, no scripts, no links, no outside images.',inputSchema:S({title:{type:'string'},svg:{type:'string'},note:{type:'string'}},['title','svg']),execute:async x=>draw1({...x,type:'sketch'})};
+TOOLS.sketch={name:'draw_sketch',description:'Show the user a simple drawing: a plan, a flow, a layout, a diagram. svg is one complete <svg viewBox="0 0 360 H"> element on a black background, light lines (#effbe9) and green or orange accents (#5fd972, #ff8a5c), text at least 13px, no scripts, no links, no outside images.',inputSchema:S({title:{type:'string'},svg:{type:'string'},note:{type:'string'}},['title','svg']),execute:async x=>draw1({...x,type:'sketch'})};
 const KIT=[[TOOLS.find,TOOLS.read],[TOOLS.find,TOOLS.read],[TOOLS.find,TOOLS.read,TOOLS.add,TOOLS.upd,TOOLS.chart,TOOLS.sketch],[]];
 const jobText=()=>(jobs||[]).slice(0,8).map(j=>`- (${JS[j.status]||j.status}) ${j.text}${j.check?' | Check: '+String(j.check).slice(0,500):''}${j.outcome?' | Outcome: '+j.outcome:''}${j.result?' | '+String(j.result).slice(0,900):''}`).join('\n')||'(none)';
 async function talk(text){const i=who,a=AG[i];text=text.trim();if(!text||busy[i])return;
@@ -585,8 +641,8 @@ async function talk(text){const i=who,a=AG[i];text=text.trim();if(!text||busy[i]
  if(i===3){if(web)opts.webSearch=true;}else{delete opts.cache;opts.tools=KIT[i];}
  try{const r=await ask(input,opts);say((r.text||'').trim()||'I have no answer to that.',i===3?(r.sources||[]).slice(0,6).map(x=>({url:String(x.url||''),title:String(x.title||'')})):null);if(i===3&&!web)say('Note: web search is not available here, so this is from memory.');}
  catch(e){const c=e&&e.code;say(c==='not_granted'?'I need your permission to answer. Reload the app and allow it.':c==='rate_limited'?'Your Claude limit is reached for now. Try again later.':'That did not work. Please try again.');}
- busy[i]=false;saveChat(i);drawAgent();if(loud==='1'&&tts&&!mic)readOut('msg:'+i+'.'+(ms.length-1),[ms[ms.length-1].t]);}
-$('askf').onsubmit=e=>{e.preventDefault();talk($('q').value);};
+ busy[i]=false;saveChat(i);drawAgent();if(loud==='1'&&canRead()&&!mic&&(!snd.drawn||snd.on))readOut('msg:'+i+'.'+(ms.length-1),[ms[ms.length-1].t]);}
+$('askf').onsubmit=e=>{e.preventDefault();hint('');if(loud==='1'&&!tts&&canRead())try{speechSynthesis.speak(new SpeechSynthesisUtterance(''));}catch(_){}talk($('q').value);};
 $('sugg').onclick=e=>{const b=e.target.closest('button');if(b)talk(b.textContent);};
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(b)choose(+b.dataset.i);};
 $('clr').onclick=()=>{const i=who,old=chats[i];chats[i]=[];saveChat(i);drawAgent();toast('Chat cleared',()=>{chats[i]=old;saveChat(i);drawAgent();});};
@@ -606,7 +662,7 @@ function openBrief(){const s=slides();BR.shown=true;BR.n=s.length;$('bsl').inner
 function shut(){const el=$('brief');if(el.hidden)return;el.classList.add('off');el.classList.remove('on');setTimeout(()=>{el.hidden=true;$('briefbtn').focus({preventScroll:true});},420);}
 function maybeBrief(){if(BR.shown||!tasks)return;BR.shown=true;let t=0;try{t=+localStorage.getItem('home-brief-at')||0;}catch(_){}if(Date.now()-t<30*6e4)return;setTimeout(()=>{if(!/INPUT|TEXTAREA|DIALOG/.test(document.activeElement.tagName)&&!mic&&!reading&&!$('q').value&&!$('jtext').value&&!$('ntext').value)openBrief();},1500);}
 $('briefbtn').onclick=openBrief;$('bx').onclick=shut;$('bnext').onclick=()=>go(BR.i+1);$('brief').onclick=e=>{if(e.target===$('brief'))shut();};
-addEventListener('keydown',e=>{if($('brief').hidden)return;if(e.key==='Escape')shut();else if(e.key==='ArrowRight')go(BR.i+1);else if(e.key==='ArrowLeft')go(BR.i-1);else if(e.key==='Tab'){e.preventDefault();const f=[$('bx'),...(tts?[$('bread')]:[]),$('bnext')],k=f.indexOf(document.activeElement);f[(k+(e.shiftKey?f.length-1:1)+f.length)%f.length].focus();}});
+addEventListener('keydown',e=>{if($('brief').hidden)return;if(e.key==='Escape')shut();else if(e.key==='ArrowRight')go(BR.i+1);else if(e.key==='ArrowLeft')go(BR.i-1);else if(e.key==='Tab'){e.preventDefault();const f=[$('bx'),...(canRead()?[$('bread')]:[]),$('bnext')],k=f.indexOf(document.activeElement);f[(k+(e.shiftKey?f.length-1:1)+f.length)%f.length].focus();}});
 let bx0=null;$('bbx').addEventListener('pointerdown',e=>{bx0=e.target.closest('button')?null:e.clientX;});$('bbx').addEventListener('pointerup',e=>{if(bx0===null)return;const d=e.clientX-bx0;bx0=null;if(d<-45)go(BR.i+1);else if(d>45)go(BR.i-1);});
 
 /* ---------- draw ---------- */
@@ -614,119 +670,13 @@ function draw(){drawShip();drawCrew();drawTasks();drawMail();drawNews();drawBrie
  $('n1').textContent=tasks?open().length:'–';$('n2').textContent=tasks?open().filter(t=>t.due===today()).length:'–';$('n3').textContent=mails?mails.length:'–';
  const late=open().filter(t=>t.due&&t.due<today()).length,nx=open().find(t=>t.due>today());$('daysum').textContent=!tasks?'':late?`${late} overdue`:nx?`Next: ${nx.text} · ${day(nx.due)}`:open().length?'Nothing with a date coming up.':'All clear.';}
 function clock(){const d=new Date();$('clock').innerHTML=`${esc(d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}))} <b>${pad(d.getHours())}:${pad(d.getMinutes())}</b>`;}
-$('bh').innerHTML=`<defs>${alienDefs()}<radialGradient id="dsk"><stop offset=".3" stop-color="#fff"/><stop offset=".5" stop-color="#b45cff"/><stop offset="1" stop-color="#b45cff" stop-opacity="0"/></radialGradient></defs><g class="svgbh"><rect y="-10" width="600" height="560" fill="#000"/><ellipse cx="300" cy="280" rx="230" ry="62" fill="url(#dsk)" transform="rotate(-8 300 280)"/><circle cx="300" cy="272" r="66" fill="#000" stroke="#e3b8ff" stroke-width="3"/></g><g id="stars"></g>`;
+$('bh').innerHTML=`<defs>${alienDefs()}</defs>${poolScene()}<g id="stars"></g>`;
 drawStars();clock();draw();drawAgent();
 let dayNow=today();setInterval(()=>{clock();if(today()!==dayNow){dayNow=today();draw();}},15000);
 act($('ship'),'.seat',i=>{$('shipsay').textContent=AG[i].name+': '+status(i);choose(i);});act($('bh'),'.star',i=>choose(i,true));
 
-/* the black hole, ray-traced with WebGL, as in Crew Command */
-var BHGL=null;
-(function(){
-  const cv=$('bhgl'),svg=$('bh'),box=svg.closest('.hole');let gl=null;
-  try{gl=cv.getContext('webgl',{alpha:false,antialias:false,depth:false,powerPreference:'low-power',preserveDrawingBuffer:false});}catch(_){}
-  if(!gl)return;
-  const VS='attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}';
-  const FS=`
-#ifdef GL_FRAGMENT_PRECISION_HIGH
-precision highp float;
-#else
-precision mediump float;
-#endif
-uniform vec2 C;uniform float K;uniform float T;uniform int Q;
-const float D0=22.,F=700.,RIN=3.,ROUT=8.5;
-float h21(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
-float h31(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
-float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
-  return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
-float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*vn(p);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.5;}return s;}
-vec3 pal(float x){x=max(x,0.);                                    /* the purple fire: deep violet -> violet -> lilac -> white-hot */
-  vec3 c=mix(vec3(.06,0.,.14),vec3(.40,.05,.80),smoothstep(0.,.35,x));
-  c=mix(c,vec3(.80,.38,1.),smoothstep(.3,.8,x));
-  return mix(c,vec3(1.,.92,1.),smoothstep(.8,1.5,x));}
-float stars(vec3 d,float n,float th){vec3 q=d*n,id=floor(q),f=fract(q)-.5;float h=h31(id);if(h<th)return 0.;
-  vec3 o=vec3(h31(id+7.1),h31(id+3.7),h31(id+1.3))-.5;float r=length(f-o*.6);
-  return smoothstep(.16,0.,r)*(h-th)/(1.-th);}
-vec3 sky(vec3 d){
-  float s=stars(d,140.,.985)*2.2+stars(d,330.,.975)*.9+stars(d,700.,.97)*.35;
-  float tw=.75+.25*sin(T*2.+h31(floor(d*140.))*40.);
-  vec3 c=vec3(s*tw)*mix(vec3(1.,.85,1.),vec3(.8,.78,1.),h31(floor(d*140.)+2.));
-  float n=fbm(d.xy*2.2+d.z*1.3+T*.004),m=fbm(d.yz*3.1-5.-T*.003);
-  c+=vec3(.05,.01,.09)*smoothstep(.45,.9,n)+vec3(.08,.0,.06)*smoothstep(.55,.95,m);
-  return c;}
-float swirl(float th,float lr,float t,float w){vec2 q=vec2(cos(th-w*t+1.9*lr),sin(th-w*t+1.9*lr));  /* seamless spiral streaks */
-  return fbm(q*2.6+vec2(lr*11.,-lr*7.));}
-vec4 disk(vec3 p,vec3 rd){
-  float r=length(p.xz);if(r<RIN*.92||r>ROUT)return vec4(0.);
-  float ph=atan(p.z,p.x),w=1.35*pow(r,-1.5),P=36.,t1=mod(T,P),t2=mod(T+P*.5,P),k=abs(t1/P*2.-1.);
-  vec2 a=vec2(cos(ph-w*t1),sin(ph-w*t1))*r,b=vec2(cos(ph-w*t2),sin(ph-w*t2))*r;
-  float lr=log(r);
-  float nz=mix(fbm(a*1.3+vec2(lr*6.)),fbm(b*1.3+vec2(lr*6.)+19.),k);
-  float fine=mix(fbm(a*4.1-vec2(lr*9.)),fbm(b*4.1-vec2(lr*9.)+7.),k);
-  float sw=mix(swirl(ph,lr,t1,w),swirl(ph,lr,t2,w),k);
-  float rings=.55+.45*sin(lr*38.+T*1.1+nz*5.);                          /* rings that drift inward */
-  float streak=pow(smoothstep(.35,.8,sw),1.5);
-  float dens=smoothstep(RIN*.92,RIN+.6,r)*smoothstep(ROUT,ROUT-3.8,r)*(.25+.8*nz*rings+.55*streak)*(.75+.5*fine);
-  float temp=pow(r/RIN,-.75)*pow(max(1.-sqrt(RIN/r),0.)+.02,.25);       /* thin-disk temperature profile */
-  vec3 tg=normalize(vec3(-p.z,0.,p.x));float v=sqrt(.5/(r-1.)),cs=dot(tg,-rd);
-  float g=sqrt(1.-1./r)/(inversesqrt(1.-v*v)*(1.-v*cs));           /* Doppler and gravitational shift */
-  vec3 col=pal(2.3*temp*g*(.85+.3*streak))*pow(g,4.)*temp*temp*4.2;
-  return vec4(col*dens,clamp(dens*1.15,0.,1.));}
-vec3 jet(vec3 p){float y=abs(p.y);if(y<1.4||y>18.)return vec3(0.);       /* faint polar jets */
-  float rr=length(p.xz),wd=.18+y*.07;if(rr>wd*3.)return vec3(0.);
-  float f=exp(-rr*rr/(wd*wd))*smoothstep(1.4,3.,y)*smoothstep(18.,7.,y);
-  float n=fbm(vec2(y*1.4-T*2.2,atan(p.z,p.x)*1.5));
-  return vec3(.55,.25,1.)*f*(.35+.9*n)*.05;}
-void main(){
-  vec2 x=(gl_FragCoord.xy-C)/K;vec2 sx=x;float ro=.1396+.025*sin(T*.07);x=mat2(cos(ro),sin(ro),-sin(ro),cos(ro))*x;
-  float el=.2+.035*sin(T*.05);vec3 cam=vec3(.6*sin(T*.031),sin(el),-cos(el))*D0,fw=normalize(-cam),rt=normalize(cross(vec3(0,1,0),fw)),up=cross(fw,rt);
-  vec3 rd=normalize(fw+(x.x*rt+x.y*up)/F),p=cam;
-  vec3 col=vec3(0.);float al=0.,rmin=1e3;bool hole=false;
-  vec3 h=cross(p,rd);float h2=dot(h,h);
-  for(int i=0;i<300;i++){
-    if(i>=Q)break;
-    float r=length(p);rmin=min(rmin,r);
-    if(r<1.){hole=true;break;}
-    if(r>D0+6.&&dot(p,rd)>0.)break;
-    float dt=clamp(.07*r*min(1.,r-.8),.02,1.6);
-    vec3 acc=-1.5*h2*p/pow(r,5.);
-    vec3 np=p+rd*dt+.5*acc*dt*dt;rd=normalize(rd+acc*dt);
-    if(r<20.)col+=(1.-al)*jet(p)*dt;
-    if(p.y*np.y<0.){vec3 hp=mix(p,np,p.y/(p.y-np.y));vec4 d=disk(hp,rd);col+=(1.-al)*d.rgb;al+=(1.-al)*d.a;if(al>.97)break;}
-    p=np;}
-  if(!hole&&al<.97)col+=(1.-al)*sky(rd);
-  if(!hole){float e=rmin-1.5;col+=vec3(.9,.62,1.)*(1.1*exp(-abs(e)*16.)+.25*exp(-abs(e)*3.))*(1.-al);}  /* photon ring and its glow */
-  col=1.-exp(-col*2.);col=pow(col,vec3(.92));
-  col=mix(col,col*vec3(.92,.8,1.08),.35);                                  /* purple grade */
-  col*=mix(.35,1.,smoothstep(420.,140.,length(sx)));                        /* vignette */
-  col+=(h21(gl_FragCoord.xy+fract(T*7.)*311.)-.5)*.018;                     /* film grain */
-  gl_FragColor=vec4(max(col,0.),1.);}`;
-  const sh=(t,src)=>{const s=gl.createShader(t);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)){console.warn(gl.getShaderInfoLog(s));return null;}return s;};
-  const vs=sh(gl.VERTEX_SHADER,VS),fs=sh(gl.FRAGMENT_SHADER,FS);if(!vs||!fs)return;
-  const pr=gl.createProgram();gl.attachShader(pr,vs);gl.attachShader(pr,fs);gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))return;
-  gl.useProgram(pr);const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
-  const ap=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(ap);gl.vertexAttribPointer(ap,2,gl.FLOAT,false,0,0);
-  const U={C:gl.getUniformLocation(pr,'C'),K:gl.getUniformLocation(pr,'K'),T:gl.getUniformLocation(pr,'T'),Q:gl.getUniformLocation(pr,'Q')};
-  let q=Math.min(devicePixelRatio||1,1.5)*(innerWidth<700?.6:.75),steps=220,run=false,raf=0,last=0,t0=performance.now(),slow=0,frames=0,lost=false;
-  function size(){const w=svg.clientWidth,h=svg.clientHeight;if(!w||!h)return;
-    cv.style.left=svg.offsetLeft+'px';cv.style.top=svg.offsetTop+'px';cv.style.width=w+'px';cv.style.height=h+'px';
-    cv.width=Math.max(1,Math.round(w*q));cv.height=Math.max(1,Math.round(h*q));gl.viewport(0,0,cv.width,cv.height);
-    const k=Math.min(w/600,h/560),ox=(w-600*k)/2,oy=(h-560*k)/2;
-    gl.uniform2f(U.C,(ox+300*k)*q,cv.height-(oy+280*k)*q);gl.uniform1f(U.K,k*q);}
-  function draw(now){if(lost)return;gl.uniform1f(U.T,(now-t0)/1000);gl.uniform1i(U.Q,steps);gl.drawArrays(gl.TRIANGLES,0,3);}
-  function loop(now){raf=0;if(!run)return;raf=requestAnimationFrame(loop);
-    const dt=now-last;if(dt<32)return;
-    if(last&&dt>90&&++slow>8&&(q>.35||steps>120)){slow=0;if(q>.35){q*=.8;size();}else steps-=40;} // a slow device: fewer pixels, then fewer steps
-    else if(dt<60)slow=Math.max(0,slow-1);
-    last=now;draw(now);}
-  box.classList.add('gl');size();draw(performance.now());
-  if('ResizeObserver' in window)new ResizeObserver(()=>{size();draw(performance.now());}).observe(svg);else addEventListener('resize',()=>{size();draw(performance.now());});
-  cv.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;run=false;box.classList.remove('gl');});
-  BHGL={run(on){run=on&&!lost;if(run&&!raf){last=0;raf=requestAnimationFrame(loop);}}};
-})();
-(function(){const svg=$('bh'),box=svg.closest('.hole'),rm=matchMedia('(prefers-reduced-motion: reduce)');let vis=true;
-  const set=()=>{const go=vis&&!document.hidden&&!rm.matches;box.classList.toggle('still',!go);try{go?svg.unpauseAnimations():svg.pauseAnimations();}catch(_){}BHGL&&BHGL.run(go);};
-  if('IntersectionObserver' in window)new IntersectionObserver(e=>{vis=e[0].isIntersecting;set();}).observe(box);
-  document.addEventListener('visibilitychange',set);rm.addEventListener&&rm.addEventListener('change',set);set();})();
+/* the pool rests when it is out of sight */
+(function(){const svg=$('bh'),box=svg.closest('.hole');let vis=true;const set=()=>box.classList.toggle('still',!vis||document.hidden);if('IntersectionObserver' in window)new IntersectionObserver(e=>{vis=e[0].isIntersecting;set();}).observe(box);document.addEventListener('visibilitychange',set);set();})();
 
 /* ---------- home screen ---------- */
 $('inst').onclick=()=>{const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
@@ -736,18 +686,32 @@ $('inst').onclick=()=>{const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(
 /* ---------- voice: talk to the agents, hear the answers ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition,mem=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v);}catch(_){return null;}};
 let dict=null,readNo=0,mic=null,loud=mem('home-loud'),lang=mem('home-lang')||(/^de/i.test(navigator.language||'')?'de-DE':'en-US');
-const KEYB='Tap the microphone on your keyboard, then speak.';
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+let snd={drawn:false,on:false},want=null;
 const micBlocked=()=>{const [n,t]=(mem('home-mic')||'0,0').split(',').map(Number);return n>1&&Date.now()-t<7*864e5;};
-function paintVoice(){document.querySelectorAll('[data-read]').forEach(b=>{b.hidden=!tts;b.textContent=reading===b.dataset.read?'⏹ Stop':'🔊 '+b.dataset.say;});
+function paintVoice(){document.querySelectorAll('[data-read]').forEach(b=>{b.hidden=!canRead();b.textContent=reading===b.dataset.read?'⏹ Stop':'🔊 '+b.dataset.say;});
  document.querySelectorAll('[data-mic]').forEach(b=>{const on=!!mic&&mic.to===b.dataset.mic;b.classList.toggle('live',on);b.setAttribute('aria-pressed',on);b.textContent=on?'⏹ Stop':b.dataset.mic==='q'?'🎤':'🎤 Talk';});
- $('loud').hidden=!tts;$('loud').setAttribute('aria-pressed',loud==='1');$('loud').textContent='Read answers aloud: '+(loud==='1'?'on':'off');
- $('lang').hidden=!!dict||!SR||micBlocked();$('lang').textContent=lang==='de-DE'?'I speak: Deutsch':'I speak: English';}
+ $('loud').hidden=!canRead();$('loud').setAttribute('aria-pressed',loud==='1');$('loud').textContent='Read answers aloud: '+(loud==='1'?'on':'off');
+ $('lang').hidden=IOS||!!dict||!SR||micBlocked();$('lang').textContent=lang==='de-DE'?'I speak: Deutsch':'I speak: English';}
 /* plain speech: no bullets, no links, pieces the voice can take */
 function sayLines(list){const out=[];for(const x of list)for(let p of String(x||'').replace(/https?:\/\/\S+/g,'').replace(/[•▪◦*#]+/g,' ').split(/\n+/)){p=p.replace(/\s+/g,' ').trim();while(p.length>1800){const c=Math.max(p.lastIndexOf('. ',1800)+1,0)||1800;out.push(p.slice(0,c).trim());p=p.slice(c).trim();}if(p)out.push(p);}return out.slice(0,80);}
-function stopRead(){if(!reading)return;readNo++;reading='';try{tts.stop();}catch(_){}paintVoice();}
-async function readOut(k,list){if(!tts)return;const l=sayLines(list);if(!l.length)return;if(mic)stopMic();const no=++readNo;reading=k;paintVoice();
- try{await tts.speak(l.map(text=>({text})));}
- catch(e){const c=String(e&&e.code||'');if(no===readNo&&!/stop|cancel|replac|abort/.test(c)){if(c==='not_granted')tts=null;toast(c==='busy'?'Finish speaking first, then tap Listen.':c==='rate_limited'?'Too much read aloud for now. Try again in a little while.':c==='not_granted'?'Reading aloud is turned off for this app.':'Reading aloud did not work. Please try again.');}}
+/* the device's own voice, where Claude's is not offered: short pieces, each in its own language */
+const isGerman=s=>/[äöüß]/i.test(s)||(s.match(/\b(der|die|das|und|ist|nicht|ein|eine|mit|für|auf|von|zu|den|im|du|dein|deine|ich)\b/gi)||[]).length>=2;
+let utter=[];
+function sayHere(lines){return new Promise((ok,no)=>{const y=window.speechSynthesis,bits=[];for(const l of lines){let q='';for(const s of l.match(/[^.!?]+[.!?]*\s*/g)||[l]){if(q&&(q+s).length>220){bits.push([q,l]);q='';}q+=s;}if(q.trim())bits.push([q,l]);}
+ y.cancel();let begun=false;utter=bits.map(([t,l],n)=>{const u=new SpeechSynthesisUtterance(t.trim());u.lang=isGerman(l)?'de-DE':'en-US';u.onstart=()=>{begun=true;};u.onerror=e=>/interrupted|canceled/.test(e.error)?no({code:'stopped'}):no({code:'upstream_error'});if(n===bits.length-1)u.onend=()=>ok();return u;});
+ utter.forEach(u=>y.speak(u));y.resume&&y.resume();setTimeout(()=>{if(!begun&&!y.speaking)no({code:'silent'});},4000);});}
+function stopRead(){want=null;if(!reading)return;readNo++;reading='';try{Promise.resolve(tts&&tts.stop()).catch(()=>{});}catch(_){}try{window.speechSynthesis&&speechSynthesis.cancel();}catch(_){}paintVoice();}
+const WHY={busy:'Finish speaking first, then tap Listen.',rate_limited:'Too much read aloud for now. Try again in a little while.',not_granted:'Reading aloud is turned off for this app. You can turn it on again in the Permissions menu.',no_gesture:'Tap Listen once more.',silent:'I could not hear any sound start. Turn up the volume, switch silent mode off and try again.'};
+async function readOut(k,list){if(!canRead())return;const l=sayLines(list);if(!l.length)return toast('There is nothing to read yet.');if(mic)stopMic();
+ if(tts&&snd.drawn&&!snd.on){want=[k,list];$('sound').classList.add('ask');scrollTo({top:0,behavior:'smooth'});return toast('Turn the sound on first: tap the speaker button at the top.');}
+ const no=++readNo;reading=k;paintVoice();
+ try{if(tts)await tts.speak(l.map(text=>({text})));else await sayHere(l);}
+ catch(e){let c=String(e&&e.code||'upstream_error');const mine=()=>no===readNo;
+  if(mine()&&tts&&(c==='unavailable'||c==='upstream_error')&&window.speechSynthesis){try{await sayHere(l);c='';}catch(x){c=x.code;}}
+  if(mine()&&c==='not_granted'){ttsOff=true;}
+  const quiet=!c||c==='stopped'&&!(e&&/interrupted|time_limit/.test(e.reason||''))&&!(tts&&snd.drawn&&!snd.on);
+  if(mine()&&!quiet)toast(c==='stopped'?'The sound was off or was interrupted. Tap Listen again.':WHY[c]||'Reading aloud did not work. Please try again.');}
  if(no===readNo){reading='';paintVoice();}}
 function morning(){const out=[],h=new Date().getHours(),o=open(),d=due(),b=brief&&brief.date===today(),n=news&&news.date===today();
  if(b)out.push(brief.text);else{out.push(h<11?'Good morning.':h<18?'Good afternoon.':'Good evening.');out.push(!tasks?'Your to-dos are not loaded yet.':d.length?`${d.length} to-do${d.length===1?' is':'s are'} due.`:`No to-do is due. ${o.length} ${o.length===1?'is':'are'} open.`);for(const t of d.slice(0,5))out.push(t.text+'.');}
@@ -759,29 +723,31 @@ const readers={morning:()=>morning(),job:id=>{const j=(jobs||[]).find(x=>x.id===
 document.addEventListener('click',e=>{const b=e.target.closest('[data-read]');if(!b)return;const k=b.dataset.read;if(reading===k)return stopRead();const c=k.indexOf(':');readOut(k,readers[c<0?k:k.slice(0,c)](c<0?'':k.slice(c+1)));});
 /* the microphone: built-in dictation, else the browser's, else the keyboard's */
 const micText=()=>{if(!mic)return;const el=$(mic.to);el.value=(mic.base+(mic.fin+' '+mic.part).replace(/\s+/g,' ').trim()).slice(0,2000);el.scrollTop=1e6;};
-const useKeys=to=>{$(to).focus();toast(KEYB);};
+/* an iPhone gives a page no microphone, but its keyboard has one: open the keyboard at once and say where to tap */
+const hint=(to,why)=>{document.querySelectorAll('[data-hint]').forEach(p=>{const on=p.dataset.hint===to;p.hidden=!on;if(on)p.innerHTML=(why?esc(why)+' ':'')+(IOS?'<b>Now tap the microphone 🎤 at the bottom right of your keyboard and speak.</b> Not there? Open iPhone Settings, General, Keyboard, and turn on Dictation.':'Type here, or use the microphone on your keyboard.');});};
+const useKeys=to=>{$(to).focus();hint(to);if(to==='q'&&loud===null&&canRead()){loud='1';paintVoice();}};
 function endMic(err){const m=mic;if(!m)return;micText();mic=null;clearTimeout(m.timer);const el=$(m.to),got=(m.fin+m.part).trim();el.readOnly=false;el.dispatchEvent(new Event('input',{bubbles:true}));paintVoice();
- if(err==='no'){const n=+(mem('home-mic')||'0').split(',')[0];mem('home-mic',`${n+1},${Date.now()}`);paintVoice();return toast('The microphone is not available here. '+KEYB);}
- if(err==='audio')return toast('No microphone found. '+KEYB);if(got)mem('home-mic','0,0');
+ if(err==='no'){const n=+(mem('home-mic')||'0').split(',')[0];mem('home-mic',`${n+1},${Date.now()}`);paintVoice();return hint(m.to,'The microphone is not available here.');}
+ if(err==='audio')return hint(m.to,'I found no microphone.');if(got)mem('home-mic','0,0');
  if(err&&!got)return toast('I could not hear you. Tap the microphone and try again.');if(!got)return;
- if(m.to==='q'){if(busy[who])return toast('Wait for the answer, then tap Ask.');if(loud===null&&tts){loud='1';paintVoice();}talk(el.value);}else toast('Check the text, then tap Give task.');}
+ if(m.to==='q'){if(busy[who])return toast('Wait for the answer, then tap Ask.');if(loud===null&&canRead()){loud='1';paintVoice();}talk(el.value);}else toast('Check the text, then tap Give task.');}
 function stopMic(){const m=mic;if(!m)return;try{if(m.rec)m.rec.stop();else Promise.resolve(dict.stop()).catch(()=>{}).then(()=>{if(mic===m)endMic();});}catch(_){endMic();}setTimeout(()=>{if(mic===m)endMic();},2500);}
-function startMic(to){if(mic)return stopMic();if((!dict&&!SR)||(!dict&&micBlocked()))return useKeys(to);stopRead();
+function startMic(to){if(mic)return stopMic();if(!dict&&(IOS||!SR||micBlocked()))return useKeys(to);stopRead();hint('');
  const el=$(to),old=el.value.trim(),m=mic={to,base:old?old+' ':'',fin:'',part:''};
  if(dict)Promise.resolve(dict.start()).catch(e=>{if(mic===m)endMic(e&&e.code==='not_granted'?'no':e&&e.code==='dismissed'?'dismissed':'error');});
  else{const r=m.rec=new SR();r.lang=lang;r.interimResults=true;r.maxAlternatives=1;const mine=f=>e=>{if(mic===m)f(e);};
-  r.onstart=mine(()=>clearTimeout(m.timer));r.onresult=mine(e=>{clearTimeout(m.timer);m.fin='';m.part='';for(const x of e.results)m[x.isFinal?'fin':'part']+=' '+x[0].transcript;micText();});
+  r.onstart=mine(()=>{clearTimeout(m.timer);el.readOnly=true;});r.onresult=mine(e=>{clearTimeout(m.timer);m.fin='';m.part='';for(const x of e.results)m[x.isFinal?'fin':'part']+=' '+x[0].transcript;micText();});
   r.onerror=mine(e=>{m.err=/not-allowed|service-not-allowed/.test(e.error)?'no':e.error==='audio-capture'?'audio':e.error==='aborted'?'':'error';});r.onend=mine(()=>endMic(m.err));
-  m.timer=setTimeout(()=>{if(mic===m){try{r.abort();}catch(_){}if(mic===m)endMic('no');}},15000);
+  m.timer=setTimeout(()=>{if(mic===m){try{r.abort();}catch(_){}if(mic===m)endMic('no');}},9000);
   try{r.start();}catch(_){return endMic('no');}}
- el.readOnly=true;paintVoice();}
+ paintVoice();}
 document.querySelectorAll('[data-mic]').forEach(b=>b.onclick=()=>startMic(b.dataset.mic));
 $('loud').onclick=()=>{loud=loud==='1'?'0':'1';mem('home-loud',loud);if(loud==='0')stopRead();paintVoice();};
 $('lang').onclick=()=>{lang=lang==='de-DE'?'en-US':'de-DE';mem('home-lang',lang);paintVoice();};
 addEventListener('pagehide',()=>{stopRead();if(mic&&mic.rec)try{mic.rec.abort();}catch(_){}});
 paintVoice();
-if(!NOPE){claude.use('tts').then(t=>{tts=t||null;paintVoice();drawJobs();drawAgent();}).catch(()=>{});
- claude.use('dictation').then(d=>{if(!d)return;dict=d;d.onPartial(({text})=>{if(mic&&!mic.rec){mic.part=text||'';micText();}});d.onFinal(({text})=>{if(mic&&!mic.rec){mic.fin+=' '+(text||'');mic.part='';micText();}});d.onState(({state})=>{if(state==='listening'&&mic)mic.on=true;if(state==='idle'&&mic&&!mic.rec&&mic.on)endMic();});paintVoice();}).catch(()=>{});}
+if(!NOPE){claude.use('tts').then(t=>{tts=t||null;if(t){t.onSound&&t.onSound(e=>{snd=e;$('sound').hidden=!e.drawn;if(e.on){$('sound').classList.remove('ask');const w=want;want=null;if(w)readOut(...w);}});if(t.soundButton){$('sound').hidden=false;Promise.resolve(t.soundButton($('sound'),{tone:'dark'})).then(y=>{snd.drawn=!!y;$('sound').hidden=!y;}).catch(()=>{$('sound').hidden=true;});}}paintVoice();drawJobs();drawAgent();}).catch(()=>{});
+ claude.use('dictation').then(d=>{if(!d)return;dict=d;d.onPartial(({text})=>{if(mic&&!mic.rec){mic.part=text||'';micText();}});d.onFinal(({text})=>{if(mic&&!mic.rec){mic.fin+=' '+(text||'');mic.part='';micText();}});d.onState(({state})=>{if(state==='listening'&&mic){mic.on=true;$(mic.to).readOnly=true;}if(state==='idle'&&mic&&!mic.rec&&mic.on)endMic();});paintVoice();}).catch(()=>{});}
 
 /* ---------- live data ---------- */
 if(!NOPE){
