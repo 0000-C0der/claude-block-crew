@@ -21,7 +21,7 @@ const MOODS = ['Lovely', 'Good', 'Okay', 'Tired', 'Tough'];
 const IDEAS = [['Make the bed', 'morning'], ['Morning skincare', 'morning'], ['Take vitamins', 'morning'], ['Go for a walk', 'day'], ['Tidy for 10 minutes', 'day'], ['Evening skincare', 'evening'], ['Read a few pages', 'evening'], ['Phone away before bed', 'evening']];
 const SAVE_IDEAS = ['Holiday', 'New phone', 'Concert ticket', 'Rainy day', 'Gifts', 'Something pretty'];
 const CURS = ['EUR', 'GBP', 'USD', 'CHF', 'PLN', 'SEK', 'DKK', 'NOK', 'CZK', 'TRY', 'CAD', 'AUD'];
-const GO = { notebook: 'Open my notebook', reading: 'Read a little', todo: 'Open my list', routines: 'My routines', food: 'Food and water', balance: 'My basket', savings: 'My savings', feel: 'Talk to Bibi' };
+const GO = { notebook: 'Open my diary', reading: 'Read a little', todo: 'Open my list', routines: 'My routines', food: 'Food and water', balance: 'My basket', savings: 'My savings', feel: 'Talk to Bibi' };
 const DOW = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 const wd = s => (dt(s).getDay() + 6) % 7; // Monday = 0
 
@@ -101,7 +101,7 @@ const EMPTY = Object.freeze({ r: [], w: 0, meals: [], mood: -1, note: '', good: 
 const look = d => S.log[d] || EMPTY;
 const log = d => S.log[d] ||= { r: [], w: 0, meals: [], mood: -1, note: '', good: '' };
 
-let tab = 'today', day = now(), today = day, month = day.slice(0, 7), filter = 'open', bounce = false, page = '', bookId = '', goalMin = 20, busy = '', lastSub = {};
+let tab = 'today', day = now(), today = day, month = day.slice(0, 7), filter = 'open', bounce = false, page = '', bookId = '', goalMin = 20, busy = '', lastSub = {}, open = false, turn = 0;
 
 const due = (r, d) => r.d.includes(wd(d)) && d >= r.from && (!r.end || d < r.end);
 const dayRoutines = d => S.routines.filter(r => due(r, d));
@@ -117,7 +117,7 @@ function streak(r) {
 /* ---------- places ---------- */
 const { berri, bibi, mini, heart, cross, gear } = Art;
 const cup = Art.glass;
-const GROUPS = [['today', 'Today', [['today', 'Today']]], ['plan', 'Plan', [['routines', 'Routines'], ['todo', 'To-do'], ['food', 'Food']]], ['money', 'Money', [['balance', 'Balance'], ['savings', 'Savings']]], ['cosy', 'Cosy', [['notebook', 'Notebook'], ['reading', 'Reading']]], ['chat', 'Chat', [['ask', 'Berri'], ['feel', 'Bibi']]]];
+const GROUPS = [['today', 'Today', [['today', 'Today']]], ['plan', 'Plan', [['routines', 'Routines'], ['todo', 'To-do'], ['food', 'Food']]], ['money', 'Money', [['balance', 'Balance'], ['savings', 'Savings']]], ['cosy', 'Cosy', [['notebook', 'Diary'], ['reading', 'Reading']]], ['chat', 'Chat', [['ask', 'Berri'], ['feel', 'Bibi']]]];
 const groupOf = t => GROUPS.find(g => g[2].some(x => x[0] === t));
 const jar = g => Art.jar(Math.min(1, saved(g) / g.target));
 
@@ -164,7 +164,7 @@ const V = {
     ${rs.length ? `<div class="bar" role="img" aria-label="${done} of ${rs.length} routines done"><i style="width:${done / rs.length * 100}%"></i></div>` : ''}
     ${nowRs.length ? `<ul>${nowRs.map(r => routineRow(r)).join('')}</ul>` : `<div class="empty"><p>${rs.length ? 'Nothing planned for this part of the day.' : 'No routines for this day yet.'}</p>${rs.length ? '' : b('addR', '', 'Add a routine', 'btn')}</div>`}</section>
     ${day === today ? `<section><div class="head"><h2>To do today</h2>${b('tab', 'todo', 'Whole list', 'link')}</div>${td.length ? `<ul>${td.map(todoRow).join('')}</ul>` : '<div class="empty"><p>Nothing due. Star something on your list to see it here.</p></div>'}</section>` : ''}
-    ${water()}${day === today && goals().some(g => saved(g) < g.target) ? `<section><div class="head"><h2>Saving for</h2>${b('tab', 'savings', 'All savings', 'link')}</div><ul>${goals().filter(g => saved(g) < g.target).slice(0, 2).map(g => `<li class="row"><div class="txt"><span>${esc(g.t)}</span><small>${money(saved(g))} of ${money(g.target)}</small></div>${b('put', g.id, 'Add', 'link', `aria-label="Add money to ${esc(g.t)}"`)}</li>`).join('')}</ul></section>` : ''}<section><h2>How ${day === today ? 'are you feeling' : 'did you feel'}?</h2>${moods()}</section>`;
+    ${water()}${day === today && goals().some(g => saved(g) < g.target) ? `<section><div class="head"><h2>Saving for</h2>${b('tab', 'savings', 'All savings', 'link')}</div><ul>${goals().filter(g => saved(g) < g.target).slice(0, 2).map(g => `<li class="row"><div class="txt"><span>${esc(g.t)}</span><small>${money(saved(g))} of ${money(g.target)}</small></div>${b('put', g.id, 'Add', 'link', `aria-label="Add money to ${esc(g.t)}"`)}</li>`).join('')}</ul></section>` : ''}<section><h2>How ${day === today ? 'are you feeling' : 'did you feel'}?</h2>${moods()}</section>${day === today ? `<section class="desk small3">${diaryBook('toD')}<div><h2>Dear diary</h2><p class="hint">${look(today).note || look(today).good ? 'You wrote something today. Tap to read or add more.' : 'Tap the book to write about today.'}</p></div></section>` : ''}`;
   },
   routines() {
     const rs = dayRoutines(day), rest = S.routines.filter(r => !r.end && !due(r, day));
@@ -195,7 +195,8 @@ const V = {
   },
   savings() {
     const gs = goals(), open = gs.filter(g => saved(g) < g.target), full = gs.filter(g => saved(g) >= g.target), pot = at('pot'), list = S.tx.filter(x => x.from === 'pot' || x.to === 'pot').reverse();
-    return `<section class="paper"><p>Savings account</p><div class="big sum">${money(inSavings())}</div><p class="hint">${gs.length ? `${money(pot)} free, ${money(inSavings() - pot)} in jars.` : 'Connected with your basket: what you move leaves one and lands in the other.'}</p>
+    const c = inSavings(), u = Art.unit(c), n = Math.floor(c / u), rest = c % u ? 1 : 0;
+    return `<section class="paper"><p>Savings account</p><div class="big sum">${money(c)}</div><div class="field" id="field" data-n="${n}" data-r="${rest}" role="img" aria-label="Strawberry field with ${n + rest} ripe strawberries">${Art.field(n, rest)}</div><p class="hint">${c ? `Each strawberry is ${money(u)}${rest ? ', and the little one is the rest' : ''}.` : 'Nothing is ripe yet. Move some money here and watch it grow.'} ${gs.length ? `${money(pot)} free, ${money(inSavings() - pot)} in jars.` : 'Connected with your basket: what you move leaves one and lands in the other.'}</p>
     <div class="acts">${b('cash', 'save', 'From balance', 'btn')}${pot ? b('cash', 'back', 'To balance', 'btn alt') : ''}</div><div class="center">${b('cash', 'setpot', 'Correct the free savings', 'link')}</div></section>
     <section><div class="head"><h2>My jars</h2>${gs.length ? b('addG', '', 'New goal', 'link') : ''}</div>${gs.length ? `<ul>${[...open, ...full].map(goalCard).join('')}</ul>` : `<div class="empty"><p>What are you saving for? Choose anything you like and how much it costs.</p><div class="chips onpink">${SAVE_IDEAS.map((x, i) => b('addG', i, x)).join('')}</div>${b('addG', '', 'My own goal', 'btn')}</div>`}</section>
     ${list.length ? `<section><h2>What happened</h2><ul>${list.slice(0, 20).map(x => txRow(x, 'pot')).join('')}</ul></section>` : ''}`;
@@ -207,9 +208,9 @@ const V = {
       page = '';
     }
     const l = look(day), first = month + '-01', len = new Date(+month.slice(0, 4), +month.slice(5), 0).getDate();
-    return `<section><div class="nb"><div class="nbh">${b('day', plus(day, -1), Art.ic('<path d="M15 5l-7 7 7 7"/>', 2.6), 'x', 'aria-label="Day before"')}<h2>${fmt(day, { weekday: 'long', day: 'numeric', month: 'short' })}</h2>${b('day', plus(day, 1), Art.ic('<path d="M9 5l7 7-7 7"/>', 2.6), 'x', 'aria-label="Next day"' + (day >= today ? ' disabled style="visibility:hidden"' : ''))}</div>
+    return `${open ? `<section><div class="openb"><div class="nb"><div class="nbh">${b('day', plus(day, -1), Art.ic('<path d="M15 5l-7 7 7 7"/>', 2.6), 'x', 'aria-label="Day before"')}<h2>${fmt(day, { weekday: 'long', day: 'numeric', month: 'short' })}</h2>${b('day', plus(day, 1), Art.ic('<path d="M9 5l7 7-7 7"/>', 2.6), 'x', 'aria-label="Next day"' + (day >= today ? ' disabled style="visibility:hidden"' : ''))}</div>
     ${moods()}<label for="good">One good thing</label><input id="good" data-n="good" maxlength="1000" value="${esc(l.good)}" placeholder="big or tiny" autocomplete="off">
-    <label for="note">Dear notebook,</label><textarea id="note" data-n="note" maxlength="5000" placeholder="what’s on your mind?">${esc(l.note)}</textarea></div><p class="saved">Saves as you type, only on this phone.</p></section>
+    <label for="note">Dear diary,</label><textarea id="note" data-n="note" maxlength="5000" placeholder="what’s on your mind?">${esc(l.note)}</textarea></div>${turn ? `<i class="leaf ${turn < 0 ? 'back' : ''}"></i>` : ''}</div><div class="head"><p class="saved">Saves as you type, only on this phone.</p>${b('shut', '', 'Close the diary', 'link')}</div></section>` : `<section class="desk">${diaryBook('openD')}<p class="hint">Tap the diary to open it</p></section>`}
     <section><div class="head"><h2>My pages</h2>${b('newP', '', 'New page', 'link')}</div>${S.pages.length ? `<ul>${[...S.pages].reverse().map(g => `<li class="row">${b('page', g.id, `<span>${esc(g.t || 'Untitled')}</span><small>${fmt(g.d, { day: 'numeric', month: 'short', year: 'numeric' })}</small>`, 'txt')}</li>`).join('')}</ul>` : '<div class="empty"><p>For lists, recipes, letters or ideas that don’t belong to one day.</p></div>'}</section>
     <section><div class="head">${b('month', -1, 'Earlier', 'link')}<h2>${fmt(first, { month: 'long', year: 'numeric' })}</h2>${b('month', 1, 'Later', 'link', month >= today.slice(0, 7) ? 'disabled style="visibility:hidden"' : '')}</div>
     <div class="cal">${DOW.map(d => `<b>${d}</b>`).join('')}${'<i></i>'.repeat(wd(first))}${Array.from({ length: len }, (_, i) => { const d = month + '-' + String(i + 1).padStart(2, '0'), m = look(d).mood; return b('day', d, m >= 0 ? mini(m) : i + 1, '', press(d === day) + (d > today ? ' disabled' : '') + ` aria-label="${i + 1}${m >= 0 ? ', ' + MOODS[m] : ''}"`); }).join('')}</div></section>`;
@@ -227,6 +228,7 @@ const V = {
   },
   ask() { return chatView('ask'); }, feel() { return chatView('feel'); }
 };
+const diaryBook = act => b(act, '', `<span class="bk"><span class="bkback"></span><span class="bkpages"></span><span class="bkside"></span><span class="bkfoot"></span><span class="bkfront"><span class="band"></span><span class="plate"><b class="big">My diary</b>${S.name ? `<small>${esc(S.name)}</small>` : ''}</span>${mini(look(today).mood >= 0 ? look(today).mood : 1)}</span><span class="mark"></span></span>`, 'diary', 'aria-label="Open my diary"');
 const HELLO = { ask: ['Hi, I’m Berri! Ask me everyday things: what to cook, a quick sum, what’s on your list, or help with a choice.', ['What should I cook?', 'How much money do I have?', 'What’s on my list?', 'I’m bored']], feel: ['Hi, I’m Bibi. Tell me how you feel, and we’ll find something small that helps.', ['I’m stressed', 'I’m sad', 'I feel lonely', 'I can’t sleep', 'I’m happy']] };
 const bubble = m => `<div class="msg ${m.w}">${esc(m.t).replace(/\n/g, '<br>')}${m.go?.length ? `<div class="chips onpink">${m.go.map(x => b('tab', x, GO[x])).join('')}</div>` : ''}</div>`;
 const msgs = k => bubble({ w: 'berry', t: HELLO[k][0] }) + S.chat[k].map(bubble).join('') + (busy === k ? '<div class="msg berry dots" aria-label="Thinking"><i></i><i></i><i></i></div>' : '');
@@ -274,9 +276,9 @@ setInterval(() => {
 }, 1000);
 function headline() {
   const rs = dayRoutines(day), left = rs.filter(r => !look(day).r.includes(r.id)).length, m = look(day).mood;
-  const happy = rs.length && !left, art = `<div class="mas">${tab === 'today' ? Art.halo('#d4ff3a') : ''}<div class="${bounce ? 'bounce' : ''}">${tab === 'feel' ? bibi(busy ? 2 : 1) : berri(happy || bounce ? 0 : m >= 3 ? m : 1)}</div></div>`;
+  const happy = rs.length && !left, art = `<div class="mas"><div class="${bounce ? 'bounce' : ''}">${tab === 'feel' ? bibi(busy ? 2 : 1) : berri(happy || bounce ? 0 : m >= 3 ? m : 1)}</div></div>`;
   const G = groupOf(tab), subs = G[2].length > 1 ? `<div class="subs" role="group" aria-label="${G[1]}">${G[2].map(([k, n]) => b('tab', k, n, '', press(k === tab))).join('')}</div>` : '';
-  if (tab !== 'today') return `<div class="small"><h1>${{ ask: 'Ask Berri', feel: 'Talk to Bibi' }[tab] || G[2].find(x => x[0] === tab)[1]}</h1>${Art.sign(G[0])}${art}</div>${subs}`;
+  if (tab !== 'today') return `<div class="small"><h1>${{ ask: 'Ask Berri', feel: 'Talk to Bibi' }[tab] || G[2].find(x => x[0] === tab)[1]}</h1>${art}</div>${subs}`;
   const h = new Date().getHours(), hi = h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
   const line = m === 4 ? 'Tough days count too. Be gentle with yourself.' : happy ? 'Every routine done. Berri is so proud!' : rs.length ? `${left} little thing${left === 1 ? '' : 's'} left on your routines.` : 'Let’s plan something nice.';
   return `<div class="hi"><div><h1>${hi}${S.name ? ', ' + esc(S.name) : ''}</h1><p>${line}</p></div>${art}${b('settings', '', gear, 'gear', 'aria-label="Settings"')}</div>`;
@@ -287,9 +289,19 @@ function render() {
   if (!S) return;
   const f = document.activeElement?.dataset?.a ? [document.activeElement.dataset.a, document.activeElement.dataset.id] : null;
   $('top').innerHTML = cloth(headline()); bounce = false;
-  $('main').innerHTML = V[tab](); grow();
+  $('main').innerHTML = V[tab](); turn = 0; grow(); showField();
   $('tabs').innerHTML = GROUPS.map(([k, n, sub]) => b('group', k, Art.nav[k] + n, '', sub.some(x => x[0] === tab) ? 'aria-current="page"' : '')).join('');
   if (f) [...document.querySelectorAll('[data-a]')].find(e => e.dataset.a === f[0] && e.dataset.id === f[1] && !e.closest('dialog'))?.focus({ preventScroll: true });
+}
+
+/* ---------- the 3D field loads only when savings is opened ---------- */
+let fieldMod = null;
+async function showField() {
+  if (tab !== 'savings') return;
+  try { fieldMod ||= await import('./field.js?v=4'); } catch { return; } // offline before the first visit, or an old browser: the drawing stays
+  const host = $('field'); if (!host) return;
+  const t = document.documentElement.dataset.theme;
+  try { fieldMod.mount(host, +host.dataset.n, +host.dataset.r, t ? t === 'dark' : matchMedia('(prefers-color-scheme:dark)').matches); } catch { /* no WebGL: the drawing stays */ }
 }
 
 /* ---------- toast with undo ---------- */
@@ -408,7 +420,7 @@ const swap = (list, id, v) => { const i = list.findIndex(x => x.id === id); if (
 const close = () => $('dlg').close();
 const go = () => { save(); render(); };
 const A = {
-  tab(id) { tab = id; page = ''; lastSub[groupOf(id)[0]] = id; render(); scrollTo(0, 0); if (V[id] && (id === 'ask' || id === 'feel') && S.chat[id].length) drawMsgs(id); },
+  tab(id) { tab = id; page = ''; open = false; lastSub[groupOf(id)[0]] = id; render(); scrollTo(0, 0); if (V[id] && (id === 'ask' || id === 'feel') && S.chat[id].length) drawMsgs(id); },
   group(id) { A.tab(lastSub[id] || GROUPS.find(g => g[0] === id)[2][0][0]); },
   cash(kind) { if ((kind === 'save' && !at('bal'))) return toast('Your basket is empty. Add money there first.'); cashForm(kind); },
   delX(id) {
@@ -433,7 +445,13 @@ const A = {
   async passOff() { LOCK = null; await chain; close(); go(); toast('Passcode is off'); },
   forgot() { sheet('Forgot your passcode?', `<p>Nobody can open your entries without it. You can keep trying, or erase everything on this phone and start again. If you saved a copy without a passcode, you can restore that afterwards.</p><div class="acts">${b('close', '', 'Keep trying', 'btn')}${b('erase', '', 'Erase everything', 'btn alt')}</div>`, 'x'); },
   erase() { localStorage.removeItem(KEY); location.reload(); },
-  day(id) { day = id; month = id.slice(0, 7); render(); },
+  openD(_, el) {
+    if (el.classList.contains('opening')) return; el.classList.add('opening');
+    setTimeout(() => { if (tab !== 'notebook') return; open = true; render(); scrollTo(0, 0); }, matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 850);
+  },
+  toD() { day = today; month = day.slice(0, 7); A.tab('notebook'); setTimeout(() => { const e = document.querySelector('[data-a=openD]'); if (e) A.openD('', e); }, 250); },
+  shut() { open = false; render(); scrollTo(0, 0); },
+  day(id) { if (tab === 'notebook') { if (open) turn = id < day ? -1 : id > day ? 1 : 0; else scrollTo(0, 0); open = true; } day = id; month = id.slice(0, 7); render(); },
   month(n) { const d = dt(month + '-01'); d.setMonth(d.getMonth() + +n); month = iso(d).slice(0, 7); render(); },
   tick(id) {
     const l = log(day), i = l.r.indexOf(id);
@@ -554,7 +572,7 @@ let BOX = null;
 function begin() { $('tabs').hidden = false; render(); scrollTo(0, 0); if (!S.welcomed) welcome(); navigator.storage?.persist?.().catch(() => {}); }
 function lockScreen() {
   $('tabs').hidden = true;
-  $('top').innerHTML = cloth(`<div class="hi"><div><h1>Hello you</h1><p>Berri is keeping your things safe.</p></div><div class="mas">${Art.halo('#3df2ff')}<div>${berri(3)}</div></div></div>`);
+  $('top').innerHTML = cloth(`<div class="hi"><div><h1>Hello you</h1><p>Berri is keeping your things safe.</p></div><div class="mas"><div>${berri(3)}</div></div></div>`);
   $('main').innerHTML = `<form class="paper" data-f="unlock"><label class="f" for="lk">Your passcode</label><input id="lk" type="password" autocomplete="current-password" required><p id="lerr" class="late" role="alert" style="min-height:26px"></p><div class="acts"><button class="btn">Open</button></div><div class="center">${b('forgot', '', 'I forgot it', 'link')}</div></form>`;
   $('lk').focus();
 }
