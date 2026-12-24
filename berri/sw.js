@@ -1,7 +1,7 @@
 // Works offline: fresh files when online, the saved copy when not.
 // Caches are shared by every app on this site, so only touch names starting "berri-".
-const C = 'berri-1';
-const FILES = ['./', 'style.css', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png'];
+const C = 'berri-2';
+const FILES = ['./', 'style.css?v=2', 'art.js?v=2', 'brain.js?v=2', 'app.js?v=2', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('berri-') && k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
