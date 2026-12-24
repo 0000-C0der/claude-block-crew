@@ -19,8 +19,22 @@ const TAGS = ['Home-made', 'Fruit or veg', 'Eating out', 'Treat'];
 const FEELS = ['Energised', 'Just right', 'Still hungry', 'Too full'];
 const MOODS = ['Lovely', 'Good', 'Okay', 'Tired', 'Tough'];
 const IDEAS = [['Make the bed', 'morning'], ['Morning skincare', 'morning'], ['Take vitamins', 'morning'], ['Go for a walk', 'day'], ['Tidy for 10 minutes', 'day'], ['Evening skincare', 'evening'], ['Read a few pages', 'evening'], ['Phone away before bed', 'evening']];
+const SAVE_IDEAS = ['Holiday', 'New phone', 'Concert ticket', 'Rainy day', 'Gifts', 'Something pretty'];
+const CURS = ['EUR', 'GBP', 'USD', 'CHF', 'PLN', 'SEK', 'DKK', 'NOK', 'CZK', 'TRY', 'CAD', 'AUD'];
 const DOW = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 const wd = s => (dt(s).getDay() + 6) % 7; // Monday = 0
+
+/* ---------- money: whole cents, never fractions ---------- */
+const MAX = 99999999999;
+const money = c => (c / 100).toLocaleString(undefined, { style: 'currency', currency: S.cur, minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 });
+const plain = c => c % 100 ? (c / 100).toFixed(2) : String(c / 100);
+function cents(x) { // takes 12,50 and 12.50 and 1.500 and 1,234.50
+  x = x.replace(/[\s'’]/g, '');
+  if (!/^\d[\d.,]*$/.test(x)) return 0;
+  const m = x.match(/^(.*)[.,](\d{1,2})$/), n = +((m ? m[1] : x).replace(/[.,]/g, '')) * 100 + (m ? +m[2].padEnd(2, '0') : 0);
+  return n > 0 && n <= MAX ? n : 0;
+}
+const saved = g => g.log.reduce((n, e) => n + e.a, 0);
 
 /* ---------- saved data ---------- */
 const arr = x => Array.isArray(x) ? x : [];
@@ -28,9 +42,11 @@ const str = (x, n = 300) => typeof x === 'string' ? x.slice(0, n) : '';
 const int = (x, a, b, d) => Number.isInteger(x) && x >= a && x <= b ? x : d;
 function clean(o) {
   o = o && typeof o === 'object' ? o : {};
-  const s = { name: typeof o.name === 'string' ? str(o.name, 30) : 'Eli', welcomed: !!o.welcomed, goal: int(o.goal, 1, 16, 8), routines: [], todos: [], log: {} };
+  const s = { name: typeof o.name === 'string' ? str(o.name, 30) : 'Eli', welcomed: !!o.welcomed, goal: int(o.goal, 1, 16, 8), cur: CURS.includes(o.cur) ? o.cur : 'EUR', routines: [], todos: [], goals: [], log: {} };
   for (const r of arr(o.routines)) if (r && str(r.t)) s.routines.push({ id: str(r.id, 40) || uid(), t: str(r.t), p: PARTS.some(p => p[0] === r.p) ? r.p : 'any', d: arr(r.d).filter(n => Number.isInteger(n) && n >= 0 && n < 7), from: isDate(r.from) ? r.from : now(), end: isDate(r.end) ? r.end : '' });
   for (const t of arr(o.todos)) if (t && str(t.t)) s.todos.push({ id: str(t.id, 40) || uid(), t: str(t.t), due: isDate(t.due) ? t.due : '', star: !!t.star, done: isDate(t.done) ? t.done : '' });
+  for (const g of arr(o.goals)) if (g && str(g.t)) s.goals.push({ id: str(g.id, 40) || uid(), t: str(g.t, 80), target: int(g.target, 1, MAX, 10000), by: isDate(g.by) ? g.by : '',
+    log: arr(g.log).filter(e => e && int(e.a, -MAX, MAX, 0) && isDate(e.d)).map(e => ({ id: str(e.id, 40) || uid(), a: e.a, d: e.d })) });
   for (const [k, l] of Object.entries(o.log && typeof o.log === 'object' ? o.log : {})) if (isDate(k) && l && typeof l === 'object')
     s.log[k] = { r: arr(l.r).filter(x => typeof x === 'string'), w: int(l.w, 0, 16, 0), mood: int(l.mood, 0, 4, -1), note: str(l.note, 5000), good: str(l.good, 1000),
       meals: arr(l.meals).filter(m => m && str(m.t)).map(m => ({ id: str(m.id, 40) || uid(), k: int(m.k, 0, 3, 3), t: str(m.t), tags: arr(m.tags).filter(n => Number.isInteger(n) && n >= 0 && n < 4), feel: int(m.feel, 0, 3, -1) })) };
@@ -77,7 +93,22 @@ const star = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="VAR" stroke="cur
 const cup = '<svg viewBox="0 0 30 36" aria-hidden="true"><path d="M4 4h22l-3 28H7z" stroke-linejoin="round"/></svg>';
 const cross = '<svg viewBox="0 0 20 20" aria-hidden="true" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"><path d="M4 4l12 12M16 4L4 16"/></svg>';
 const gear = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/></svg>';
-const TABS = [['today', 'Today', '<path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/>'], ['routines', 'Routines', '<path d="M20 12a8 8 0 1 1-3-6.200M20 3v5h-5M12 8v4l3 2"/>'], ['food', 'Food', '<path d="M6 3v6a3 3 0 0 0 6 0V3M9 3v18M18 21V3c-3 2-4 6-3 10h3"/>'], ['todo', 'To-do', '<path d="M4 6l2 2 3-4M4 17l2 2 3-4M13 6h8M13 17h8"/>'], ['diary', 'Diary', '<path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 3v18M13 8h2"/>']];
+const TABS = [['today', 'Today', '<path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/>'], ['routines', 'Routines', '<path d="M20 12a8 8 0 1 1-3-6.200M20 3v5h-5M12 8v4l3 2"/>'], ['food', 'Food', '<path d="M6 3v6a3 3 0 0 0 6 0V3M9 3v18M18 21V3c-3 2-4 6-3 10h3"/>'], ['todo', 'To-do', '<path d="M4 6l2 2 3-4M4 17l2 2 3-4M13 6h8M13 17h8"/>'], ['savings', 'Savings', '<path d="M7 3h10v4H7zM7 7c-2 1-3 2.500-3 5v6a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-6c0-2.500-1-4-3-5M4 14h16"/>'], ['diary', 'Diary', '<path d="M6 3h13v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 3v18M13 8h2"/>']];
+
+function jar(g) {
+  const f = Math.min(1, saved(g) / g.target), y = 112 - 78 * f, id = 'j' + S.goals.indexOf(g);
+  return `<svg viewBox="0 0 96 122" aria-hidden="true"><defs><clipPath id="${id}"><path d="M20 28h56q12 8 12 22v50q0 14-14 14H22q-14 0-14-14V50q0-14 12-22z"/></clipPath></defs>
+  <g clip-path="url(#${id})"><path d="M0 20h96v100H0z" fill="var(--bg)"/>${f > 0 ? `<path d="M0 ${y}q12-6 24 0t24 0t24 0t24 0V122H0z" fill="#f2486b"/><path d="M66 ${y + 4}H96V122H50Q70 90 66 ${y + 4}z" fill="#dc3157"/>` : ''}</g>
+  <path d="M20 28h56q12 8 12 22v50q0 14-14 14H22q-14 0-14-14V50q0-14 12-22z" fill="none" stroke="var(--check)" stroke-width="4"/><path d="M18 52v30" stroke="#fff" stroke-opacity=".75" stroke-width="5" stroke-linecap="round"/>
+  <rect x="14" y="8" width="68" height="20" rx="7" fill="#58b368"/><path d="M14 20h68v1q0 7-7 7H21q-7 0-7-7z" fill="#3f9553"/>
+  <rect x="24" y="60" width="48" height="28" rx="9" fill="#fff"/><text x="48" y="79.500" text-anchor="middle" font-size="15" font-weight="800" fill="#561630">${Math.min(100, Math.floor(f * 100))}%</text></svg>`;
+}
+function goalCard(g) {
+  const n = saved(g), left = g.target - n, days = g.by ? Math.round((dt(g.by) - dt(today)) / 864e5) : 0, weeks = Math.max(1, Math.ceil(days / 7));
+  const hint = left <= 0 ? 'You did it! The jar is full.' : !g.by ? money(left) + ' to go' : days < 0 ? `${money(left)} to go. The date has passed, tap the name to change it.`
+    : days < 7 ? `${money(left)} to go by ${fmt(g.by, { day: 'numeric', month: 'long' })}` : `About ${money(Math.ceil(left / weeks / 100) * 100)} a week to get there by ${fmt(g.by, { day: 'numeric', month: 'long', year: 'numeric' })}`;
+  return `<li class="goal">${jar(g)}<div>${b('editG', g.id, `<h2>${esc(g.t)}</h2>`, 'gname', `aria-label="Edit ${esc(g.t)}"`)}<p><b>${money(n)}</b> of ${money(g.target)}</p><p class="hint">${hint}</p><div class="chips">${b('put', g.id, 'Add money', 'go', `aria-label="Add money to ${esc(g.t)}"`)}${n > 0 ? b('take', g.id, 'Take out', '', `aria-label="Take money out of ${esc(g.t)}"`) : ''}</div></div></li>`;
+}
 
 /* ---------- pieces ---------- */
 const b = (a, id, inner, cls = '', extra = '') => `<button type="button" data-a="${a}" data-id="${esc(id)}" class="${cls}" ${extra}>${inner}</button>`;
@@ -115,7 +146,7 @@ const V = {
     ${rs.length ? `<div class="bar" role="img" aria-label="${done} of ${rs.length} routines done"><i style="width:${done / rs.length * 100}%"></i></div>` : ''}
     ${nowRs.length ? `<ul>${nowRs.map(r => routineRow(r)).join('')}</ul>` : `<div class="empty"><p>${rs.length ? 'Nothing planned for this part of the day.' : 'No routines for this day yet.'}</p>${rs.length ? '' : b('addR', '', 'Add a routine', 'btn')}</div>`}</section>
     ${day === today ? `<section><div class="head"><h2>To do today</h2>${b('tab', 'todo', 'Whole list', 'link')}</div>${td.length ? `<ul>${td.map(todoRow).join('')}</ul>` : '<div class="empty"><p>Nothing due. Star something on your list to see it here.</p></div>'}</section>` : ''}
-    ${water()}<section><h2>How ${day === today ? 'are you feeling' : 'did you feel'}?</h2>${moods()}</section>`;
+    ${water()}${day === today && S.goals.some(g => saved(g) < g.target) ? `<section><div class="head"><h2>Saving for</h2>${b('tab', 'savings', 'All savings', 'link')}</div><ul>${S.goals.filter(g => saved(g) < g.target).slice(0, 2).map(g => `<li class="row"><div class="txt"><span>${esc(g.t)}</span><small>${money(saved(g))} of ${money(g.target)}</small></div>${b('put', g.id, 'Add', 'link', `aria-label="Add money to ${esc(g.t)}"`)}</li>`).join('')}</ul></section>` : ''}<section><h2>How ${day === today ? 'are you feeling' : 'did you feel'}?</h2>${moods()}</section>`;
   },
   routines() {
     const rs = dayRoutines(day), rest = S.routines.filter(r => !r.end && !due(r, day));
@@ -137,6 +168,13 @@ const V = {
     ${list.length ? `<ul>${list.map(todoRow).join('')}</ul>` : `<div class="empty"><p>${filter === 'open' ? 'All clear. Enjoy it!' : 'Finished things will collect here.'}</p></div>`}
     ${filter === 'done' && dn.length ? b('clear', '', 'Clear done', 'btn alt', 'style="margin-top:14px"') : ''}
     ${filter === 'open' && open.length ? '<p class="saved">Tap a to-do to give it a date or change it.</p>' : ''}`;
+  },
+  savings() {
+    const open = S.goals.filter(g => saved(g) < g.target), full = S.goals.filter(g => saved(g) >= g.target);
+    if (!S.goals.length) return `<section class="empty"><h2>What are you saving for?</h2><p>Choose anything you like and how much it costs. Every bit you put aside fills the jar.</p><div class="chips onpink">${SAVE_IDEAS.map((x, i) => b('addG', i, x)).join('')}</div>${b('addG', '', 'My own goal', 'btn')}</section>`;
+    return `<section class="water"><p>Saved so far</p><div class="big" style="font-size:38px">${money(S.goals.reduce((n, g) => n + saved(g), 0))}</div></section>
+    ${open.length ? `<section><ul>${open.map(goalCard).join('')}</ul></section>` : ''}<section>${b('addG', '', 'Add a goal', 'btn')}</section>
+    ${full.length ? `<section><h2>Full jars</h2><ul>${full.map(goalCard).join('')}</ul></section>` : ''}<p class="saved">Berri only keeps count. No real money moves and no bank is connected.</p>`;
   },
   diary() {
     const l = look(day), first = month + '-01', len = new Date(+month.slice(0, 4), +month.slice(5), 0).getDate();
@@ -195,13 +233,26 @@ function mealForm(m, k) {
   sheet(m ? 'Edit meal' : 'Add ' + MEALS[k].toLowerCase(), `<label class="f" for="ft">What did you have?</label><input id="ft" maxlength="300" required value="${esc(F.t)}" autocomplete="off">
   <label class="f">Meal</label>${pick('k', MEALS.map((n, i) => [i, n]))}<label class="f">It was</label>${pick('tags', TAGS.map((n, i) => [i, n]), 1)}<label class="f">Afterwards I felt</label>${pick('feel', FEELS.map((n, i) => [i, n]))}${acts(m && 'delM')}`, 'meal');
 }
+function goalForm(g, name = '') {
+  F = g ? { ...g, log: [...g.log] } : { t: name, by: '', log: [] };
+  sheet(g ? 'Edit goal' : 'New goal', `<label class="f" for="ft">What are you saving for?</label><input id="ft" maxlength="80" required value="${esc(F.t)}" autocomplete="off">
+  <label class="f" for="fa">How much do you need? (${S.cur})</label><input id="fa" inputmode="decimal" required value="${g ? plain(g.target) : ''}" placeholder="For example 200" autocomplete="off">
+  <label class="f" for="fd">By when? (optional)</label><input id="fd" type="date" value="${esc(F.by)}"><div id="hist">${history()}</div>${acts(g && 'delG')}`, 'goal');
+}
+const history = () => F.log.length ? `<label class="f">What you put in and took out</label><ul>${[...F.log].reverse().map(e => `<li class="row"><div class="txt"><span>${e.a > 0 ? '+' : '−'}${money(Math.abs(e.a))}</span><small>${fmt(e.d, { day: 'numeric', month: 'short', year: 'numeric' })}</small></div>${b('delE', e.id, cross, 'x', 'aria-label="Remove this entry"')}</li>`).join('')}</ul>` : '';
+function moneyForm(g, out) {
+  F = { id: g.id, out };
+  sheet((out ? 'Take out of ' : 'Add to ') + esc(g.t), `<label class="f" for="fa">How much? (${S.cur})</label><input id="fa" inputmode="decimal" required autocomplete="off">
+  <div class="chips">${[5, 10, 20, 50].map(n => b('quick', n, money(n * 100))).join('')}</div><p class="saved">${money(saved(g))} in the jar now.</p>${acts(null, out ? 'Take out' : 'Add')}`, 'money');
+  $('fa').focus();
+}
 function welcome() {
   F = { ideas: [] };
   sheet(S.name ? `Hello ${esc(S.name)}, I’m Berri!` : 'Hello, I’m Berri!', `<p>I’ll keep you company through routines, meals, to-dos and how you feel.</p><label class="f" for="fn">What should I call you?</label><input id="fn" maxlength="30" autocomplete="given-name" value="${esc(S.name)}"><label class="f">Pick a few routines to start with</label>${pick('ideas', IDEAS.map((x, i) => [i, x[0]]), 1)}<div class="acts"><button class="btn">Let’s go</button></div>`, 'welcome');
 }
 function settings() {
   F = {};
-  sheet('Settings', `<label class="f" for="fn">Your name</label><input id="fn" maxlength="30" value="${esc(S.name)}"><label class="f" for="fg">Glasses of water a day</label><input id="fg" type="number" inputmode="numeric" min="1" max="16" required value="${S.goal}">${acts(null)}
+  sheet('Settings', `<label class="f" for="fn">Your name</label><input id="fn" maxlength="30" value="${esc(S.name)}"><label class="f" for="fg">Glasses of water a day</label><input id="fg" type="number" inputmode="numeric" min="1" max="16" required value="${S.goal}"><label class="f" for="fc">Money for savings</label><select id="fc">${CURS.map(c => `<option ${c === S.cur ? 'selected' : ''}>${c}</option>`).join('')}</select>${acts(null)}
   <h3 style="margin-top:26px">Backup</h3><p>Everything lives only on this device. Save a copy now and then, and before changing phones.</p><div class="acts">${b('backup', '', 'Save a copy', 'btn alt')}<label class="btn alt" for="ff" style="display:grid;place-items:center;cursor:pointer">Restore a copy</label><input id="ff" type="file" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px"></div>`, 'settings');
 }
 async function backup() {
@@ -217,7 +268,7 @@ async function restore(file) {
     const o = JSON.parse(await file.text());
     if (!o || !Array.isArray(o.routines) || !Array.isArray(o.todos)) throw 0;
     incoming = clean(o);
-    sheet('Restore this copy?', `<p>It has ${incoming.routines.filter(r => !r.end).length} routines, ${incoming.todos.length} to-dos and ${Object.keys(incoming.log).length} days of notes. It replaces what is in the app now.</p>${acts(null, 'Replace')}`, 'restore');
+    sheet('Restore this copy?', `<p>It has ${incoming.routines.filter(r => !r.end).length} routines, ${incoming.todos.length} to-dos, ${incoming.goals.length} saving goals and ${Object.keys(incoming.log).length} days of notes. It replaces what is in the app now.</p>${acts(null, 'Replace')}`, 'restore');
   } catch { toast('That file is not a Berri backup'); }
 }
 
@@ -245,6 +296,11 @@ const A = {
   addR() { routineForm(); }, editR(id) { routineForm(S.routines.find(r => r.id === id)); },
   editT(id) { todoForm(S.todos.find(t => t.id === id)); },
   addM(k) { mealForm(null, +k); }, editM(id) { mealForm(look(day).meals.find(m => m.id === id)); },
+  addG(i) { goalForm(null, i === '' ? '' : SAVE_IDEAS[i]); }, editG(id) { goalForm(S.goals.find(g => g.id === id)); },
+  put(id) { moneyForm(S.goals.find(g => g.id === id), false); }, take(id) { moneyForm(S.goals.find(g => g.id === id), true); },
+  quick(n) { $('fa').value = n; },
+  delE(id) { F.log = F.log.filter(e => e.id !== id); $('hist').innerHTML = history(); },
+  delG() { const i = S.goals.findIndex(g => g.id === F.id), [g] = S.goals.splice(i, 1); close(); go(); toast('Goal deleted', () => { S.goals.splice(i, 0, g); }); },
   settings, close, backup,
   idea(i) { $('ft').value = IDEAS[i][0]; document.querySelector(`[data-id="p:${IDEAS[i][1]}"]`).click(); },
   pick(id, el) {
@@ -267,8 +323,26 @@ const SUBMIT = {
     close(); go();
   },
   meal() { const t = $('ft').value.trim(); if (!t) return; const l = log(day); if (F.id) swap(l.meals, F.id, { ...F, t }); else l.meals.push({ ...F, id: uid(), t }); close(); go(); },
+  goal() {
+    const t = $('ft').value.trim(), target = cents($('fa').value); if (!t) return;
+    if (!target) return toastIn('Write the amount as a number, like 200 or 49.99');
+    if (saved(F) < 0) return toastIn('Without that entry the jar would be below zero');
+    const g = { ...F, t, target, by: $('fd').value };
+    if (F.id) swap(S.goals, F.id, g); else S.goals.push({ ...g, id: uid() });
+    close(); go();
+  },
+  money() {
+    const g = S.goals.find(g => g.id === F.id), a = cents($('fa').value), was = saved(g);
+    if (!a) return toastIn('Write the amount as a number, like 10 or 7.50');
+    if (F.out && a > was) return toastIn(`There is only ${money(was)} in the jar`);
+    if (!F.out && was + a > MAX) return toastIn('That is too much for one jar');
+    const e = { id: uid(), a: F.out ? -a : a, d: today }; g.log.push(e);
+    const full = was < g.target && was + e.a >= g.target;
+    bounce = full; close(); go();
+    toast(full ? 'The jar is full. Well done!' : F.out ? money(a) + ' taken out' : money(a) + ' saved', () => { const x = S.goals.find(x => x.id === g.id); if (x) x.log = x.log.filter(y => y.id !== e.id); });
+  },
   welcome() { S.name = $('fn').value.trim(); for (const i of F.ideas) S.routines.push({ id: uid(), t: IDEAS[i][0], p: IDEAS[i][1], d: [0, 1, 2, 3, 4, 5, 6], from: today, end: '' }); close(); go(); },
-  settings() { S.name = $('fn').value.trim(); S.goal = int(+$('fg').value, 1, 16, 8); close(); go(); },
+  settings() { S.name = $('fn').value.trim(); S.goal = int(+$('fg').value, 1, 16, 8); S.cur = $('fc').value; close(); go(); },
   restore() { S = incoming; S.welcomed = true; close(); go(); toast('Your copy is back'); }
 };
 function toastIn(msg) { // a dialog covers the toast, so show the message inside it

@@ -85,3 +85,7 @@ dialog::backdrop{background:#4a0f2899}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .cups{display:grid;grid-template-columns:repeat(8,minmax(0,1fr))}.cups button{width:100%}
 .acts label.btn{text-align:center;line-height:1.2;padding:0 12px}
+nav button{flex:1 1 auto}
+.goal{display:grid;grid-template-columns:96px 1fr;gap:16px;align-items:center;padding:16px 0;border-bottom:1.5px solid var(--line)}.goal:last-child{border:0}.goal>svg{width:100%}
+.gname{text-align:left;min-height:44px;overflow-wrap:anywhere}.hint{font-size:14px;color:var(--soft)}
+.chips .go{background:var(--red);color:var(--on)}.onpink button{background:var(--bg)}
