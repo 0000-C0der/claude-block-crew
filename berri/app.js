@@ -298,7 +298,7 @@ function render() {
 let fieldMod = null;
 async function showField() {
   if (tab !== 'savings') return;
-  try { fieldMod ||= await import('./field.js?v=4'); } catch { return; } // offline before the first visit, or an old browser: the drawing stays
+  try { fieldMod ||= await import('./field.js?v=5'); } catch { return; } // offline before the first visit, or an old browser: the drawing stays
   const host = $('field'); if (!host) return;
   const t = document.documentElement.dataset.theme;
   try { fieldMod.mount(host, +host.dataset.n, +host.dataset.r, t ? t === 'dark' : matchMedia('(prefers-color-scheme:dark)').matches); } catch { /* no WebGL: the drawing stays */ }
