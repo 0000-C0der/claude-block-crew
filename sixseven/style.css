@@ -31,7 +31,7 @@ input,textarea{width:100%;font-size:17px;border:0;border-radius:14px;background:
 .arm.left{transform-origin:112px 190px}.arm.right{transform-origin:326px 178px}
 @media(prefers-reduced-motion:no-preference){
   .arm{animation:weigh 1.8s ease-in-out infinite alternate}
-  .busy .arm{animation-duration:.4s}
+  .six .arm.left,.seven .arm.right{animation-duration:.35s}
 }
 @keyframes weigh{from{transform:rotate(-15deg)}to{transform:rotate(15deg)}}
 
@@ -66,7 +66,26 @@ li b,li span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #title{font:400 28px/1.2 "Lilita One",Nunito,sans-serif}
 #body{flex:1;resize:none;line-height:1.6}
 #back{display:none}
-#toast{position:fixed;inset:auto 16px 16px;margin:auto;width:fit-content;display:flex;gap:12px;align-items:center;background:#1b1b3a;color:#fff;padding:8px 8px 8px 18px;border-radius:16px}
+#toast{position:fixed;inset:12px 16px auto;margin:auto;width:fit-content;display:flex;gap:12px;align-items:center;background:#1b1b3a;color:#fff;padding:8px 8px 8px 18px;border-radius:16px}
 @media(min-width:900px){#view-helper{grid-template:minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr)}#buddy{max-height:70vh}}
 @media(max-width:640px){#view-notes{grid-template-columns:minmax(0,1fr)}#view-notes:not(.open) .paper,#view-notes.open .list{display:none}#back{display:block}}
-@media(max-width:640px){#quick{flex-wrap:nowrap;overflow-x:auto;padding:4px}#quick button{flex:none}.foot{order:-1}#buddy{max-height:24vh}}
+@media(max-width:640px){#quick{flex-wrap:nowrap;overflow-x:auto;padding:4px}#quick button{flex:none}.foot{order:-1}#buddy{max-height:17vh}}
+
+.sr:focus-visible+#cam{outline:3px solid var(--ink);outline-offset:2px}
+#cam{flex:none;width:48px;height:46px;display:grid;place-items:center;border-radius:14px;background:var(--blue);cursor:pointer}
+#cam svg{width:26px;fill:#fff}#cam circle{fill:var(--blue)}
+#pics{display:flex;gap:8px}#pics:empty{display:none}
+#pics button{position:relative;padding:0;background:none}
+#pics button::after{content:"×";position:absolute;top:-6px;right:-6px;width:26px;height:26px;border-radius:50%;background:#1b1b3a;color:#fff;line-height:25px}
+#pics img{display:block;width:72px;height:72px;object-fit:cover;border-radius:12px}
+.msg img{display:inline-block;width:110px;max-width:45%;border-radius:10px;margin:4px 6px 4px 0}
+.msg b.who{display:flex;align-items:center;gap:8px;font-size:15px}
+.msg b.who::before{content:attr(data-n);font:400 20px/30px "Lilita One",Nunito,sans-serif;width:30px;text-align:center;border-radius:10px;background:#d92d24;color:#fff}
+.msg.n7 b.who::before{background:var(--blue)}
+.msg.wrong{outline:3px solid #d92d24}
+#mode{display:grid;grid-template-columns:1fr 1fr;background:var(--soft);border-radius:14px;padding:4px}
+#mode label{display:grid;place-items:center;min-height:44px;border-radius:11px;font-weight:800;cursor:pointer;position:relative}
+#mode label:has(:checked){background:var(--ink);color:var(--bg)}
+#mode label:has(:focus-visible){outline:3px solid var(--blue)}
+#mode input{position:absolute;opacity:0;width:100%;height:100%;min-height:0;margin:0;cursor:pointer}
+#send{flex:none}

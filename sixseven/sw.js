@@ -1,7 +1,7 @@
 // Works offline: fresh files when online, the saved copy when not.
 // Caches are shared by every app on this site, so only touch names starting "sixseven-".
-const C = 'sixseven-1';
-const FILES = ['./', 'style.css', 'config.js', 'brain.js', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png'];
+const C = 'sixseven-2';
+const FILES = ['./', 'style.css?v=2', 'config.js?v=2', 'brain.js?v=2', 'app.js?v=2', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('sixseven-') && k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
