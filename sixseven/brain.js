@@ -82,21 +82,30 @@ const Brain = (() => {
   const LITE = 'gemini-flash-lite-latest', FLASH = 'gemini-flash-latest';
   async function gemini(system, turns, key, { models = [LITE, FLASH], schema, signal } = {}) {
     const body = JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: turns, generationConfig: { maxOutputTokens: 8000, ...(schema && { responseMimeType: 'application/json', responseSchema: schema }) } });
-    let why = 'down';
-    for (const model of models) { // ist das eine Modell überlastet, springt das andere ein
-      if (signal?.aborted) break;
-      const stop = new AbortController(), quit = () => stop.abort(), timer = setTimeout(quit, model === models[models.length - 1] ? 45000 : 25000);
-      signal?.addEventListener('abort', quit);
-      try {
-        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST', signal: stop.signal, headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body });
-        if ([400, 401, 403].includes(r.status)) { why = 'key'; break; }
-        if (r.status === 429) { why = 'limit'; continue; }
-        if (!r.ok) continue;
-        const c = (await r.json()).candidates?.[0], out = (c?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('').trim();
-        if (out && c.finishReason !== 'MAX_TOKENS') return schema ? JSON.parse(out) : out;
-      } catch { /* offline, zu langsam oder unlesbar: das nächste versuchen */ } finally { clearTimeout(timer); signal?.removeEventListener('abort', quit); }
-    }
-    throw new Error(why);
+    let why = 'down', done = false;
+    const stop = new AbortController(), quit = () => stop.abort(), timer = setTimeout(quit, 35000);
+    signal?.addEventListener('abort', quit); if (signal?.aborted) quit();
+    const one = async model => {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST', signal: stop.signal, headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body });
+      if ([400, 401, 403].includes(r.status)) { why = 'key'; quit(); }
+      if (r.status === 429 && why === 'down') why = 'limit';
+      if (!r.ok) throw 0;
+      const c = (await r.json()).candidates?.[0], out = (c?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('').trim();
+      if (!out || c.finishReason === 'MAX_TOKENS') throw 0;
+      return schema ? JSON.parse(out) : out;
+    };
+    // Scheitert das erste Modell oder braucht es länger als 8 Sekunden, startet auch das zweite. Die erste gute Antwort zählt.
+    const first = one(models[0]);
+    const second = Promise.race([first.then(() => { done = true; }, () => {}), new Promise(ok => setTimeout(ok, 8000))]).then(async () => {
+      for (let i = 0; i < 4 && !done && !stop.signal.aborted; i++) {  // "gerade überlastet" ist oft nach Sekunden vorbei
+        if (i) await new Promise(ok => setTimeout(ok, 1500 * i));
+        try { return await one(models[1]); } catch { if (why !== 'down') break; }
+      }
+      throw 0;
+    });
+    try { return await Promise.any([first, second]); }
+    catch { throw new Error(why); }
+    finally { done = true; clearTimeout(timer); quit(); signal?.removeEventListener('abort', quit); }
   }
   const hasPic = turns => turns.some(t => t.parts.some(p => p.inlineData));
   // 6 bearbeitet die Aufgabe.
