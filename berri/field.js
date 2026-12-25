@@ -61,8 +61,8 @@ function build() {
   // strawberries
   const prof = [[0, -.5], [.09, -.48], [.19, -.4], [.28, -.27], [.36, -.09], [.41, .09], [.415, .22], [.36, .34], [.24, .41], [.1, .42], [0, .4]].map(([x, y]) => new T.Vector2(x, y));
   const skin = canvasTex(256, 256, (c, w, h) => {
-    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#ff9fb4'); g.addColorStop(.16, '#f8587b'); g.addColorStop(1, '#e52f5b'); c.fillStyle = g; c.fillRect(0, 0, w, h);
-    for (let y = 0; y < 9; y++) for (let x = 0; x < 11; x++) { const px = (x + (y % 2) / 2) * w / 11, py = 30 + y * 25; c.fillStyle = '#b81c46'; c.beginPath(); c.ellipse(px, py - 1.5, 4.2, 6, 0, 0, 7); c.fill(); c.fillStyle = '#ffe3a1'; c.beginPath(); c.ellipse(px, py, 2.700, 4.600, 0, 0, 7); c.fill(); }
+    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#ff8ca4'); g.addColorStop(.16, '#f2486b'); g.addColorStop(1, '#dc3157'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+    for (let y = 0; y < 9; y++) for (let x = 0; x < 11; x++) { const px = (x + (y % 2) / 2) * w / 11, py = 30 + y * 25; c.fillStyle = '#a81f43'; c.beginPath(); c.ellipse(px, py - 1.5, 4.2, 6, 0, 0, 7); c.fill(); c.fillStyle = '#ffd98a'; c.beginPath(); c.ellipse(px, py, 2.700, 4.600, 0, 0, 7); c.fill(); }
   });
   const berryG = new T.LatheGeometry(prof, 20), berries = new T.InstancedMesh(berryG, new T.MeshStandardMaterial({ map: skin, roughness: .3 }), SLOTS);
   const cal = []; for (let j = 0; j < 7; j++) { const g = leafGeo(.42, .1, .75, .2); g.rotateY(j * Math.PI * 2 / 7); g.translate(0, .38, 0); cal.push(g); } const stem = new T.CylinderGeometry(.025, .03, .3, 6); stem.translate(0, .55, 0); cal.push(stem);
@@ -75,7 +75,7 @@ function build() {
   const pick = new T.InstancedMesh(new T.BoxGeometry(.2, 1.05, .07), mat('#ffffff'), 60); for (let j = 0; j < 60; j++) { place(-14.7 + j * .5, .55, -15.2, 0, 0, 0, 1); pick.setMatrixAt(j, M); } scene.add(pick);
   for (const y of [.38, .8]) add(new T.BoxGeometry(30, .1, .05), mat('#f4f8fc'), 0, y, -15.27);
   const puff = new T.IcosahedronGeometry(1, 3);
-  for (const [x, z, s, c] of [[-5.6, -18, 1.25, '#ffc9dc'], [6.2, -18.5, 1.45, '#ffd6e4'], [-9.5, -20, 1.5, '#ffbdd4'], [10, -21, 1.3, '#ffc9dc']]) { const t = add(new T.CylinderGeometry(.16 * s, .24 * s, 2.2 * s, 8), mat('#a97d6b'), x, 1.1 * s, z); t.castShadow = false; for (const [a, b, d, q] of [[0, 2.7, 0, 1.15], [-.85, 2.25, .2, .8], [.85, 2.3, .1, .85], [.2, 3.4, -.1, .75], [-.3, 2.2, .7, .75]]) { const p = add(puff, mat(c, { roughness: 1 }), x + a * s, b * s, z + d * s); p.scale.setScalar(q * s); } }
+  for (const [x, z, s, c] of [[-5.6, -18, 1.25, '#ffb3cd'], [6.2, -18.5, 1.45, '#ffc6da'], [-9.5, -20, 1.5, '#ff9fc0'], [10, -21, 1.3, '#ffb3cd']]) { const t = add(new T.CylinderGeometry(.16 * s, .24 * s, 2.2 * s, 8), mat('#a97d6b'), x, 1.1 * s, z); t.castShadow = false; for (const [a, b, d, q] of [[0, 2.7, 0, 1.15], [-.85, 2.25, .2, .8], [.85, 2.3, .1, .85], [.2, 3.4, -.1, .75], [-.3, 2.2, .7, .75]]) { const p = add(puff, mat(c, { roughness: 1 }), x + a * s, b * s, z + d * s); p.scale.setScalar(q * s); } }
 
   // clouds
   const cloudM = mat('#ffffff', { roughness: 1, emissive: '#ffffff', emissiveIntensity: .3, fog: false }), clouds = [];
@@ -85,7 +85,7 @@ function build() {
   const wing = new T.BufferGeometry(); wing.setAttribute('position', new T.Float32BufferAttribute([0, 0, -.2, 0, 0, .22, .62, .06, .06, .62, .06, .06, 0, 0, .22, 0, 0, -.2, .62, .06, .06, .62, .06, -.16, 1.15, 0, -.2, 0, 0, -.2, .62, .06, .06, .62, .06, -.16], 3)); wing.computeVertexNormals();
   const birds = [];
   for (let j = 0; j < 7; j++) {
-    const g = new T.Group(), c = mat(j % 3 === 1 ? '#ffffff' : j % 3 ? '#8fc4ea' : '#6fb0e2', { side: T.DoubleSide, roughness: .7 }), body = new T.Mesh(new T.SphereGeometry(.17, 12, 10), c); body.scale.set(.8, .8, 2); g.add(body);
+    const g = new T.Group(), c = mat(j % 3 === 1 ? '#ffffff' : j % 3 ? '#7f9bea' : '#5fb2e6', { side: T.DoubleSide, roughness: .7 }), body = new T.Mesh(new T.SphereGeometry(.17, 12, 10), c); body.scale.set(.8, .8, 2); g.add(body);
     const head = new T.Mesh(new T.SphereGeometry(.13, 10, 8), c); head.position.set(0, .07, .36); const beak = new T.Mesh(new T.ConeGeometry(.045, .16, 6), mat('#ffb45e')); beak.position.set(0, .05, .53); beak.rotation.x = Math.PI / 2;
     const tail = new T.Mesh(new T.ConeGeometry(.13, .4, 4), c); tail.position.set(0, .02, -.46); tail.rotation.x = Math.PI / 2; tail.scale.z = .3;
     const L = new T.Mesh(wing, c), Rr = new T.Mesh(wing, c); Rr.scale.x = -1; g.add(head, beak, tail, L, Rr); g.scale.setScalar(.7); scene.add(g); birds.push({ g, L, R: Rr, a: j * .32 + (j > 3 ? 2.6 : 0), r: 4.2 + (j % 3) * .9, y: 3.7 + (j % 4) * .5, s: .16 + (j > 3 ? .03 : 0), f: 7 + j % 3 });
@@ -110,8 +110,8 @@ function build() {
 }
 function sky(w, dark) {
   if (w.dark === dark) return; w.dark = dark; w.scene.background?.dispose?.();
-  w.scene.background = canvasTex(4, 256, (c, a, h) => { const g = c.createLinearGradient(0, 0, 0, h); (dark ? ['#2c3a66', '#7f83b8', '#f0b4cc'] : ['#9fd3f7', '#cfe9fb', '#ffe1ec']).forEach((x, i) => g.addColorStop([0, .38, .66][i], x)); c.fillStyle = g; c.fillRect(0, 0, a, h); });
-  w.scene.fog = new T.Fog(dark ? '#c39ac0' : '#e6eef8', 14, 48); w.hemi.intensity = dark ? 1.05 : 1.7; w.sun.intensity = dark ? 1.6 : 2.5; w.sun.color.set(dark ? '#ffc4b0' : '#fff1dc');
+  w.scene.background = canvasTex(4, 256, (c, a, h) => { const g = c.createLinearGradient(0, 0, 0, h); (dark ? ['#4a2350', '#a8537f', '#ffb3cd'] : ['#aee0f7', '#dcf2fb', '#ffe3ee']).forEach((x, i) => g.addColorStop([0, .38, .66][i], x)); c.fillStyle = g; c.fillRect(0, 0, a, h); });
+  w.scene.fog = new T.Fog(dark ? '#c0749a' : '#e6eef8', 14, 48); w.hemi.intensity = dark ? 1.05 : 1.7; w.sun.intensity = dark ? 1.6 : 2.5; w.sun.color.set(dark ? '#ffc4b0' : '#fff1dc');
 }
 function size(w) { const e = w.r.domElement, p = e.parentElement; if (!p || !p.clientWidth) return; w.r.setSize(p.clientWidth, p.clientHeight, false); w.cam.aspect = p.clientWidth / p.clientHeight; w.cam.updateProjectionMatrix(); if (!w.raf) frame(w, 0); }
 function grow(w, dt) {
