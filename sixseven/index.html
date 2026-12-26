@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Six Seven Lernhelfer</title>
+<meta name="claude:search" content="Ein Lernhelfer auf Deutsch in Form der Zahlen 6 und 7. Man stellt eine Frage oder schickt ein Foto der Hausaufgabe, 6 gibt Tipps oder löst sie, 7 rechnet nach. Ein zweiter Tab hat Notizen zum Abfragen. Knallgelb, rot und blau.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="style.css?v=3">
+<meta name="theme-color" content="#ffd12e">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Six Seven">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+</head>
+<body>
+<header><h1>Six Seven</h1><nav id="tabs" role="tablist" aria-label="Bereiche"></nav></header>
+
+<main>
+<section id="view-helper" role="tabpanel" aria-labelledby="tab-helper">
+  <div class="stage">
+    <svg id="buddy" viewBox="0 0 460 290" role="img" aria-label="Eine lachende 6 und 7, die ihre Hände auf und ab bewegen">
+      <ellipse class="shade" cx="230" cy="272" rx="150" ry="10"/>
+      <g class="arm left"><path class="limb" d="M112 190Q74 208 52 186"/><path class="palm red" d="M24 176q26 22 54 4q-4 30-28 30t-26-34z"/></g>
+      <g class="arm right"><path class="limb" d="M326 178Q376 206 406 184"/><path class="palm blue" d="M382 178q28 20 54-4q-2 34-26 34t-28-30z"/></g>
+      <path class="digit red" d="M190 58C138 82 116 132 116 186A48 48 0 1 0 212 186A48 48 0 0 0 122 164"/>
+      <path class="digit blue" d="M264 62H356L300 234"/>
+      <g class="eyes"><circle cx="146" cy="82" r="19"/><circle cx="184" cy="68" r="19"/><circle cx="290" cy="52" r="19"/><circle cx="332" cy="52" r="19"/></g>
+      <g class="pupils"><circle cx="150" cy="85" r="9"/><circle cx="188" cy="71" r="9"/><circle cx="288" cy="55" r="9"/><circle cx="330" cy="55" r="9"/></g>
+      <path class="mouth" d="M148 229q18 18 36 0z"/><path class="mouth" d="M304 128q14 20 32 6z"/>
+    </svg>
+  </div>
+  <div class="chat">
+    <div id="log" role="log" aria-label="Chat mit Six Seven"></div>
+    <div id="mode" role="radiogroup" aria-label="Wie sollen wir helfen?">
+      <label><input type="radio" name="mode" id="mode-tips" value="tips">Gib mir Tipps</label>
+      <label><input type="radio" name="mode" id="mode-solve" value="solve">Löse es für mich</label>
+    </div>
+    <div id="quick"></div>
+    <div id="pics"></div>
+    <form id="ask">
+      <input id="file" class="sr" type="file" accept="image/*" multiple aria-label="Foto hinzufügen">
+      <label id="cam" for="file" title="Foto hinzufügen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l1.5-2h5L16 5h4a2 2 0 012 2v11a2 2 0 01-2 2H4a2 2 0 01-2-2V7a2 2 0 012-2z"/><circle cx="12" cy="12.5" r="4"/></svg></label>
+      <label class="sr" for="question">Deine Frage</label>
+      <textarea id="question" rows="1" maxlength="4000" placeholder="Frage oder Foto"></textarea>
+      <button id="send">Los</button>
+    </form>
+    <div class="foot"><button id="smart" class="plain" type="button" >Schlaue Antworten</button><button id="clear" class="plain" type="button">Chat leeren</button></div>
+  </div>
+</section>
+
+<section id="view-notes" role="tabpanel" aria-labelledby="tab-notes" hidden>
+  <div class="list">
+    <div class="row"><label class="sr" for="find">Notizen durchsuchen</label><input id="find" type="search" placeholder="Suchen"><button id="new" type="button">Neue Notiz</button></div>
+    <ul id="notes"></ul>
+  </div>
+  <div class="paper" id="paper">
+    <div class="row"><button id="back" class="plain" type="button">Alle Notizen</button><span id="saved" role="status"></span><button id="quiz" type="button">Abfragen</button><button id="del" class="plain" type="button">Löschen</button></div>
+    <label class="sr" for="title">Titel</label><input id="title" maxlength="120" placeholder="Titel">
+    <label class="sr" for="body">Notiz</label><textarea id="body" maxlength="50000" placeholder="Schreib es in deinen eigenen Worten"></textarea>
+  </div>
+</section>
+</main>
+
+<div id="toast" role="status" hidden><span></span><button type="button">Rückgängig</button></div>
+<dialog id="keys" aria-labelledby="keyt"><form id="keyform">
+<h2 id="keyt">Schlaue Antworten</h2>
+<p>Mit einem kostenlosen Google-Gemini-Schlüssel kann Six Seven Fotos lesen und fast jede Frage beantworten. Google erlaubt einen Schlüssel nur Personen ab 18 Jahren.</p>
+<p>Nachrichten, Fotos und Notizen gehen dann an Google. Im kostenlosen Tarif darf Google sie nutzen, um seine Produkte zu verbessern. Fotografiere also nur die Aufgabe, keine Gesichter oder Namen. Der Schlüssel bleibt in diesem Browser.</p>
+<label for="key">Dein Schlüssel von aistudio.google.com</label>
+<input id="key" type="password" autocomplete="off" maxlength="200">
+<p>Zum Ausschalten das Feld leeren und speichern.</p>
+<div class="row"><button>Speichern</button><button id="nokey" class="plain" type="button">Abbrechen</button></div>
+</form></dialog>
+<script src="config.js?v=3"></script>
+<script src="brain.js?v=3"></script>
+<script src="app.js?v=3"></script>
+</body>
+</html>
