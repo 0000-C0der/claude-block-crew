@@ -483,6 +483,8 @@ def main():
         """A session block as a row in gold dollars (no GLD ratio)."""
         res = e.get("result")
         status = e.get("status") or "no-data"
+        if "holiday" in str(e.get("reason")):
+            status = e["reason"]
         sigs = e.get("signals") or []
         if res and status != "triggered":
             word = {"target": "TP hit", "stop": "SL hit", "close": "closed at session end"}[res["outcome"]]

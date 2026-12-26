@@ -134,11 +134,12 @@ def run(st, bars, now, prev=None):
     """The research block for page/trading.json. `prev`: the last published one (reused the same day
     and on weekends)."""
     import europe as E
+    from spot import holiday
     utc = datetime.datetime.fromtimestamp(now, datetime.timezone.utc)
     day = utc.date().isoformat()
-    if utc.weekday() > 4:
+    if utc.weekday() > 4 or holiday(utc.date()):
         keep = dict(prev or {}, status="resting")
-        keep["reason"] = "the research team works Monday to Friday"
+        keep["reason"] = "the research team works Monday to Friday" if utc.weekday() > 4 else "market holiday"
         return keep
     if prev and prev.get("day") == day and prev.get("status") == "done" and prev.get("source") == E.SOURCE["name"]:
         return prev
@@ -171,6 +172,6 @@ def crew_lines(rb):
         else:
             line += "none beat the plain method"
         if rb.get("status") == "resting":
-            line += " · resting until Monday"
+            line += " · resting today (market holiday)" if rb.get("reason") == "market holiday" else " · resting until Monday"
         out[k] = line
     return out

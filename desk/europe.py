@@ -34,6 +34,7 @@ from zoneinfo import ZoneInfo
 
 import smc
 from lab import search
+from spot import shut
 from learn import EXITS, advice, learn, protect, re_step, re_watch, stop_R
 
 OR_BARS = 3
@@ -130,7 +131,7 @@ def sessions(bars, upto, S=LONDON):
         if t % 300 or t + 300 > upto:  # only whole, finished 5-minute bars (Yahoo appends a partial one)
             continue
         d = datetime.datetime.fromtimestamp(t, S["zone"])
-        if d.weekday() > 4 and not S.get("all_days"):
+        if not S.get("all_days") and (d.weekday() > 4 or shut(t)):  # weekends and market holidays
             continue
         i = ((d.hour - S["open"][0]) * 60 + d.minute - S["open"][1]) // 5
         if 0 <= i < S["bars"]:
@@ -385,6 +386,8 @@ def session_desk(S, st, now_utc=None, bars=None):
             "source": S.get("source", SOURCE["name"])}
     if ln.weekday() > 4 and not S.get("all_days"):
         return dict(base, status="no-data", reason="weekend")
+    if not S.get("all_days") and shut(ln.replace(hour=S["open"][0], minute=S["open"][1], second=0, microsecond=0).timestamp()):
+        return dict(base, status="no-data", reason="market holiday, gold is closed")
     if S.get("weekend_only") and ln.weekday() < 5:
         return dict(base, status="no-data", reason="weekdays belong to the gold teams")
     try:
