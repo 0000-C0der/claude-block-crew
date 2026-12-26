@@ -55,6 +55,8 @@ The **Desks** overview shows each team's gold price, whether it's waiting, betwe
 
 **Practice only.** Nothing here is connected to a broker, so no real money can move. Prices are free, delayed and unofficial. The odds are a simulation, not a prediction. Most day traders lose money. Not financial advice.
 
+**Strategy tests.** The *Strategy tests* box shows trading rules that were tried on past prices, each with its result, a comparison with just holding the coin, a month-by-month curve and the kinds of market in which it won or lost. *+ Test a new idea* takes a rule in plain words, shows for free what would be tested, and runs it only after a second tap, through the user's own Text to Quant connector. Its free plan has 5 tests in all, crypto only, on 1-hour candles or longer. Results are saved in the app's private `tests` collection, and the agents can talk about them in the chat. A test never places a trade and never changes a desk setting. The first saved test (a Bitcoin breakout of the 08:00 UTC hour, three years, 1,014 trades) lost 81%.
+
 ## German time and the second gold price
 
 Every time in the app is shown in German time (Europe/Berlin), whatever the device is set to. The
