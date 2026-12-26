@@ -356,6 +356,23 @@ body{background:radial-gradient(1100px 600px at 90% -10%,#b45cff14,transparent 6
 .tl .o{border:2px solid var(--ok);background:#b45cff14;box-shadow:0 0 18px #b45cff40}.tl .o em{color:var(--ok)}
 .sgl.hot{border-color:var(--ok);background:#b45cff10;box-shadow:0 0 18px #b45cff30}.sgl.hot span{color:var(--ink)}
 @media (prefers-reduced-motion:reduce){.live{animation:none}}
+/* strategy tests on past prices (Text to Quant) */
+.lab textarea{width:100%;box-sizing:border-box;min-height:96px;font:500 16px/1.4 Inter,sans-serif;color:var(--ink);background:#000000cc;border:1px solid var(--line);border-radius:12px;padding:10px 12px;resize:vertical}
+.lab textarea:focus{outline:2px solid var(--holo);outline-offset:1px}
+.lab label.q{display:block;font:600 14px Inter,sans-serif;color:var(--ink);margin:0 0 6px}
+.lab .bt{border:1px solid #ffffff14;border-left:3px solid var(--bad);border-radius:14px;background:#ffffff06;margin:0 0 10px}.lab .bt.good{border-left-color:var(--ok)}.lab .bt.thin{border-left-color:var(--mute)}
+.lab .bth{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:12px 14px;min-height:44px;cursor:pointer}
+.lab .bth:focus-visible{outline:2px solid var(--ok);outline-offset:2px;border-radius:14px}
+.lab .bth span{min-width:0;font:600 15px/1.3 Sora,sans-serif;color:var(--ink);overflow-wrap:anywhere}.lab .bth small{display:block;font:500 13px Inter,sans-serif;color:var(--mute);margin-top:2px}
+.lab .bth b{flex:none;font:700 18px Sora,sans-serif}
+.lab .btb{padding:0 14px 14px}.lab .btb>p{margin:0 0 10px;font-size:15px;line-height:1.45}
+.lab .kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:8px;margin:0 0 12px}.lab .kv div{padding:8px 10px;border-radius:12px;background:#ffffff08;font-size:13px;color:var(--mute)}.lab .kv b{display:block;font:700 16px Sora,sans-serif;color:var(--ink)}.lab .kv b.up{color:var(--ok)}.lab .kv b.down{color:var(--bad)}
+.lab .btb svg{display:block;width:100%;height:auto;margin:0 0 4px}.lab svg text{font:600 12px Inter,sans-serif;fill:#b9a3c8}
+.lab .rg{list-style:none;margin:0 0 12px;padding:0}.lab .rg li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid #ffffff12;font-size:14px}.lab .rg small{color:var(--mute)}
+.lab .row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0;align-items:center}.lab .row a.btn{display:inline-flex;align-items:center;text-decoration:none}
+.lab .chk{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:12px 0 0}.lab .chk h3{font:700 15px Sora,sans-serif;margin:0 0 8px}.lab .chk ul{margin:0;padding:0 0 0 18px;font-size:15px;line-height:1.5}.lab .chk .wn{color:#ff8ad8}
+.lab details{margin:10px 0 0;font-size:14px;color:var(--mute)}.lab summary{cursor:pointer;min-height:32px}.lab pre{white-space:pre-wrap;overflow-wrap:anywhere;font:500 13px/1.45 Inter,sans-serif;margin:6px 0 0}
+.lab .msg2{margin:10px 0 0;font-size:15px}.lab .msg2.er{color:#ff8ad8}
 </style>
 </head>
 <body>
@@ -388,6 +405,10 @@ body{background:radial-gradient(1100px 600px at 90% -10%,#b45cff14,transparent 6
   <section class="win bank" id="bank" aria-label="Your practice account"></section>
   <section class="win" id="props" aria-label="Trade signals from the agents"></section>
   <section class="win wkd" id="wkd" aria-label="The Weekend team: Bitcoin" hidden></section>
+  <section class="win lab" id="lab" aria-label="Strategy tests on past prices">
+    <div class="wh"><h2>Strategy tests</h2><span>rules tried on past prices</span></div>
+    <div id="lablist"></div><div id="labform" style="margin-top:12px"></div>
+  </section>
   <section class="win alltr" id="alltr" aria-label="All your trades, simplified" hidden></section>
   <section class="win" id="own" aria-label="My own trade" hidden></section>
   <button type="button" class="sigbar" id="sigbar" hidden></button>
@@ -1216,7 +1237,8 @@ function factSheet(){const now=new Date(),tz=z=>now.toLocaleTimeString('en-GB',{
     `Gold ${goldOpen()?'is trading':'is closed'}; price now ${px!=null?usd(px):'unknown'}${LG?' (live spot)':' (from the last desk run)'}. Desk run data is ${age==null?'missing':age+' minutes old'}.`,
     ...GOLDS.map(teamFacts),
     (T=>`Tokyo team's own practice account (Tokyo trades only, not in the main balance): balance ${usd(T.start+T.net)}, today ${money(T.day)}, ${T.done.length} closed trades (${T.win.length} won, ${T.loss.length} lost), ${T.open.length} open.`)(bankStats('tokyo')),
-    `User's main practice account (all trades except Tokyo's): balance ${usd(B.start+B.net)}, today ${money(B.day)}, profits ${money(B.prof)}, losses ${money(B.lost)}, ${B.done.length} closed trades (${B.win.length} won, ${B.loss.length} lost), ${B.open.length} open.`].join('\n');}
+    `User's main practice account (all trades except Tokyo's): balance ${usd(B.start+B.net)}, today ${money(B.day)}, profits ${money(B.prof)}, losses ${money(B.lost)}, ${B.done.length} closed trades (${B.win.length} won, ${B.loss.length} lost), ${B.open.length} open.`,
+    `Strategy tests on past prices (Text to Quant; separate from the desk's own 60-day record; none covers gold unless it says so): ${testFacts()}`].join('\n');}
 function checkNums(reply,known){ // gold prices the agent quotes must be in the data the app gave it
   const have=(String(known).match(/\d[\d,]*\.?\d*/g)||[]).map(v=>+v.replace(/,/g,'')).filter(v=>v>=1000&&v<100000);
   const said=(String(reply).match(/\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d{4,5}(?:\.\d+)?/g)||[]).map(v=>+v.replace(/,/g,'')).filter(v=>v>=1000&&v<100000);
@@ -1674,7 +1696,7 @@ function drawWeekend(){
     ${WAG.map(a=>`<p class="wka"><b style="color:${a.c}">${a.k}</b> <small>${a.role}</small> ${esc(cr[a.k]||'–')}</p>`).join('')}
     ${rows?`<ul class="wks">${rows}</ul>`:''}
     <div class="wkc">${wkSvg(w.candles,640,150)}</div>
-    <p class="note">${cd.n?`Last 60 days: ${cd.n} signals, ${Math.round(cd.win_rate*100)}% won, ${cd.avg_R>0?'+':''}${(+cd.avg_R).toFixed(2)}R a trade. `:''}Practice only. Bitcoin CFDs need 50% margin, so trades are small; tracked by the desk, apart from your gold account.</p>`;}
+    <p class="note">${cd.n?`Last 60 days: ${cd.n} signals, ${Math.round(cd.win_rate*100)}% won, ${cd.avg_R>0?'+':''}${(+cd.avg_R).toFixed(2)}R a trade. A similar rule lost money over 3 years, see Strategy tests. `:''}Practice only. Bitcoin CFDs need 50% margin, so trades are small; tracked by the desk, apart from your gold account.</p>`;}
 function wkRow(list){const w=RAW.weekend,s=w&&w.session;if(!s)return list; // the Weekend team's desk row, next to the gold rows
   return list.concat([{...s,sym:WK,session:'Weekend',_wk:1,_cfd:1,price:w.price,price_time:w.price_time,cfd:{candles:w.candles,price:w.price,price_time:w.price_time}}]);}
 function draw(d){
@@ -1698,6 +1720,136 @@ function nyClock(){
     :mcp&&LGerr?`<span class="age old">live gold off: ${esc(LGerr)}</span>`:'';
   $('mkt').innerHTML=`<span>Gold ${gold?'<span class="up">● open</span>':'○ closed'} · US stocks ${open?'<span class="up">● open</span>':'○ closed'} · German time <b>${tm(d)}</b></span>${live}${ago?`<span class="age${!LG&&age>75&&gold?' old':''}">signals checked ${ago}</span>`:''}${mcp?`<button class="rf" id="rf" type="button" aria-label="Fetch live gold now and start a desk run"${busy?' disabled':''}>${busy?'fetching…':'⟳ live'}</button>`:''}`;
 }
+
+/* ---------- strategy tests: rules tried on past prices with the Text to Quant connector (practice only, never places a trade) ----------
+   Saved in the app's `tests` collection. Checking a rule is a free preview; only "Run the test" uses up one of the account's tests. */
+const TQ='TEXT TO QUANT';
+const BT0={id:'98532702-df14-45c1-9f21-db9394abf3f8',seed:1,at:1798237550000,name:'Bitcoin breakout of the 08:00 UTC hour',
+  q:'Bitcoin, 1-hour candles, every day. The range is the high and low of 08:00 to 09:00 UTC. Buy when an hour closes above it, sell short when an hour closes below it, until 20:00 UTC, at most one trade a day. Stop at the other side of the range, target 2R, everything closed at 21:00 UTC. Fees 0.05% and slippage 0.02% per side.',
+  near:'Similar to the Weekend team\'s rule, but not the same: that one uses a 15-minute range and 5-minute candles.',
+  asset:'BTCUSDT',tf:'1h',from:'2023-12-25',to:'2026-12-25',ret:-80.82,dd:81.8,win:33.04,n:1014,R:-0.28,grade:'F',hold:16.08,wf:[0,6],
+  blocks:[['Trend Up',21951.69,158],['Trend Down',10224.59,136],['Quiet Range',-74122.76,374],['Volatile Chop',-38339.38,345]],
+  m0:'2023-12',m:[-0.77,-4.56,-3.71,-3.16,-3.47,-8.18,-0.92,4.6,-12.82,-11.59,-4.11,-8.62,-11.36,-3.35,-0.76,-6.12,-6.28,-8.53,-6.54,-4.19,-5.06,-5.96,-3.14,-2.47,-2.88,-7.39,7.88,-12.66,-6.62,-4,-4.42,-1.27,0.02,-1.84,-2.05,-3.85,2.24]};
+const BTEX=[['Follow the trend','Buy BTCUSDT on the 4h when EMA(50) crosses above EMA(200), sell when EMA(50) crosses below EMA(200), stop loss 5%, over the last 3 years, risk 1% of equity per trade, fees 0.05%, slippage 0.02%.'],
+  ['Buy the dip','Buy BTCUSDT on the 4h when RSI(14) crosses above 30 and the price is above EMA(200), take profit 6%, stop loss 3%, over the last 3 years, risk 1% of equity per trade, fees 0.05%, slippage 0.02%.'],
+  ['Daily breakout','Buy BTCUSDT on the 1d when the close is above the highest high of the previous 20 days, sell when the close is below the lowest low of the previous 10 days, stop loss 8%, over the last 3 years, risk 1% of equity per trade, fees 0.05%, slippage 0.02%.']];
+let TESTS=[],BTO='',BF={open:false,text:'',busy:'',err:'',ok:'',use:null,chk:null};
+const btAll=()=>{const s=TESTS.filter(t=>t.id!==BT0.id).sort((a,b)=>(+b.at||0)-(+a.at||0));return s.concat([BT0]);};
+const btN=v=>v!=null&&v!==''&&isFinite(+v)?+v:null;
+const btP=v=>btN(v)==null?'–':(v>0?'+':v<0?'−':'')+Math.abs(+v).toFixed(Math.abs(v)<10?1:0)+'%';
+const btR=v=>btN(v)==null?'–':(v>0?'+':v<0?'−':'')+Math.abs(+v).toFixed(2)+'R';
+const btC=v=>v>0?'up':v<0?'down':'';
+const btCoin=a=>({BTCUSDT:'Bitcoin',ETHUSDT:'Ether',SOLUSDT:'Solana'}[a]||String(a||'').replace(/USDT$/,''));
+const btTf=t=>({'1h':'1-hour','4h':'4-hour','1d':'1-day','1w':'1-week'}[t]||t||'?')+' candles';
+const btDay=d=>{const x=new Date(String(d)+'T12:00:00Z');return isNaN(x)?'?':x.toLocaleDateString('en-GB',{month:'short',year:'numeric',timeZone:'UTC'});};
+function btSay(t){const n=+t.n||0;
+  if(n<30)return ['thin',`Only ${n} trade${n===1?'':'s'}, so this proves nothing either way.`];
+  if(!(t.ret>0))return ['bad','This rule lost money on past prices. Don\'t trade it as it is.'];
+  if(btN(t.hold)!=null&&t.ret<t.hold)return ['thin','It made money, but less than simply holding the coin.'];
+  if(t.wf&&t.wf[1]&&t.wf[0]<t.wf[1]*.6)return ['thin',`It made money overall, but only in ${t.wf[0]} of ${t.wf[1]} periods, so luck may play a part.`];
+  return ['good','It did well on past prices. That is a lead to watch on practice money, not proof.'];}
+function btSvg(t){const m=(t.m||[]).map(Number).filter(isFinite);if(m.length<2)return '';
+  let v=100;const p=[100];m.forEach(x=>{v*=1+x/100;p.push(v);});
+  const W=Math.max(260,Math.min(1080,(($('lablist')||{}).clientWidth||640)-34)),H=W<500?170:220,L=48,B=24,T=10,hi=Math.max(...p,105),lo=Math.min(...p,95),pad=(hi-lo)*.05,x=i=>L+i/(p.length-1)*(W-L-12),y=q=>T+(hi+pad-q)/(hi-lo+2*pad)*(H-T-B);
+  const up=v>=100,c=up?'#b45cff':'#ff3bc1',d=p.map((q,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(q).toFixed(1)).join('');
+  const raw=(hi-lo)/3,step=[5,10,20,25,50,100,200,500,1000,5000].find(s=>s>=raw)||10000,tk=[];for(let q=Math.ceil(lo/step)*step;q<=hi;q+=step)tk.push(q);
+  const [y0,m0]=String(t.m0||'').split('-').map(Number),lab=i=>{const z=new Date(Date.UTC(y0,m0-1+Math.max(0,i-1),1));return isNaN(z)?'':z.toLocaleDateString('en-GB',{month:'short',year:'2-digit',timeZone:'UTC'});};
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="What 100 dollars became, month by month: ${Math.round(v)} dollars at the end">${tk.map(q=>`<line x1="${L}" x2="${W-12}" y1="${y(q).toFixed(1)}" y2="${y(q).toFixed(1)}" stroke="${q===100?'#ffffff55':'#ffffff14'}"${q===100?' stroke-dasharray="4 4"':''}/><text x="${L-8}" y="${(y(q)+4).toFixed(1)}" text-anchor="end">$${q}</text>`).join('')}
+   <path d="${d}L${x(p.length-1).toFixed(1)} ${y(lo-pad).toFixed(1)}L${L} ${y(lo-pad).toFixed(1)}Z" fill="${c}" opacity=".14"/><path d="${d}" fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round"/><circle cx="${x(p.length-1).toFixed(1)}" cy="${y(v).toFixed(1)}" r="4.5" fill="${c}"/>
+   ${[0,Math.floor((p.length-1)/2),p.length-1].map((i,k)=>`<text x="${x(i).toFixed(1)}" y="${H-6}" text-anchor="${['start','middle','end'][k]}">${esc(lab(i))}</text>`).join('')}</svg><p class="note" style="font-size:13px;margin:0 0 12px">What $100 became, month by month</p>`;}
+const BLK={'Trend Up':'Rising strongly','Trend Down':'Falling strongly','Quiet Range':'Quiet days','Volatile Chop':'Wild, no direction'};
+function btCard(t){const [k,say]=btSay(t),on=BTO===t.id,id=esc(t.id);
+  const bl=(t.blocks||[]).filter(b=>Array.isArray(b)&&btN(b[1])!=null);
+  return `<div class="bt ${k}"><button type="button" class="bth" data-bt="${id}" aria-expanded="${on}"><span>${esc(t.name||'Test')}<small>${esc(btCoin(t.asset))} · ${esc(btTf(t.tf))} · ${esc(btDay(t.from))} to ${esc(btDay(t.to))}</small></span><b class="${btC(t.ret)}">${btP(t.ret)}</b></button>
+   ${on?`<div class="btb"><p><b>${esc(say)}</b></p>
+    <div class="kv"><div><b class="${btC(t.ret)}">${btP(t.ret)}</b>result</div><div><b class="${btC(t.hold)}">${btP(t.hold)}</b>just holding</div><div><b>${(+t.n||0).toLocaleString('en-US')}</b>trades</div><div><b>${btN(t.win)==null?'–':Math.round(t.win)+'%'}</b>won</div><div><b class="${btC(t.R)}">${btR(t.R)}</b>average trade</div><div><b>${btN(t.dd)==null?'–':'−'+Math.abs(t.dd).toFixed(0)+'%'}</b>worst drop</div></div>
+    ${btSvg(t)}
+    ${bl.length?`<h3 class="sub">Where it won and lost</h3><ul class="rg">${bl.map(b=>`<li><span>${esc(BLK[b[0]]||b[0])} <small>${+b[2]||0} trades</small></span><b class="${btC(+b[1])}">${+b[1]>0?'won':'lost'}</b></li>`).join('')}</ul>`:''}
+    ${t.wf&&t.wf[1]?`<p class="note">Made money in ${+t.wf[0]||0} of ${+t.wf[1]} time periods. Grade ${esc(t.grade||'–')}.</p>`:''}
+    ${t.near?`<p class="note" style="margin-top:8px">${esc(t.near)}</p>`:''}
+    <details><summary>The rule that was tested</summary><pre>${esc(t.q||'')}</pre></details>
+    <div class="row">${/^[0-9a-f-]{36}$/.test(t.id)?`<a class="btn" target="_blank" rel="noopener" href="https://www.texttoquant.com/studio?backtestId=${id}">Open full chart</a>`:''}${t.seed||!db?'':`<button type="button" class="btn${armed('bt:'+t.id)?' armed':''}" data-btdel="${id}">${armed('bt:'+t.id)?'Tap again to remove':'Remove'}</button>`}</div></div>`:''}</div>`;}
+function drawTests(){const el=$('lablist');if(el)el.innerHTML=btAll().map(btCard).join('');}
+function btLines(p){ // the checked rule in plain words
+  const xs=p.exitConditions||[],en=p.entryConditions||[],stop=xs.some(x=>/stop/.test(x.type||'')),tp=xs.find(x=>/profit|target/.test(x.type||'')),dir=[...new Set(en.map(x=>x.direction||'long'))],tc=p.timeConstraint||{},ps=p.positionSize||{};
+  const out=[`Market: ${btCoin(p.asset)}, ${btTf(p.timeframe)}`,`Period: ${btDay(tc.startDate)} to ${btDay(tc.endDate)}`,`Direction: ${dir.includes('long')&&dir.includes('short')?'buys and sells':dir[0]==='short'?'sells only':'buys only'}`,`Stop loss: ${stop?'yes':'none'}`,`Target: ${tp?(tp.riskRewardRatio?tp.riskRewardRatio+' times the risk':'yes'):'none'}`];
+  if(ps.type==='risk_amount')out.push(`Risk: ${ps.value}% of the account per trade`);
+  const c=(+p.feesPct||0)+(+p.slippage||0);out.push(c?`Costs: ${(c*100).toFixed(2)}% per buy or sell`:'Costs: none');return out;}
+function btWarn(p,use){const w=[],xs=p.exitConditions||[];let stop=0;
+  if(!(p.entryConditions||[]).length){w.push('I could not find when to buy or sell. Say it more exactly.');stop=1;}
+  if(!xs.length&&!p.exitAtTimeOfDay){w.push('The rule never says when to close a trade.');stop=1;}
+  const cls=use&&use.marketData&&use.marketData.assetClasses;if(p.assetClass&&cls&&!cls.includes(p.assetClass)){w.push('Your plan only tests crypto. Gold needs a paid plan.');stop=1;}
+  const tf=use&&use.allowedTimeframes;if(tf&&!tf.includes(p.timeframe)){w.push(`Your plan can't test ${btTf(p.timeframe)}. Use ${tf.map(t=>btTf(t).replace(' candles','')).join(', ')}.`);stop=1;}
+  if(!xs.some(x=>/stop/.test(x.type||'')))w.push('There is no stop loss, so single losses can get big.');
+  if(!(+p.feesPct)&&!(+p.slippage))w.push('No costs are included, so real results would be worse.');
+  (p.clarificationsNeeded||[]).slice(0,3).forEach(c=>w.push(typeof c==='string'?c:c&&(c.question||c.message)||'Something in the rule is unclear.'));
+  return {w,stop};}
+function drawLabForm(){const el=$('labform');if(!el)return;
+  if(!mcp||!db){el.innerHTML='<p class="note">New tests work in the app version, with the Text to Quant connector.</p>';return;}
+  if(!BF.open){el.innerHTML=`<button type="button" class="btn main" data-lab="open">+ Test a new idea</button>${BF.ok?`<p class="msg2" role="status">${esc(BF.ok)}</p>`:''}`;return;}
+  const left=BF.use?+BF.use.backtestsRemaining||0:null,c=BF.chk,b=BF.busy,wn=c?btWarn(c.p,BF.use):null;
+  el.innerHTML=`<label class="q" for="labq">Describe your rule: which coin, when to buy or sell, stop and target</label>
+   <textarea id="labq" maxlength="1500" placeholder="Buy Bitcoin on 4-hour candles when…"${b?' disabled':''}>${esc(BF.text)}</textarea>
+   <div class="chips" style="margin:8px 0 0"><span class="lab">Or start from an example</span>${BTEX.map((x,i)=>`<button type="button" class="chip" data-labex="${i}"${b?' disabled':''}>${esc(x[0])}</button>`).join('')}</div>
+   ${c?`<div class="chk"><h3>This is what will be tested</h3><ul>${btLines(c.p).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${wn.w.map(x=>`<p class="msg2 wn">${esc(x)}</p>`).join('')}${c.say?`<details><summary>The exact rule</summary><pre>${esc(c.say)}</pre></details>`:''}</div>`:''}
+   <div class="row">${c&&!wn.stop?`<button type="button" class="btn main" data-lab="run"${b||left===0?' disabled':''}>${b==='run'?'Testing… up to 2 minutes':left===0?'No tests left':`Run the test${left!=null?` (uses 1 of ${left})`:''}`}</button>`:`<button type="button" class="btn main" data-lab="check"${b?' disabled':''}>${b==='check'?'Checking…':'Check my rule'}</button>`}<button type="button" class="btn" data-lab="close"${b?' disabled':''}>Cancel</button></div>
+   ${BF.err?`<p class="msg2 er" role="alert">${esc(BF.err)}</p>`:''}
+   <p class="note" style="margin-top:10px;font-size:14px">${left!=null?`${left} test${left===1?'':'s'} left. `:''}The free plan tests crypto only, on 1-hour candles or longer. A test never places a trade.</p>`;}
+const btErr=e=>{const c=e&&e.code;return c==='server_not_connected'?'Text to Quant is not connected. Add it in Claude under Settings → Connectors.':c==='needs_reauth'?'Text to Quant needs a new sign-in: Claude, Settings → Connectors.':['approval_required','not_granted','not_in_manifest','blocked_by_policy','capability_disabled'].includes(c)?'This app may not use Text to Quant yet. Tap again and choose Allow.':c==='rate_limited'?'Too many requests. Try again in a minute.':'That did not work'+(e&&e.message?': '+String(e.message).slice(0,180):'. Try again.');};
+async function tq(tool,input){const r=await mcp.callTool(TQ,tool,input||{});let v=r&&r.payload;
+  const c=[v,...(((r&&r.content)||(r&&r.result&&r.result.content)||[]).map(x=>x&&x.text))];
+  for(const x of c){if(x&&typeof x==='object')return x;if(typeof x==='string'){try{const j=JSON.parse(x);if(j&&typeof j==='object')return j;}catch(_){}}}
+  throw {message:typeof v==='string'&&v?v:'no readable answer from Text to Quant'};}
+function btFix(p){ // buys and sells in one rule: make them two separate set-ups, or the test would wait for both at once
+  p={...p};const en=p.entryConditions||[],d=x=>x.direction==='short'?1:0;
+  if(en.some(x=>d(x))&&en.some(x=>!d(x))&&!en.some(x=>x.recipeIndex!=null)){
+    p.entryConditions=en.map(x=>{const y={...x,recipeIndex:d(x)};delete y.logical_operator;return y;});delete p.parseSignature;delete p.parserProvenance;}
+  return p;}
+async function labCheck(){const q=BF.text.trim();if(q.length<15){BF.err='Write your rule in one or two sentences first.';return drawLabForm();}
+  Object.assign(BF,{busy:'check',err:'',chk:null});drawLabForm();
+  try{if(!BF.use)BF.use=await tq('get_usage');
+    let p=await tq('parse_strategy',{query:q});if(p.data&&p.data.entryConditions)p=p.data;
+    if(p.error||!p.entryConditions)throw {message:String((p.error&&p.error.message)||p.error||p.message||'the rule was not understood')};
+    p=btFix(p);let say='';try{say=String((await tq('explain_parse',{parsedQuery:p})).summary||'');}catch(_){}
+    if(BF.text.trim()===q)BF.chk={p,say,q,key:'crew-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,8)};
+  }catch(e){BF.err=btErr(e);}
+  BF.busy='';drawLabForm();}
+function btDoc(r,q){const rep=r.report||{},f=rep.performance||{},bm=rep.benchmark||{},wf=rep.walkForward||{},n1=v=>btN(v)==null?null:+(+v).toFixed(2);
+  return {name:q.length>70?q.slice(0,67).trim()+'…':q,q,at:Date.now(),asset:String(r.asset||(r.assets||[])[0]||''),tf:String(r.timeframe||''),from:String(r.start_date||'').slice(0,10),to:String(r.end_date||'').slice(0,10),
+    ret:n1(r.total_return??f.totalReturnPct),dd:n1(Math.abs(r.max_drawdown??f.maxDrawdownPct)),win:n1(r.win_rate??f.winRatePct),n:+(r.total_trades??f.trades)||0,R:n1(f.expectancyR),grade:String(r.grade||(rep.grade||{}).grade||''),hold:n1(bm.buyAndHoldReturnPct),
+    wf:btN(wf.windowCount)?[+wf.profitableWindows||0,+wf.windowCount]:null,blocks:null,m0:'',m:null,_b:((rep.regimes||{}).blocks||[]).slice(0,6).map(b=>[String(b.label||''),n1(b.netProfit),+b.trades||0])};}
+async function btMonths(run){const g=await tq('get_backtest_data',{runId:run,dataset:'monthly_returns',granularity:'month'}),m=[];let m0='';
+  for(const row of g.rows||[])(row.cells||[]).forEach((v,i)=>{if(btN(v)==null)return;if(!m0)m0=row.label+'-'+String(i+1).padStart(2,'0');m.push(+v);});return {m0,m:m.slice(0,240)};}
+async function labRun(){const c=BF.chk;if(!c||BF.busy)return;
+  Object.assign(BF,{busy:'run',err:''});drawLabForm();
+  try{let r=null;
+    try{r=await tq('run_backtest',{parsedQuery:{...c.p,originalQuery:c.q},query:c.q,idempotencyKey:c.key});}
+    catch(e){ // a slow answer: the run may still have been saved there, so look before saying it failed
+      if(['server_not_connected','needs_reauth','approval_required','not_granted','not_in_manifest','rate_limited'].includes(e&&e.code))throw e;
+      for(let i=0;i<4&&!r;i++){await new Promise(z=>setTimeout(z,8000));
+        try{const l=await tq('list_backtests',{limit:5}),h=(l.results||[]).find(x=>x.originalQuery===c.q&&x.status==='completed'&&Date.parse(x.created_at)>Date.now()-900000);if(h)r=await tq('get_backtest',{id:h.id});}catch(_){}}
+      if(!r)throw e;}
+    if(!/^[0-9a-f-]{36}$/.test(String(r.id))||btN(r.total_return)==null)throw {message:String((r.error&&r.error.message)||r.error||r.message||'the test gave no result')};
+    const d=btDoc(r,c.q);
+    if(r.run_id)try{Object.assign(d,await btMonths(r.run_id));}catch(_){}
+    d.blocks=d._b.map(b=>({l:b[0],p:b[1],n:b[2]}));delete d._b; // the database keeps no lists inside lists
+    d.wf=d.wf?{w:d.wf[0],n:d.wf[1]}:null;
+    let kept=true;try{await db.doc('tests/'+r.id).set(d);}catch(_){kept=false;TESTS=TESTS.concat([btIn(r.id,d)]);}
+    BTO=r.id;Object.assign(BF,{open:false,text:'',chk:null,use:null,ok:kept?'Test finished and saved. It is open above.':'Test finished, but it could not be saved here. It is still in your Text to Quant account.'});drawTests();
+  }catch(e){BF.err=btErr(e)+' Trying again does not use a second test.';BF.use=null;try{BF.use=await tq('get_usage');}catch(_){}}
+  BF.busy='';drawLabForm();}
+const btIn=(id,v)=>({...v,id,seed:0,blocks:(v.blocks||[]).map(b=>[b.l,b.p,b.n]),wf:v.wf?[v.wf.w,v.wf.n]:null});
+function testsIn(docs){TESTS=docs.map(x=>btIn(x.id,x.data()||{}));drawTests();}
+function testFacts(){return btAll().slice(0,6).map(t=>`"${t.name}" (${btCoin(t.asset)}, ${btTf(t.tf)}, ${t.from} to ${t.to}): ${btP(t.ret)} against ${btP(t.hold)} for just holding, ${t.n} trades, ${btN(t.win)==null?'?':Math.round(t.win)}% won, ${btR(t.R)} a trade. ${btSay(t)[1]}${t.near?' '+t.near:''}`).join(' | ');}
+$('lab').addEventListener('input',e=>{if(e.target.id!=='labq')return;BF.text=e.target.value;if(BF.chk||BF.err){const p=e.target.selectionStart;BF.chk=null;BF.err='';drawLabForm();const q=$('labq');q.focus();q.setSelectionRange(p,p);}});
+$('lab').addEventListener('click',e=>{const h=e.target.closest('[data-bt]');if(h){const id=h.dataset.bt;BTO=BTO===id?'':id;drawTests();const n=[...$('lab').querySelectorAll('[data-bt]')].find(x=>x.dataset.bt===id);n&&n.focus({preventScroll:true});return;}
+  const x=e.target.closest('[data-labex]');if(x){Object.assign(BF,{text:BTEX[+x.dataset.labex][1],chk:null,err:''});return drawLabForm();}
+  const dl=e.target.closest('[data-btdel]');if(dl){const id=dl.dataset.btdel;if(arm('bt:'+id,drawTests))db.doc('tests/'+id).delete().catch(()=>{BF.ok='Could not remove the test. Try again.';drawLabForm();});return;}
+  const a=(e.target.closest('[data-lab]')||{dataset:{}}).dataset.lab;if(!a)return;
+  if(a==='open'){Object.assign(BF,{open:true,ok:'',err:''});drawLabForm();$('labq').focus();}
+  else if(a==='close'){Object.assign(BF,{open:false,chk:null,err:''});drawLabForm();}
+  else if(a==='check')labCheck();else if(a==='run')labRun();});
+drawTests();drawLabForm();
 
 /* ---------- events ---------- */
 $('bh').innerHTML=hole();
@@ -1980,7 +2132,7 @@ function briefMaybe(){ // once per opening, as soon as the desk data (and your t
 /* app version only: chat (sample), orders + live data (db), refresh (Claude Code) */
 if(window.claude&&claude.use){
   claude.use('sample').then(s=>{ask=s||false;drawAgent();}).catch(()=>{ask=false;drawAgent();});
-  claude.use('mcp').then(m=>{mcp=m||null;nyClock();if(!m)return;
+  claude.use('mcp').then(m=>{mcp=m||null;nyClock();drawLabForm();if(!m)return;
     let first=true;
     const unwatch=m.watchTool('Twelve Data','get_time_series',{symbol:'XAU/USD',interval:'5min',outputsize:600},ev=>{
       if(ev.type==='data'){const bars=parseLive(ev.result&&ev.result.payload);if(!bars)return;
@@ -1997,6 +2149,7 @@ if(window.claude&&claude.use){
   }).catch(()=>{});
   claude.use('db').then(d=>{
     db=d;if(!d){drawAgent();return;}
+    drawTests();drawLabForm();d.collection('tests').limit(60).onSnapshot(s=>testsIn(s.docs),()=>{});
     d.doc('desk/live').onSnapshot(sn=>{
       try{const x=sn&&(typeof sn.data==='function'?sn.data():sn);if(!x||typeof x.json!=='string')return;
         const n=JSON.parse(x.json);if(!D.updated||String(n.updated)>=String(D.updated)){if(busy&&n.updated!==D.updated)busy=0;draw(n);}}catch(_){}
