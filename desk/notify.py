@@ -109,7 +109,7 @@ def events(old, new, say=None):
             if was and was.get("outcome"):
                 continue
             why = {"target": "reached its target", "stop": "was stopped out"}.get(s["outcome"], "closed at the end of the session")
-            say.append(f"{name}: the {asset} {side(s).lower()} {why}. {spoken(pnl(s, s['exit']))}.")
+            say += [f"The {name} team's {asset} trade {why}.", f"{spoken(pnl(s, s['exit']))}.".capitalize()]
             how = {"target": "TP hit ✅", "stop": "SL hit ❌"}.get(s["outcome"], "closed at session end")
             if s["outcome"] == "stop" and not s.get("R"):
                 how = "stopped at the entry (learned exit) ⚖️"
@@ -129,7 +129,7 @@ def events(old, new, say=None):
         if done and not n.get("trade") and n.get("phase") == "closed" and o.get("phase") != "closed":
             tot = sum(pnl(s, s["exit"]) for s in done)
             totr = sum(s.get("R") or 0 for s in done)
-            say.append(f"{name} is finished for today, with {len(done)} trade{'s' if len(done) != 1 else ''}. Result: {spoken(tot)}.")
+            say += [f"The {name} team is finished for today, with {len(done)} trade{'s' if len(done) != 1 else ''}.", f"The result is {spoken(tot)}."]
             out.append(f"🏁 {name} day: {len(done)} trade{'s' if len(done) != 1 else ''} · {rr(totr)} ({money(tot)})")
     return out
 
@@ -181,7 +181,7 @@ def chats():
 
 def test():
     r = send("Jarvis online. Trading updates will arrive here (practice only).")
-    return r + ", " + send_voice("Jarvis online. I will tell you here how your practice trades are doing.")
+    return r + ", " + send_voice("Jarvis online.\nI will tell you here how your practice trades are doing.")
 
 
 def main():
@@ -219,7 +219,7 @@ def main():
             print("not sent:", type(e).__name__)
         if say:  # the text is already out: a voice problem never costs a message
             try:
-                print(send_voice("Jarvis here. " + " ".join(say)))
+                print(send_voice("\n".join(["Jarvis here."] + say)))
             except Exception as e:
                 print("voice not sent:", type(e).__name__)
     elif say:
