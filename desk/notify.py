@@ -1,4 +1,4 @@
-"""Jatok: short Telegram updates about the practice desk.
+"""Jarvis: short Telegram updates about the practice desk.
 
 Compares the previous page/trading.json (from git HEAD) with the new one and sends a
 message only when something new happened: a new signal, a trade that closed (TP, SL or
@@ -6,8 +6,10 @@ end of session), an open trade that moved by at least half a risk unit since the
 
 Usage: python3 -I desk/notify.py [OLD.json NEW.json] [--dry]
 (no files: git HEAD's page/trading.json vs the current one; desk/embed.py runs it that way)
+       python3 -I desk/notify.py --chats   (chat ids of people who wrote to the bot)
+       python3 -I desk/notify.py --test    (sends one test message)
 Reads TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID from the environment. Without them, or
-with --dry, it only prints the message. It only ever calls sendMessage: it cannot trade.
+with --dry, it only prints the message. It only calls sendMessage and getUpdates: it cannot trade.
 Practice only: nothing here connects to a broker.
 """
 import json
@@ -52,15 +54,21 @@ def key(sess, s):
     return (sess.get("day"), s.get("n"))
 
 
-def load(p):
+def pick(d):
     try:
-        with open(p) as f:
-            d = json.load(f)
         r = dict((d.get("watch") or [{}])[0])
         w = d.get("weekend") or {}
         if w.get("session"):  # the Weekend team's Bitcoin session (desk/crypto.py)
             r["weekend"] = w["session"]
         return r
+    except Exception:
+        return {}
+
+
+def load(p):
+    try:
+        with open(p) as f:
+            return pick(json.load(f))
     except Exception:
         return {}
 
@@ -124,14 +132,36 @@ def send(text):
         return "sent" if json.load(r).get("ok") else "Telegram refused"
 
 
+def chats():
+    """Who has written to the bot: chat ids and first names only, never the messages."""
+    tok = os.environ.get("TELEGRAM_BOT_TOKEN")
+    if not tok:
+        return "no token set"
+    with urllib.request.urlopen(f"https://api.telegram.org/bot{tok}/getUpdates", timeout=20) as r:
+        up = json.load(r).get("result") or []
+    c = {}
+    for u in up:
+        m = u.get("message") or {}
+        if (m.get("chat") or {}).get("type") == "private":
+            c[m["chat"]["id"]] = str(m["chat"].get("first_name", ""))[:40]
+    return json.dumps(c, ensure_ascii=False) if c else "nobody has written to the bot yet"
+
+
 def main():
+    for flag, f in (("--chats", chats), ("--test", lambda: send("Jarvis online. Trading updates will arrive here (practice only)."))):
+        if flag in sys.argv:
+            try:
+                print(f())
+            except Exception as e:  # never print the URL: it holds the token
+                print("failed:", type(e).__name__, getattr(e, "code", ""))
+            return
     a = [x for x in sys.argv[1:] if not x.startswith("--")]
     if not a:  # default: last committed desk data vs the one desk.py just wrote
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         try:
             old = json.loads(subprocess.run(["git", "-C", root, "show", "HEAD:page/trading.json"],
                                             capture_output=True, check=True).stdout)
-            old = (old.get("watch") or [{}])[0]
+            old = pick(old)
         except Exception:
             old = {}
         ev = events(old, load(os.path.join(root, "page", "trading.json")))
@@ -140,9 +170,9 @@ def main():
     else:
         sys.exit(__doc__)
     if not ev:
-        print("Jatok: nothing new")
+        print("Jarvis: nothing new")
         return
-    text = "Jatok · practice\n" + "\n".join(ev)
+    text = "Jarvis · practice\n" + "\n".join(ev)
     print(text)
     if "--dry" not in sys.argv:
         try:
