@@ -152,7 +152,7 @@ $('ask').onsubmit=e=>{e.preventDefault();const A=act(),t=$('q').value.trim();
  hush();$('q').value='';A.ask(t);SND.tick();quick();};
 function quick(){clearInterval(fast);let idle=0;fast=setInterval(()=>{H=pull('home')||H;talkDraw();energy();if(!H||!H.now&&!H.reading){if(++idle>12)clearInterval(fast);}else idle=0;},110);}
 const energy=()=>CORE.set({energy:speaking||H&&H.reading?1:H&&H.now?.6:0});
-const hush=()=>{speaking=false;try{tts&&Promise.resolve(tts.stop()).catch(()=>{});}catch(_){}try{speechSynthesis.cancel();}catch(_){}energy();};
+const hush=all=>{const was=all||speaking||H&&H.reading;speaking=false;try{was&&tts&&Promise.resolve(tts.stop()).catch(()=>{});}catch(_){}try{speechSynthesis.cancel();}catch(_){}energy();};
 document.addEventListener('click',async e=>{const g=e.target.closest('[data-go]');if(g)return go(g.dataset.go,g.dataset.id);
  if(e.target.id==='replay')return brief();
  if(e.target.id==='again'){const A=act();A&&A.again();return quick();}
@@ -201,7 +201,7 @@ let telling=null;
 async function brief(){if(telling)return;if(view!=='deck'){go('deck');await wait(700);}
  const B=document.body,L=parts();let i=-1,end=false,byVoice=false,wake=()=>{},tapped=null;hush();scrollTo(0,0);
  B.classList.add('booting');for(const k in el)el[k].d.classList.remove('in');$('scene').style.setProperty('--sh',sceneH()+'px');$('scene').style.opacity=1;$('scene').hidden=false;$('sc').innerHTML='';$('dots').innerHTML=L.map(()=>'<i></i>').join('');stand('up');requestAnimationFrame(()=>B.classList.add('told'));
- const stopAll=()=>{end=true;hush();wake();};telling={stop:stopAll};$('skip').onclick=e=>{e.stopPropagation();stopAll();};
+ const stopAll=()=>{end=true;hush(true);wake();};telling={stop:stopAll};$('skip').onclick=e=>{e.stopPropagation();stopAll();};
  function show(n){if(n===i||n<i||end)return;i=n;hold(1000);const p=L[n],old=$('sc').lastElementChild,d=document.createElement('div');d.className='ch';d.innerHTML=p.html;
   [...$('dots').children].forEach((x,k)=>x.classList.toggle('y',k<=n));
   if(old){const c=[...old.children];if(calm)old.remove();else{c.forEach((x,k)=>x.animate([{transform:'none',opacity:1},{transform:`translate3d(0,${-140-k*26}px,0) scale(.35)`,opacity:0}],{duration:420,delay:(c.length-1-k)*28,easing:'cubic-bezier(.55,0,.85,.35)',fill:'both'}));setTimeout(()=>old.remove(),460+c.length*28);}}
@@ -211,26 +211,31 @@ async function brief(){if(telling)return;if(view!=='deck'){go('deck');await wait
  /* reads from part k on; the parts change with the voice. Answers: read, tap (needs a tap first) or none */
  async function read(k){if(!voice||end)return 'none';const began=()=>{if(end)return;byVoice=true;speaking=true;energy();$('tap').hidden=true;wake();};
   if(tts){let off=null;try{if(tts.onLine)off=tts.onLine(x=>{const m=/^p(\d+)$/.exec(x&&x.id||'');if(m){began();show(+m[1]);}});const p=tts.speak(L.slice(k).map((x,q)=>({id:'p'+(k+q),text:x.say})),{language:'en'});await p;return 'read';}
-   catch(e){const c=e&&e.code;if(c==='no_gesture')return 'tap';if(!['unavailable','upstream_error'].includes(c))return 'none';}finally{try{typeof off==='function'&&off();}catch(_){}}}
-  if(!window.speechSynthesis)return 'none';
+   catch(e){const c=e&&e.code;if(c==='no_gesture')return 'tap';if(end||c==='viewer_stopped')return 'none';k=Math.max(k,i);console.warn('voice',c);}finally{try{typeof off==='function'&&off();}catch(_){}}}
+  if(!window.speechSynthesis){note('The voice is not answering right now.');return 'none';}
   return new Promise(r=>{let on=false;const v=speechSynthesis.getVoices(),b=v.find(x=>/en.GB/i.test(x.lang)&&/ryan|george|thomas|daniel|arthur/i.test(x.name))||v.find(x=>/en.GB/i.test(x.lang));
    L.slice(k).forEach((x,q,all)=>{const u=new SpeechSynthesisUtterance(x.say);u.lang='en-GB';if(b)u.voice=b;u.onstart=()=>{on=true;began();show(k+q);};if(q===all.length-1)u.onend=()=>r('read');u.onerror=e=>r(e.error==='not-allowed'?'tap':'none');speechSynthesis.speak(u);});
    setTimeout(()=>{if(!on){speechSynthesis.cancel();r('tap');}},1800);});}
- const spoken=k=>read(k).then(r=>{byVoice=false;speaking=false;energy();if(r==='read'){i=L.length-1;end=true;}else if(r==='tap'&&!end){$('tap').hidden=false;if(!tapped){tapped=e=>{if(e.target.closest('#skip'))return;removeEventListener('pointerup',tapped,true);tapped=null;$('tap').hidden=true;SND.ok();spoken(Math.max(0,i));};addEventListener('pointerup',tapped,true);}}wake();return r;});
+ const spoken=k=>read(k).then(r=>{byVoice=false;speaking=false;energy();if(r==='read'){i=L.length-1;end=true;}else if(r==='tap'&&!end){$('tap').hidden=false;if(!tapped){tapped=e=>{if(e.target.closest('#skip'))return;removeEventListener('click',tapped,true);tapped=null;prime();$('tap').hidden=true;SND.ok();spoken(Math.max(0,i));};addEventListener('click',tapped,true);}}wake();return r;});
  show(0);let first=null;spoken(0).then(r=>{first=r;});for(let t=0;t<45&&!byVoice&&!first&&!end;t++)await wait(100); // the voice needs a moment to begin
  while(!end){if(byVoice){await new Promise(r=>{wake=r;});continue;}
   const ms=i===0?2600:i===L.length-1?1600:2600+Math.min(4,L[i].html.split('class="si').length)*650+(L[i].trades?2200:0);let hit=false;await Promise.race([wait(ms),new Promise(r=>{wake=()=>{hit=true;r();};})]);if(hit||byVoice||end)continue;if(i>=L.length-1)break;show(i+1);}
- end=true;if(tapped)removeEventListener('pointerup',tapped,true);$('tap').hidden=true;await curtain();telling=null;}
+ end=true;if(tapped)removeEventListener('click',tapped,true);$('tap').hidden=true;await curtain();telling=null;}
 async function curtain(){hold(1500);const o=$('sc').lastElementChild;if(o&&!calm)[...o.children].forEach((x,k)=>x.animate([{transform:'none',opacity:1},{transform:`translate3d(0,${-160-k*26}px,0) scale(.3)`,opacity:0}],{duration:420,delay:k*25,easing:'cubic-bezier(.55,0,.85,.35)',fill:'both'}));
  $('scene').style.opacity=0;CORE.pulse();CORE.set({warp:.6});stand('');setTimeout(()=>CORE.set({warp:0}),420);let q=0;for(const k of slim.matches?['pos','today','todos','mail','news','bank','teams','chart']:['today','pos','todos','bank','mail','teams','news','chart'])arrive(k,260+q++*90);
  document.body.classList.remove('booting','told');helloAt=H?H.chat.length:0;hello='Your briefing is done. Ask me anything.';talkDraw();await wait(560);$('scene').hidden=true;$('sc').innerHTML='';for(const k in el)el[k].d.classList.add('in');}
+/* browsers allow sound only after a touch, so with the voice on the first touch is what starts him: then the greeting is heard from its first word */
+const prime=()=>{SND.ready();try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);}catch(_){}}; // also unlocks the phone's own voice, the reserve
+const touched=()=>!!(navigator.userActivation&&navigator.userActivation.hasBeenActive);
+const asleep=()=>new Promise(r=>{const w=$('wake');CORE.set({boot:.3,energy:.15});w.hidden=false;w.focus({preventScroll:true});w.onclick=()=>{prime();w.hidden=true;CORE.pulse();setTimeout(r,90);};});
 async function boot(full){
  if(!full){CORE.set({boot:1,energy:0});document.body.classList.remove('booting');$('boot').remove();return;}
  const checks=[['Core',()=>1],['Trading desk',()=>C&&C.ready],['Practice account',()=>C&&C.mine],['To-dos',()=>H&&H.ready],['Calendar',()=>H&&(H.calReady||H.calErr&&'!')],['Mail',()=>H&&(H.mailReady||H.mailErr&&'!')]];
+ stand('mid');for(const k of ['crew','home'])LAY[k].classList.add('warm'); // drawn once, unseen, so the first change of view is as quick as the next
+ if(voice&&!touched())await asleep();
  let shown=0,snd=SND.power();const unlock=()=>{if(!snd)snd=SND.power();};addEventListener('pointerdown',unlock,{once:true});
  const list=()=>{const h=checks.slice(0,shown).map(([n,f])=>{const v=f();return `<li><span>${n}</span><b class="${v==='!'?'w':''}">${v==='!'?'not available':v?'online':'connecting…'}</b></li>`;}).join('');if($('checks').dataset.h!==h){$('checks').dataset.h=h;$('checks').innerHTML=h;}};
- stand('mid');if(calm)CORE.set({boot:1});else CORE.start(3000);CORE.set({energy:.7});
- for(const k of ['crew','home'])LAY[k].classList.add('warm'); // drawn once, unseen, so the first change of view is as quick as the next
+ if(calm)CORE.set({boot:1});else CORE.start(3000);CORE.set({energy:.7});
  for(let k=0;k<checks.length;k++){await wait(calm?60:430);shown=k+1;list();SND.ping();}
  CORE.set({energy:0});for(let k=0;k<24&&!(C&&C.mine&&H&&H.ready&&(H.calReady||H.calErr)&&H.news!==undefined);k++){await wait(200);list();}
  removeEventListener('pointerdown',unlock);list();await wait(350);for(const k of ['crew','home'])LAY[k].classList.remove('warm');$('boot').style.opacity=0;setTimeout(()=>$('boot').remove(),700);await brief();}
