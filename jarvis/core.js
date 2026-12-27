@@ -102,11 +102,11 @@ function draw(now,dt){const s=dt/1000;
  use(A,bufs.q,2);un(A);gl.drawArrays(gl.TRIANGLES,0,3);
  use(P,bufs.l,4);un(P);gl.uniform1f(P.u.L,1);gl.drawArrays(gl.LINES,0,NL);
  use(P,bufs.p,4);un(P);gl.uniform1f(P.u.L,0);gl.drawArrays(gl.POINTS,0,N);}
-function loop(now){raf=0;if(!S.on||lost)return;const dt=last?now-last:16;last=now;draw(now,Math.min(60,dt));if(S.boot>=1)pace(dt);if(!(S.calm&&S.boot>=1))raf=requestAnimationFrame(loop);}
+function loop(now){raf=0;if(!S.on||lost)return;const dt=last?now-last:16;last=now;const q0=q;draw(now,Math.min(60,dt));if(S.boot>=1)pace(dt);if(q!==q0)draw(now,0);if(!(S.calm&&S.boot>=1))raf=requestAnimationFrame(loop);}
 const wake=()=>{if(!raf&&S.on&&!lost){last=0;n=sum=0;raf=requestAnimationFrame(loop);}};
 init();
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;});cv.addEventListener('webglcontextrestored',()=>{lost=false;init();wake();});
-return m=>{if(m.size){css=m.size;dpr=m.dpr;fit();}
+return m=>{if(m.size){css=m.size;dpr=m.dpr;fit();if(!lost)draw(performance.now(),0);}
  if(m.set){Object.assign(S,m.set);if(m.set.boot>=1)Q.bd=0;}
  if(m.start){S.boot=0;Q.b0=performance.now();Q.bd=m.start;}
  if(m.pulse)Q.k=0;wake();};}

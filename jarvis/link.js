@@ -25,6 +25,6 @@ window.JC=(()=>{
   const got={};
   return {use:n=>got[n]||(got[n]=P.claude.use(n).then(x=>{
     if(!x)return x;const w=wrap(x);
-    if(n==='tts'){Object.defineProperty(w,'soundButton',{value:undefined});Object.defineProperty(w,'onSound',{value:undefined});return w;} // the shell shows the one sound button
+    if(n==='tts'){Object.defineProperty(w,'soundButton',{value:undefined});return w;} // the shell shows the one sound button
     return w;}))};
 })();

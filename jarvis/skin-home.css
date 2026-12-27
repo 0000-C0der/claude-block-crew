@@ -13,7 +13,7 @@ html.in h1{font-size:0;margin:0;flex:1}html.in h1::after{content:"Assistant";fon
 html.in .bx{border-radius:0}
 html.in{background:#02080e}
 html.in #forest{display:none}
-html.in #rainbtn{display:none}
+html.in #rainbtn,html.in #sound{display:none!important}
 html.rest *,html.rest *::before,html.rest *::after{animation-play-state:paused!important}
 html.in *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 html.in .live{animation:none}

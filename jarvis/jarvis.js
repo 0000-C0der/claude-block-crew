@@ -32,7 +32,7 @@ function pill(){const b=document.querySelector('nav [aria-current]'),p=$('pill')
 const rested={};function rest(){for(const k of ['crew','home']){const v=k!==view;if(rested[k]===v)continue;try{const w=win(k),f=k==='crew'?w.JVREST:w.JVA.rest;if(f){f(v);rested[k]=v;}}catch(_){}}}
 function go(v,id){const from=view;
  const jump=()=>{try{if(v==='crew')win(v).JVGO(id||'');if(v==='home')win(v).JVA.go(id||'');}catch(_){}};
- if(v===from){if(v==='deck')scrollTo({top:0,behavior:calm?'auto':'smooth'});else jump();return;}
+ if(v!=='deck')TALK.off();if(v===from){if(v==='deck')scrollTo({top:0,behavior:calm?'auto':'smooth'});else jump();return;}
  view=v;document.body.dataset.view=v;document.querySelectorAll('nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));pill();
  for(const k of ORD)LAY[k].inert=k!==v;rest();jump();SND.swish();
  if(calm){for(const k of ORD)LAY[k].classList.toggle('off',k!==v);CORE.set({on:v==='deck'});if(v==='deck')tickNow();return;}
@@ -147,15 +147,15 @@ function talkDraw(){const m=H?H.chat:[],now=H&&H.now,show=m.slice(-12),k=JSON.st
  if(end||now)L.scrollTop=1e6;$('go').textContent=now||speaking||(H&&H.reading)?'Stop':'Send';}
 let helloAt=0,fast=0;
 $('ask').onsubmit=e=>{e.preventDefault();const A=act(),t=$('q').value.trim();
- if(!t){if(H&&(H.now||H.reading)||speaking){A&&A.stop();hush();}return;}
+ if(!t){if(H&&(H.now||H.reading)||speaking){hush();A&&A.stop();}return;}
  if(!A)return note('The assistant is still loading. Try again in a moment.');
- hush();$('q').value='';A.ask(t);SND.tick();quick();};
+ hush();$('q').value='';SND.tick();TALK.off();TALK.typed(t);};
 function quick(){clearInterval(fast);let idle=0;fast=setInterval(()=>{H=pull('home')||H;talkDraw();energy();if(!H||!H.now&&!H.reading){if(++idle>12)clearInterval(fast);}else idle=0;},110);}
-const energy=()=>GEORGE.on()||CORE.set({energy:speaking||H&&H.reading?1:H&&H.now?.6:0});
-const hush=all=>{const was=all||speaking||H&&H.reading;speaking=false;GEORGE.stop();try{was&&tts&&Promise.resolve(tts.stop()).catch(()=>{});}catch(_){}try{speechSynthesis.cancel();}catch(_){}energy();};
+const energy=()=>GEORGE.on()||TALK.on()||CORE.set({energy:speaking||H&&H.reading?1:H&&H.now?.6:0});
+const hush=all=>{const was=all||speaking||H&&H.reading;TALK.quiet();speaking=false;GEORGE.stop();try{was&&tts&&Promise.resolve(tts.stop()).catch(()=>{});}catch(_){}try{speechSynthesis.cancel();}catch(_){}energy();};
 document.addEventListener('click',async e=>{const g=e.target.closest('[data-go]');if(g)return go(g.dataset.go,g.dataset.id);
  if(e.target.id==='replay')return brief();
- if(e.target.id==='again'){const A=act();A&&A.again();return quick();}
+ if(e.target.id==='again'){hush();return TALK.again();}
  const t=e.target.closest('[data-tick]');if(t){const id=t.dataset.tick,A=act();gone.add(id);drawL();SND.ok();try{await A.tick(id);note('Done.','Undo',async()=>{gone.delete(id);await A.undo(id);tickNow();});}catch(_){gone.delete(id);drawL();note('That did not save. Try again.');}}});
 let nt=0;function note(t,b,f){const n=$('note');n.textContent=t;if(b){const x=document.createElement('button');x.type='button';x.textContent=b;x.onclick=()=>{n.hidden=true;f();};n.append(x);}n.hidden=false;clearTimeout(nt);nt=setTimeout(()=>{n.hidden=true;},6000);}
 
@@ -197,6 +197,77 @@ const GEORGE=(()=>{let ix=null,db=null,run=null,asked='';const packs={},bufs=new
     me.t=setInterval(()=>{while(me.parts.length&&A.currentTime>=me.parts[0][0]-.05)part(me.parts.shift()[1]);an.getFloatTimeDomainData(x);let e=0;for(const v of x)e+=v*v;sm+=(Math.min(1.15,Math.sqrt(e/512)*8)-sm)*.45;CORE.set({energy:sm});if(A.currentTime>=t-.3)me.end('read');},40);});},
   stop(){const m=run;if(!m)return;run=null;m.end&&m.end('none');}};})();
 
+/* ---------- talking: a tap on the core listens, answers aloud and listens again. Home's chat engine (home.html) writes the answers and has the tools. ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition,IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
+let dict=null,sound={drawn:false,on:false},noTts=false;
+const isDe=s=>/[äöüß]/i.test(s)||(s.match(/\b(der|die|das|und|ist|nicht|ein|eine|mit|für|auf|von|zu|den|im|du|dein|deine|ich)\b/gi)||[]).length>=2;
+const session=t=>{try{navigator.audioSession.type=t;}catch(_){}};
+const TALK=(()=>{let open=false,st='',rec=null,sp=null,me=null,miss=0,keys=false,srNo=false,bump=0,lock=null,beat=0,wait2=0,was=null;
+ let lang=mem('home-lang')||(/^de/i.test(navigator.language||'')?'de-DE':'en-US');
+ const SAY={listen:'I am listening',think:'One moment',speak:'Interrupt',rest:'Tap to go on',keys:'Tap to speak'};
+ function set(s,m){st=s;speaking=s==='speak';if(open)document.body.dataset.talk=s;else delete document.body.dataset.talk;$('orbt').textContent=open?SAY[s]:'Tap to talk';$('orb').setAttribute('aria-label',!open?'Talk to Jarvis':s==='listen'?'Send now':s==='speak'||s==='think'?'Interrupt and speak':'Speak');if(open)$('lst').textContent=m||'';}
+ const pulse=()=>{clearInterval(beat);beat=setInterval(()=>{if(!open&&!sp){clearInterval(beat);beat=0;return energy();}bump*=.86;const t=performance.now()/1000;CORE.set({energy:st==='listen'?.18+bump:st==='think'?.5+.12*Math.sin(t*5):st==='speak'?.55+.4*Math.abs(Math.sin(t*7.3)*Math.sin(t*3.1)):.08});
+   if(open&&st==='think'&&H&&H.now&&H.now.note)$('lst').textContent=H.now.note;},60);};
+ /* the voice: every finished sentence is spoken while the rest is still being written */
+ const best=l=>{const v=speechSynthesis.getVoices().filter(v=>v.lang.replace('_','-').slice(0,2)===l.slice(0,2)),n=r=>v.find(x=>r.test(x.name));return l[0]==='d'?n(/premium|enhanced|siri|google/i)||n(/markus|martin|viktor|yannick/i)||v[0]:v.find(x=>/en.GB/i.test(x.lang)&&/ryan|george|daniel|arthur|thomas/i.test(x.name))||v.find(x=>/en.GB/i.test(x.lang))||v[0];};
+ function speaker(done,stopped){const s={pos:0,n:0,left:0,end:false,dead:false,used:false,own:!!tts&&!noTts&&(!sound.drawn||sound.on),q:Promise.resolve()};session('playback');
+  const fin=()=>{if(s.dead||s.left)return;if(s.end){s.dead=true;done();}else if(st==='speak')set('think');};
+  const device=t=>new Promise(ok=>{const y=window.speechSynthesis;if(s.dead||!voice||noTts||!y)return setTimeout(ok,s.dead?0:Math.min(t.length*45,6000));const u=s.u=new SpeechSynthesisUtterance(t),l=isDe(t)||lang==='de-DE'&&t.length<25?'de-DE':'en-GB';u.lang=l;try{const v=best(l);if(v)u.voice=v;}catch(_){}let on=false;u.onstart=()=>{on=true;};u.onend=u.onerror=()=>ok();y.speak(u);y.resume&&y.resume();setTimeout(()=>on||s.dead||(y.cancel(),ok()),4000);setTimeout(ok,t.length*110+5000);});
+  const say=async t=>{s.left++;if(st!=='speak')set('speak');
+   try{if(s.own&&voice){const p=s.used?tts.add([{text:t}]):tts.speak([{text:t}]);s.used=true;try{await p;}catch(e){const c=e&&e.code,r=e&&e.reason;if(s.dead)return;if(c==='not_granted')noTts=true;if(c==='stopped'&&/viewer_stopped|hidden/.test(r||'')){s.kill();return stopped();}s.own=false;await(s.q=s.q.then(()=>device(t)));}}else await(s.q=s.q.then(()=>device(t)));}
+   finally{s.left--;fin();}};
+  s.feed=(text,all)=>{if(s.dead)return;const rest=text.slice(s.pos);let cut=0;if(all)cut=rest.length;else{const re=/(?:[^\d\s.]{2}[.!?…]["”“)]?\s)|\n/g;let m;while((m=re.exec(rest)))if(m.index+m[0].length>=(s.n?60:10))cut=m.index+m[0].length;}
+   if(cut){s.pos+=cut;const l=rest.slice(0,cut).replace(/https?:\/\/\S+/g,'').replace(/[•▪◦*#_`]+/g,' ').replace(/\s+/g,' ').trim();for(const p of s.own?l.match(/[\s\S]{1,1800}(?:\s|$)|\S{1800}/g)||[]:l.match(/[^.!?]{1,200}(?:[.!?]+\s*|\s|$)|\S{200}/g)||(l?[l]:[]))if(p.trim()){s.n++;say(p.trim());}}
+   if(all){s.end=true;fin();}};
+  s.kill=()=>{if(s.dead)return;s.dead=true;try{if(tts&&s.used)Promise.resolve(tts.stop()).catch(()=>{});}catch(_){}try{speechSynthesis.cancel();}catch(_){}};return s;}
+ /* the ear */
+ const deaf=()=>{const r=rec;rec=null;if(!r)return;clearTimeout(r.t);clearTimeout(r.t0);try{r.sr?r.sr.abort():Promise.resolve(dict.stop()).catch(()=>{});}catch(_){}};
+ const quiet=()=>{deaf();clearTimeout(wait2);if(sp){sp.kill();sp=null;}if(me){me=null;if(H&&H.now||st==='think'||st==='speak'){const A=act();A&&A.stop();}}speaking=false;if(!open)st='';};
+ const rest=m=>{if(open){session('auto');set(keys?'keys':'rest',m);}};
+ function useKeys(tap){keys=true;$('lkf').hidden=false;$('lsaf').hidden=!IOS;$('lwhy').textContent=IOS?'I get no microphone here. The Claude app never gives one to Jarvis: open him in Safari and allow the microphone, then we can simply talk. Here you can use the microphone on your keyboard: pause for two seconds and I answer.':'I get no microphone here. Allow it for this page, or type below.';rest();if(tap){$('lk').value='';$('lk').focus();}}
+ function listen(tap){if(!open)return;quiet();try{speechSynthesis.cancel();}catch(_){}if(keys){rest();if(tap){$('lk').value='';$('lk').focus();}return;}
+  session('auto');$('lme').textContent='';if(tap){$('lja').textContent='';$('lmk').textContent='';}
+  const h={fin:'',part:'',err:'',tap,on:false},first=!mem('home-voice-ok');rec=h;const mine=f=>e=>{if(rec===h)f(e);},words=()=>(h.fin+' '+h.part).replace(/\s+/g,' ').trim();
+  h.stop=()=>{try{h.sr?h.sr.stop():Promise.resolve(dict.stop()).catch(()=>{}).then(()=>h.end());}catch(_){}setTimeout(()=>h.end(),1500);};
+  const heard=()=>{clearTimeout(h.t0);h.on=true;bump=Math.min(.8,bump+.35);$('lme').textContent=words();clearTimeout(h.t);if(words())h.t=setTimeout(h.stop,1400);};h.words=words;
+  h.end=mine(()=>{rec=null;clearTimeout(h.t);clearTimeout(h.t0);const t=words();
+   if(t){miss=0;mem('home-voice-ok','1');mem('jarvis-mic','0');return send(t);}
+   if(h.err==='no'){setTimeout(()=>mem('jarvis-mic','0'),5000);if(!h.tap)return rest();if(h.sr&&dict){srNo=true;return rest('Tap the core once more.');}return useKeys(false);}
+   if(h.err==='audio')return rest('I found no microphone.');if(h.err==='tap')return rest();if(h.err==='gone')return rest('That was interrupted.');
+   if(++miss<3&&h.on){wait2=setTimeout(()=>{if(open&&!rec&&st==='listen')listen(false);},250);return;}miss=0;rest('I heard nothing.');});
+  const wake=m=>{set('listen',m);pulse();},ask=first&&tap;if(ask)mem('jarvis-mic',String(Date.now()));
+  if(SR&&!srNo){const r=h.sr=new SR();r.lang=lang;r.interimResults=true;r.maxAlternatives=1;
+   r.onstart=mine(()=>{clearTimeout(h.t0);h.on=true;set('listen');SND.ping();});
+   r.onresult=mine(e=>{h.fin='';h.part='';for(const x of e.results)h[x.isFinal?'fin':'part']+=' '+x[0].transcript;heard();});
+   r.onerror=mine(e=>{h.err=/not-allowed/.test(e.error)?'no':e.error==='audio-capture'?'audio':e.error==='no-speech'?'':'gone';});r.onend=()=>h.end();
+   h.t0=setTimeout(mine(()=>{h.err='no';try{r.abort();}catch(_){}h.end();}),ask?60000:9000);wake(ask?'Please allow the microphone. The page may reload: then tap the core again.':'');try{r.start();}catch(_){h.err='no';h.end();}}
+  else if(dict){h.partial=x=>{h.part=x;heard();};h.final=x=>{h.fin+=' '+x;h.part='';heard();};h.idle=()=>{if(h.on)h.end();};wake(ask?'Please allow the microphone.':'');
+   Promise.resolve(dict.start({language:lang.slice(0,2)})).then(mine(()=>{h.on=true;set('listen');SND.ping();h.t=setTimeout(h.stop,12000);})).catch(mine(e=>{h.err=e&&(e.code==='not_granted'||e.code==='unavailable')?'no':e&&e.code==='no_gesture'?'tap':'gone';h.end();}));}
+  else{rec=null;useKeys(tap);}}
+ const BYE=/^(ok(ay)?[, ]+)?(stop|stopp|end|ende|bye|goodbye|good bye|tschüss|that('s| is) all|das war('s| es)|thank you that('s| is) all|danke das war('s| es))( jarvis)?[.! ]*$/i;
+ const ids=()=>({t:new Set(H?H.todos.map(t=>t.id):[]),j:new Set(H&&H.given?H.given.map(j=>j.id):[])});
+ /* what the answer really created, read back from the lists themselves */
+ function made(b){H=pull('home')||H;if(!H||!open)return;const out=[...H.todos.filter(t=>!b.t.has(t.id)).map(t=>`<button type="button" class="si" data-go="home" data-id="todos"><b>To-do</b><span>${esc(t.text)}</span><small>${esc(t.due?t.when:'')}</small></button>`),...(H.given||[]).filter(j=>!b.j.has(j.id)).map(j=>`<button type="button" class="si" data-go="home" data-id="jlist"><b>${esc(j.agent||'Task')}</b><span>${esc(j.text)}</span><small>${j.status==='needs_ok'?'needs your OK':'given'}</small></button>`)];$('lmk').innerHTML=out.join('');}
+ function run(go,typed){const A=act();if(!A)return typed?note('The assistant is still loading. Try again in a moment.'):rest('I am still loading. Try again in a moment.');const my=me={},b=ids();if(open)set('think');$('lja').textContent='';pulse();
+  const over=()=>{sp=null;speaking=false;me=null;if(open&&!typed)listen(false);else{session('auto');if(!open)st='';energy();}},stopped=()=>{sp=null;me=null;speaking=false;rest();};
+  go(A,{typed:!!typed,f:(text,all)=>{if(me!==my)return;if(open){$('lja').textContent=text.replace(/\n{2,}/g,'\n');$('lja').scrollTop=1e6;}if(!sp)sp=speaker(over,stopped);sp.feed(text,all);if(open){made(b);if(all)for(const ms of [700,2500])setTimeout(()=>open&&made(b),ms);}}});quick();}
+ function send(t){if(BYE.test(t))return off();$('lme').textContent=t;run((A,v)=>A.ask(t,v));}
+ function on(){if(telling)telling.stop();if(view!=='deck')go('deck');hush();prime();if(!open){open=true;miss=0;$('live').hidden=false;$('lme').textContent=$('lja').textContent=$('lmk').textContent='';paint();scrollTo({top:0,behavior:calm?'auto':'smooth'});try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>{if(open)lock=l;else l.release();}).catch(()=>{});}catch(_){}}listen(true);}
+ function off(){quiet();if(!open)return;open=false;session('auto');$('live').hidden=true;$('lk').blur();set('');if(lock){lock.release().catch(()=>{});lock=null;}energy();talkDraw();}
+ const paint=()=>document.querySelectorAll('#live [data-l]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===lang));
+ $('orb').onclick=()=>{if(st==='listen'&&rec){if(rec.words())return rec.stop();deaf();return rest();}miss=0;on();};
+ $('lend').onclick=off;$('live').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b)return;lang=b.dataset.l;mem('home-lang',lang);paint();if(st==='listen')listen(true);});
+ let kt=0;const keySend=()=>{clearTimeout(kt);const t=$('lk').value.trim();if(!t)return;$('lk').value='';$('lk').blur();$('lwhy').textContent='';quiet();prime();send(t);};
+ $('lkf').onsubmit=e=>{e.preventDefault();keySend();};$('lk').addEventListener('input',()=>{clearTimeout(kt);if(st==='speak'||st==='think')quiet();kt=setTimeout(keySend,2200);});
+ $('ltry').onclick=()=>{keys=false;srNo=false;$('lkf').hidden=true;listen(true);};
+ $('lsaf').onclick=()=>navigator.clipboard.writeText('https://0000-c0der.github.io/claude-block-crew/app/?go=1').then(()=>{$('lsaf').textContent='Copied. Paste it into Safari';}).catch(()=>{$('lwhy').textContent='Open this in Safari: https://0000-c0der.github.io/claude-block-crew/app/';});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&open&&st==='listen'){deaf();rest();}});addEventListener('pagehide',quiet);
+ /* an agent finished or needs an answer while the app is open */
+ function watch(){if(!H||!H.ready||!H.given)return;const now=new Map(H.given.map(j=>[j.id,j.status]));if(was)for(const j of H.given){const o=was.get(j.id);if(o&&o!==j.status&&/^(done|failed|needs_ok)$/.test(j.status))note(`${j.agent||'Your agent'} ${j.status==='done'?'has finished':j.status==='failed'?'could not do it':'needs your OK'}: ${j.text.slice(0,60)}`,'Open',()=>go('home','jlist'));}was=now;}
+ return {on:()=>open||!!sp,open:()=>open,start:on,off,quiet,watch,typed:t=>run((A,v)=>A.ask(t,v),true),again:()=>run((A,v)=>A.again(v),true),
+  ear:d=>{dict=d;d.onPartial(({text})=>rec&&rec.partial&&rec.partial(text||''));d.onFinal(({text})=>rec&&rec.final&&rec.final(text||''));d.onState(({state})=>{if(state==='idle'&&rec&&rec.idle)rec.idle();});}};})();
+window.JARVIS.talk=()=>TALK.start();
+
 /* ---------- start-up and briefing ---------- */
 const wait=ms=>new Promise(r=>setTimeout(r,ms)),many=(n,a,b)=>n===1?'one '+a:n+' '+(b||a+'s'),us0=v=>'$'+Math.round(v).toLocaleString('en-US'),said=v=>us0(Math.abs(v))+(v>=0?' up':' down');
 /* the parts, from what is in the app at this moment: what is shown and what is said */
@@ -227,7 +298,7 @@ const sceneH=()=>Math.round(Math.min(slim.matches?350:320,innerHeight*.52));
 function arrive(k,delay){const d=el[k].d;if(d.classList.contains('in'))return;d.classList.add('in');const dx=slim.matches?0:k in {pos:1,bank:1,teams:1,chart:1}?60:-60;
  if(!calm)d.animate([{opacity:0,transform:`translate3d(${dx}px,${slim.matches?46:0}px,0) scale(.94)`},{opacity:1,transform:'none'}],{duration:900,delay,easing:EASE,fill:'backwards'});}
 let telling=null;
-async function brief(){if(telling)return;if(view!=='deck'){go('deck');await wait(700);}
+async function brief(){if(telling)return;TALK.off();if(view!=='deck'){go('deck');await wait(700);}
  const B=document.body,L=parts();let i=-1,end=false,byVoice=false,wake=()=>{},tapped=null;hush();scrollTo(0,0);
  B.classList.add('booting');for(const k in el)el[k].d.classList.remove('in');$('scene').style.setProperty('--sh',sceneH()+'px');$('scene').style.opacity=1;$('scene').hidden=false;$('sc').innerHTML='';$('dots').innerHTML=L.map(()=>'<i></i>').join('');stand('up');requestAnimationFrame(()=>B.classList.add('told'));
  const stopAll=()=>{end=true;hush(true);wake();};telling={stop:stopAll};$('skip').onclick=e=>{e.stopPropagation();stopAll();};
@@ -246,7 +317,7 @@ async function brief(){if(telling)return;if(view!=='deck'){go('deck');await wait
   return new Promise(r=>{let on=false;const v=speechSynthesis.getVoices(),b=v.find(x=>/en.GB/i.test(x.lang)&&/ryan|george|thomas|daniel|arthur/i.test(x.name))||v.find(x=>/en.GB/i.test(x.lang));
    L.slice(k).forEach((x,q,all)=>{const u=new SpeechSynthesisUtterance(x.say);u.lang='en-GB';if(b)u.voice=b;u.onstart=()=>{on=true;began();show(k+q);};if(q===all.length-1)u.onend=()=>r('read');u.onerror=e=>r(e.error==='not-allowed'?'tap':'none');speechSynthesis.speak(u);});
    setTimeout(()=>{if(!on){speechSynthesis.cancel();r('tap');}},1800);});}
- const spoken=k=>read(k).then(r=>{byVoice=false;speaking=false;energy();if(r==='read'){i=L.length-1;end=true;}else if(r==='tap'&&!end){$('tap').hidden=false;if(!tapped){tapped=e=>{if(e.target.closest('#skip'))return;removeEventListener('click',tapped,true);tapped=null;prime();$('tap').hidden=true;SND.ok();spoken(Math.max(0,i));};addEventListener('click',tapped,true);}}wake();return r;});
+ const spoken=k=>read(k).then(r=>{byVoice=false;speaking=false;energy();if(r==='read'){i=L.length-1;end=true;}else if(r==='tap'&&!end){$('tap').hidden=false;if(!tapped){tapped=e=>{if(e.target.closest('#skip,#orb'))return;removeEventListener('click',tapped,true);tapped=null;prime();$('tap').hidden=true;SND.ok();spoken(Math.max(0,i));};addEventListener('click',tapped,true);}}wake();return r;});
  show(0);let first=null;spoken(0).then(r=>{first=r;});for(let t=0;t<60&&!byVoice&&!first&&!end;t++)await wait(100); // the voice needs a moment to begin
  while(!end){if(byVoice){await new Promise(r=>{wake=r;});continue;}
   const ms=i===0?2600:i===L.length-1?1600:2600+Math.min(4,L[i].html.split('class="si').length)*650+(L[i].trades?2200:0);let hit=false;await Promise.race([wait(ms),new Promise(r=>{wake=()=>{hit=true;r();};})]);if(hit||byVoice||end)continue;if(i>=L.length-1)break;show(i+1);}
@@ -272,20 +343,22 @@ async function boot(full){
  removeEventListener('pointerdown',unlock);list();await Promise.race([Promise.all([GEORGE.load(parts()).catch(()=>{}),wait(350)]),wait(3000)]);for(const k of ['crew','home'])LAY[k].classList.remove('warm');$('boot').style.opacity=0;setTimeout(()=>$('boot').remove(),700);await brief();}
 /* a reload within 15 seconds is not an opening; coming back after ten minutes is one */
 const last=+mem('jarvis-alive')||0,alive=()=>{if(!document.hidden)mem('jarvis-alive',String(Date.now()));};
-const fresh=Date.now()-last>15000;alive();setInterval(alive,5000);addEventListener('pagehide',alive);
+const micAsked=Date.now()-(+mem('jarvis-mic')||0)<18e4;mem('jarvis-mic','0'); // allowing the microphone reloads the page once
+const fresh=!micAsked&&Date.now()-last>15000;alive();if(micAsked)setTimeout(()=>note('Now tap the core and talk.'),600);setInterval(alive,5000);addEventListener('pagehide',alive);
 let left=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){left=Date.now();return;}const away=left?Date.now()-left:0;left=0;alive();
- if(away>6e5&&!telling&&!document.body.classList.contains('booting')&&view!=='home'&&!$('q').value&&!(H&&H.now)){tickNow();setTimeout(brief,1200);}}); // a moment for fresh data
+ if(away>6e5&&!telling&&!document.body.classList.contains('booting')&&view!=='home'&&!$('q').value&&!TALK.open()&&!(H&&H.now)){tickNow();setTimeout(brief,1200);}}); // a moment for fresh data
 
 /* ---------- the clockwork ---------- */
 let loudSet=false;
 function tickNow(){if(performance.now()<quiet)return;rest();C=pull('crew')||C;H=pull('home')||H;if(H&&!loudSet){const A=act();if(A&&A.loud){loudSet=true;if(H.loud!==voice)A.loud(voice);}}
  if(H)for(const id of [...gone])if(!H.todos.some(t=>t.id===id))gone.delete(id);
- try{dial();}catch(e){console.error(e);}if(view==='deck'){drawL();drawR();talkDraw();}energy();}
+ try{dial();}catch(e){console.error(e);}if(view==='deck'){drawL();drawR();talkDraw();}TALK.watch();energy();}
 setInterval(tickNow,1000);addEventListener('resize',()=>{pill();for(const s of ['curve','chart'])if($(s))$(s).dataset.k='';tickNow();});pill();if(document.fonts)document.fonts.ready.then(pill);
 
 /* ---------- Claude: sound button, desktop app ---------- */
 if(window.claude&&claude.use){
- claude.use('tts').then(t=>{tts=t||null;if(t&&t.soundButton){$('sound').hidden=false;Promise.resolve(t.soundButton($('sound'),{tone:'dark'})).then(y=>{$('sound').hidden=!y;}).catch(()=>{$('sound').hidden=true;});}}).catch(()=>{});
+ claude.use('dictation').then(d=>{if(d)TALK.ear(d);}).catch(()=>{});
+ claude.use('tts').then(t=>{tts=t||null;if(t&&t.onSound)t.onSound(e=>{sound=e;});if(t&&t.soundButton){$('sound').hidden=false;Promise.resolve(t.soundButton($('sound'),{tone:'dark'})).then(y=>{sound={drawn:!!y,on:sound.on};$('sound').hidden=!y;}).catch(()=>{$('sound').hidden=true;});}}).catch(()=>{});
  claude.use('desktop').then(async d=>{if(!d)return;
   if(d.window){d.app.dock.setIcon(icon()).catch(()=>{});d.window.setOptions({width:1600,height:1000,minWidth:420,minHeight:560,backgroundColor:'#02070c'}).catch(()=>{});return;}
   const s=await d.install.state().catch(()=>'unavailable'),b=$('inst');if(s==='available'||s==='installed'&&d.install.open){b.hidden=false;b.textContent=s==='installed'?'Open the app':'Install on this computer';b.onclick=()=>d.install[s==='installed'?'open':'request']().then(r=>{if(r==='installed')b.hidden=true;}).catch(()=>note('That did not work. Use "Install as app" in the menu of this page.'));}

@@ -97,12 +97,12 @@ window.JVS=()=>({ready:!!tasks,calReady:!!events,mailReady:!!mails,calErr,mailEr
  todos:open().map(t=>({id:t.id,text:t.text,due:t.due||'',late:!!t.due&&t.due<today(),now:t.due===today(),when:day(t.due)})),
  events:events?[...evOn(today()).map(e=>({d:0,title:e.title,time:evTime(e,today()),all:e.all,a:e.a,b:e.b,place:e.place})),...evOn(plus(1)).map(e=>({d:1,title:e.title,time:evTime(e,plus(1)),all:e.all,a:e.a,b:e.b,place:e.place}))]:null,
  mails:mails?mails.map(m=>({id:m.id,subject:m.subject,from:m.from,url:m.url,at:when(m.at)})):null,
- jobs:(jobs||[]).filter(j=>j.status==='needs_ok').map(j=>({id:j.id,text:j.text})),running:live().length,
+ jobs:(jobs||[]).filter(j=>j.status==='needs_ok').map(j=>({id:j.id,text:j.text})),running:live().length,given:(jobs||[]).slice(0,12).map(j=>({id:j.id,text:String(j.text||''),agent:String(j.agent||''),status:j.status})),
  house:[...alerts().map(x=>({t:x.t,when:day(x.d)})),...arriving().map(p=>({t:parcSay(p),when:''}))],
  brief:brief&&brief.date===today()?brief.text:'',news:news&&Array.isArray(news.items)?{date:news.date,today:news.date===today(),up:(news.updates||[]).map(n=>n.title),items:news.items.map(n=>n.title)}:null,
  chat:lvMs.slice(-30).map(m=>({me:m.r==='me',t:m.t,e:!!m.e,g:(m.g||[]).length,s:(m.s||[]).filter(x=>link(x.url))})),now:lvNow?{t:lvNow.text,note:lvNow.note}:null,
  reading:!!reading,canRead:canRead(),loud:loud==='1'});
-window.JVA={tick:id=>tick(id,true),undo:id=>tick(id,false),ask:t=>lvAsk(t),stop:()=>{lvStop();stopRead();},again:()=>{const m=[...lvMs].reverse().find(m=>m.r==='me');if(m)lvAsk(m.t,true);},clear:()=>{$('lclr').onclick();},
+window.JVA={tick:id=>tick(id,true),undo:id=>tick(id,false),ask:(t,v)=>lvAsk(t,false,v),stop:()=>{lvStop();stopRead();},again:v=>{const m=[...lvMs].reverse().find(m=>m.r==='me');if(m)lvAsk(m.t,true,v);},clear:()=>{$('lclr').onclick();},
  loud:v=>{loud=v?'1':'0';mem('home-loud',loud);if(!v)stopRead();paintVoice();},say:l=>readOut('jarvis',l),add:t=>addTask(t,'','you'),
  rest:v=>{window.RESTING=v;document.documentElement.classList.toggle('rest',v);},
  go:id=>{if(document.body.classList.contains('listview')){location.hash='home';view();}const e=$(id);e?e.scrollIntoView({block:'start'}):scrollTo(0,0);},mic:()=>vxOpen(),brief:()=>openBrief()};
@@ -131,6 +131,19 @@ def home(path):
              "You are Jarvis, the user's personal assistant and the voice of their private app Jarvis, which joins their day and their practice trading desk. Calm, precise, courteous, with a touch of dry wit, in the user's language; never call them sir or madam. If asked, you are Claude, made by Anthropic, under the name Jarvis.")
     h = swap(h, "Latest agent tasks:\\n${jobText().slice(0,6000)}\\n",
              "Latest agent tasks:\\n${jobText().slice(0,6000)}\\n${tradeText()}")
+    # talking happens in the shell's core: it hands over a function that receives the answer while it is written
+    h = swap(h, "function vxText(run,all){", "function vxText(run,all){if(run.vox&&run.vox.f)return run.vox.f(run.text,!!all);")
+    h = swap(h, "lvNow={vox:!!vox,", "lvNow={vox:vox||false,")
+    h = swap(h, "content:lvRules(vox)+", "content:lvRules(vox&&!vox.typed)+")
+    h = swap(h, "$('voxb').onclick=vxOpen;", "$('voxb').onclick=()=>IN&&parent.JARVIS.talk?parent.JARVIS.talk():vxOpen();")
+    h = swap(h, "'The connection was interrupted.'", "'The connection was interrupted'+(c?' ('+c+')':'')+'.'")
+    # tasks: a named agent gets the job, and Jarvis is told honestly when the agent could not be started
+    h = swap(h, "inputSchema:S({task:{type:'string'}},['task'])", "inputSchema:S({task:{type:'string'},agent:{type:'string',enum:['Mail','Check','Review','News']}},['task'])")
+    h = swap(h, "description:'Hand a longer job to the user\\'s agents,", "description:'Hand a job to one of the user\\'s agents (Mail searches mail, Check verifies, Review does research, writing, planning and graphs, News does news; leave agent out if the user names none),")
+    h = swap(h, "if(!await handOver(t,JOBMSG))throw Error('The task could not be saved');return 'Handed over.", "const k=AG.findIndex(a=>a.name===x.agent),r=await handOver(t,JOBMSG,k<0?undefined:k);if(!r)throw Error('The task could not be saved');if(r==='asleep')return 'Saved, but the agent could not be started now. It will be done with the next morning brief. Tell the user this.';return 'Handed over to '+AG[k<0?guess(t):k].name+'.")
+    h = swap(h, "toast(msg);}catch(_){toast(no||'Done. The report follows with the next morning brief.');}};", "toast(msg);return true;}catch(_){toast(no||'Done. The report follows with the next morning brief.');return false;}};")
+    h = swap(h, "await wake(msg,'Saved, but the agent could not be woken. It will do this with the next morning brief.');return true;}", "return await wake(msg,'Saved, but the agent could not be woken. It will do this with the next morning brief.')?true:'asleep';}")
+    h = swap(h, "Before a tool, first say", "Something the user has to do themselves is a to-do (add_todo); work for an agent is a task (give_task). When they ask for one, create it at once, one call for each, and then say in a few words what you created and which agent has it. The trading teams follow fixed rules and take no tasks. Before a tool, first say")
     h = swap(h, "function lvRules(vox){",
              "const tradeText=()=>{try{const f=parent.JARVIS.facts();return f?`The user's trading desk (practice money only, no broker; quote its numbers exactly, never invent any, no advice to trade with real money; trades are taken or closed in the Trading view, not by you):\\n${f}\\n`:'';}catch(_){return '';}};\nfunction lvRules(vox){")
     h = h.replace("Home Command", "Jarvis")
