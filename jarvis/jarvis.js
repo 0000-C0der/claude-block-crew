@@ -151,8 +151,8 @@ $('ask').onsubmit=e=>{e.preventDefault();const A=act(),t=$('q').value.trim();
  if(!A)return note('The assistant is still loading. Try again in a moment.');
  hush();$('q').value='';A.ask(t);SND.tick();quick();};
 function quick(){clearInterval(fast);let idle=0;fast=setInterval(()=>{H=pull('home')||H;talkDraw();energy();if(!H||!H.now&&!H.reading){if(++idle>12)clearInterval(fast);}else idle=0;},110);}
-const energy=()=>CORE.set({energy:speaking||H&&H.reading?1:H&&H.now?.6:0});
-const hush=all=>{const was=all||speaking||H&&H.reading;speaking=false;try{was&&tts&&Promise.resolve(tts.stop()).catch(()=>{});}catch(_){}try{speechSynthesis.cancel();}catch(_){}energy();};
+const energy=()=>GEORGE.on()||CORE.set({energy:speaking||H&&H.reading?1:H&&H.now?.6:0});
+const hush=all=>{const was=all||speaking||H&&H.reading;speaking=false;GEORGE.stop();try{was&&tts&&Promise.resolve(tts.stop()).catch(()=>{});}catch(_){}try{speechSynthesis.cancel();}catch(_){}energy();};
 document.addEventListener('click',async e=>{const g=e.target.closest('[data-go]');if(g)return go(g.dataset.go,g.dataset.id);
  if(e.target.id==='replay')return brief();
  if(e.target.id==='again'){const A=act();A&&A.again();return quick();}
@@ -164,33 +164,62 @@ let voice=mem('jarvis-voice')!=='0';
 const SND=(()=>{let A=null,out=null;const on=()=>{if(!voice)return null;try{if(!A){A=new (window.AudioContext||window.webkitAudioContext)();out=A.createGain();out.gain.value=.5;const c=A.createDynamicsCompressor();out.connect(c);c.connect(A.destination);}if(A.state==='suspended')A.resume().catch(()=>{});return A.state==='running'?A:null;}catch(_){return null;}};
  const tone=(f,t,d,v,type,f2,cut)=>{const o=A.createOscillator(),g=A.createGain(),q=A.createBiquadFilter(),n=A.currentTime+t;o.type=type||'sine';o.frequency.setValueAtTime(f,n);if(f2)o.frequency.exponentialRampToValueAtTime(f2,n+d);q.type='lowpass';q.frequency.value=cut||6000;g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(v,n+Math.min(.04,d/4));g.gain.exponentialRampToValueAtTime(.0004,n+d);o.connect(q);q.connect(g);g.connect(out);o.start(n);o.stop(n+d+.05);};
  const air=(t,d,v,a,b)=>{const n=A.currentTime+t,bf=A.createBuffer(1,A.sampleRate*d,A.sampleRate),x=bf.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=Math.random()*2-1;const s=A.createBufferSource(),q=A.createBiquadFilter(),g=A.createGain();s.buffer=bf;q.type='bandpass';q.Q.value=1.4;q.frequency.setValueAtTime(a,n);q.frequency.exponentialRampToValueAtTime(b,n+d);g.gain.setValueAtTime(.0005,n);g.gain.exponentialRampToValueAtTime(v,n+d*.7);g.gain.exponentialRampToValueAtTime(.0005,n+d);s.connect(q);q.connect(g);g.connect(out);s.start(n);};
- return {ready:()=>!!on(),state:()=>A?A.state:'none',
+ return {ctx:()=>on(),ready:()=>!!on(),state:()=>A?A.state:'none',
   power(){if(!on())return false;tone(42,0,3.4,.5,'sawtooth',98,260);tone(84,.1,3.2,.2,'sine',196);air(0,2.6,.22,180,3400);for(let i=0;i<9;i++)tone(1250+i*150,.35+i*.19,.07,.05,'square',0,5200);[392,587.3,784,1174.7].forEach((f,i)=>tone(f,2.75+i*.05,1.9,.10));return true;},
   swish(){if(on()){air(0,.42,.10,300,2600);tone(180,0,.4,.10,'sine',420);tone(1568,.16,.16,.03);}},part(){if(on()){air(0,.3,.05,900,3200);tone(1174.7,.05,.25,.035);}},ping(){if(on())tone(1568,0,.12,.05);},tick(){if(on())tone(2100,0,.05,.03,'square',1500);},ok(){if(on()){tone(880,0,.16,.08);tone(1318.5,.07,.3,.07);}}};})();
 $('voice').onclick=()=>{voice=!voice;mem('jarvis-voice',voice?'1':'0');paintVoice();const A=act();A&&A.loud(voice);if(!voice)hush();else SND.ok();};
 function paintVoice(){$('voice').textContent=voice?'Voice on':'Voice off';$('voice').setAttribute('aria-pressed',voice);}paintVoice();
 
+/* ---------- George: his own recordings (desk/george.py). Standard sentences are packs in george/, the user's own lines are in the private database. ---------- */
+const line=t=>[...String(t||'').replace(/https?:\/\/\S+/g,' ').replace(/\s+/g,' ').trim()].slice(0,160).join('').replace(/[.\s]+$/,'');
+const GEORGE=(()=>{let ix=null,db=null,run=null,asked='';const packs={},bufs=new Map(),docs=new Map();
+ const index=fetch('george/index.json').then(r=>r.ok?r.json():null).then(j=>{ix=j;}).catch(()=>{});
+ const dbin=window.claude&&claude.use?claude.use('db').then(d=>{db=d;}).catch(()=>{}):Promise.resolve();
+ const pack=n=>packs[n]||(packs[n]=fetch(`george/${n}.mp3`).then(r=>{if(!r.ok)throw 0;return r.arrayBuffer();}).catch(()=>{delete packs[n];return null;}));
+ const own=t=>{if(!docs.has(t))docs.set(t,(async()=>{if(!db)return null;const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,20),q=await db.doc('voice/'+h).get(),d=q.exists&&q.data();
+   if(!d||typeof d.a!=='string')return null;const b=atob(d.a),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer;})().catch(()=>null).then(v=>{if(!v)docs.delete(t);return v;}));return docs.get(t);};
+ const bytes=async k=>{if(typeof k!=='string')return own(k.t);const e=ix&&ix[k];if(!e)return null;const b=await pack(e[0]);return b&&b.slice(e[1],e[1]+e[2]);};
+ const id=k=>typeof k==='string'?k:'='+k.t;
+ async function buf(A,k){const i=id(k);if(bufs.has(i))return bufs.get(i);const b=await bytes(k);if(!b)return null;const v=await new Promise((r,j)=>{const p=A.decodeAudioData(b.slice(0),r,j);p&&p.catch&&p.catch(j);}).catch(()=>null);if(v)bufs.set(i,v);return v;}
+ const HANG=/^(w\d|acc|first|next|today|tmw|news)$/;
+ return {on:()=>!!run,
+  async load(L){await Promise.all([index,dbin]);if(!ix)return;await Promise.all(L.flatMap(p=>p.g||[]).map(bytes));}, // fetched while the core starts
+  async want(l){l=[...new Set(l.map(line).filter(Boolean))].slice(0,40);await dbin;if(!db)return;const miss=[];for(const t of l)if(!await own(t))miss.push(t);const k=JSON.stringify(miss);if(!miss.length||k===asked)return;asked=k;
+   const d=db.doc('voicewant/now'),o=await d.get().catch(()=>null);if(o&&o.exists&&JSON.stringify(o.data().lines)===k)return;d.set({lines:miss,at:Date.now()}).catch(()=>{});}, // the next desk run records these
+  async read(L,k,part){await Promise.all([index,dbin]);const A=SND.ctx();if(!ix)return null;if(!A)return 'tap';const me=run={src:[],parts:[]};
+   const all=await Promise.all(L.slice(k).map(p=>Promise.all((p.g||[]).map(q=>buf(A,q)))));const nw=await buf(A,'new');if(run!==me)return 'none';if(!all.some(a=>a.some(Boolean))){run=null;return null;}
+   try{navigator.audioSession.type='playback';}catch(_){}
+   const g=A.createGain(),an=A.createAnalyser(),x=new Float32Array(512);an.fftSize=512;g.connect(an);an.connect(A.destination);me.g=g;let t=A.currentTime+.12;
+   all.forEach((a,i)=>{me.parts.push([t,k+i]);const G=L[k+i].g||[];let missed=false,said=false;const put=(b,gap)=>{const s=A.createBufferSource();s.buffer=b;s.connect(g);s.start(t);me.src.push(s);t+=b.duration+gap;};
+    a.forEach((b,q)=>{if(!b){if(typeof G[q]!=='string')missed=true;return;}if(typeof G[q]!=='string')said=true;put(b,typeof G[q]==='string'?HANG.test(G[q])?.05:.26:.14);});
+    if(missed&&!said&&nw)put(nw,.26);t+=.55;});
+   return new Promise(r=>{let sm=0;me.end=v=>{clearInterval(me.t);if(run===me)run=null;try{g.gain.setTargetAtTime(0,A.currentTime,.03);me.src.forEach(s=>{try{s.stop(A.currentTime+.15);}catch(_){}});}catch(_){}try{navigator.audioSession.type='auto';}catch(_){}energy();r(v);};
+    me.t=setInterval(()=>{while(me.parts.length&&A.currentTime>=me.parts[0][0]-.05)part(me.parts.shift()[1]);an.getFloatTimeDomainData(x);let e=0;for(const v of x)e+=v*v;sm+=(Math.min(1.15,Math.sqrt(e/512)*8)-sm)*.45;CORE.set({energy:sm});if(A.currentTime>=t-.3)me.end('read');},40);});},
+  stop(){const m=run;if(!m)return;run=null;m.end&&m.end('none');}};})();
+
 /* ---------- start-up and briefing ---------- */
 const wait=ms=>new Promise(r=>setTimeout(r,ms)),many=(n,a,b)=>n===1?'one '+a:n+' '+(b||a+'s'),us0=v=>'$'+Math.round(v).toLocaleString('en-US'),said=v=>us0(Math.abs(v))+(v>=0?' up':' down');
 /* the parts, from what is in the app at this moment: what is shown and what is said */
-function parts(){const now=Date.now(),n=bz(now),out=[],row=(a,b,c,w)=>`<div class="si"><b>${esc(a)}</b><span>${esc(b)}</span><small class="${w?'w':''}">${esc(c||'')}</small></div>`,max=innerHeight<720?3:4;
+function parts(){const T=t=>({t:line(t)}),cash=v=>{let r=Math.round(Math.abs(v));if(!r)return 'even';if(r>200)r=Math.round(r/10)*10;return (v>0?'up':'down')+r;},acc=()=>['acc','a'+Math.round(C.bal/10)*10,...(Math.abs(C.day)>=.5?['today',cash(C.day)]:[])],team=t=>/^My own/.test(t)?'own':t;
+ const now=Date.now(),n=bz(now),out=[],row=(a,b,c,w)=>`<div class="si"><b>${esc(a)}</b><span>${esc(b)}</span><small class="${w?'w':''}">${esc(c||'')}</small></div>`,max=innerHeight<720?3:4;
  const hi=n.h<5?'Working late, I see.':n.h<12?'Good morning.':n.h<18?'Good afternoon.':'Good evening.',date=new Date().toLocaleDateString('en-GB',{timeZone:BZ,weekday:'long',day:'numeric',month:'long'});
- out.push({say:`${hi} It is ${date}, ${n.hm}. Here is your briefing.`,html:`<h2 class="big">${hi}</h2><p>${date}</p>`,show:[]});
+ out.push({say:`${hi} It is ${date}, ${n.hm}. Here is your briefing.`,g:[n.h<5?'late':n.h<12?'morning':n.h<18?'afternoon':'evening','w'+['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(n.wd),`d${+n.day.slice(5,7)}-${+n.day.slice(8)}`,'brief'],html:`<h2 class="big">${hi}</h2><p>${date}</p>`,show:[]});
  if(H){
-  if(H.events){const t=H.events.filter(e=>e.d===0&&(e.all||e.b>now)),m=H.events.filter(e=>e.d===1),tell=e=>e.all?`${e.title}, all day`:e.a<=now?`${e.title}, running now`:`${e.title} at ${bz(e.a).hm}`;
-   out.push({say:(t.length?`You have ${many(t.length,'appointment')} left today: ${t.slice(0,3).map(tell).join('; ')}.`:'Your calendar is clear for the rest of today.')+(m.length?` Tomorrow: ${m.slice(0,2).map(tell).join('; ')}.`:t.length?'':' Tomorrow is free as well.'),
+  if(H.events){const t=H.events.filter(e=>e.d===0&&(e.all||e.b>now)),m=H.events.filter(e=>e.d===1),tell=e=>e.all?`${e.title}, all day`:e.a<=now?`${e.title}, running now`:`${e.title} at ${bz(e.a).hm}`,G=e=>[T(e.title),e.all?'allday':e.a<=now&&e.d===0?'running':'t'+bz(e.a).min];
+   out.push({g:[t.length?'cal'+t.length:'cal0',...t.slice(0,3).flatMap(G),...(m.length?['tmw',...m.slice(0,2).flatMap(G)]:t.length?[]:['tmw0'])],say:(t.length?`You have ${many(t.length,'appointment')} left today: ${t.slice(0,3).map(tell).join('; ')}.`:'Your calendar is clear for the rest of today.')+(m.length?` Tomorrow: ${m.slice(0,2).map(tell).join('; ')}.`:t.length?'':' Tomorrow is free as well.'),
     html:'<h2>Calendar</h2>'+(t.length||m.length?[...t.map(e=>row(e.all?'All day':bz(e.a).hm,e.title,e.all?'':e.a<=now?'now':'in '+dur(e.a-now))),...m.map(e=>row(e.all?'All day':bz(e.a).hm,e.title,'tomorrow'))].slice(0,max).join(''):'<p>Nothing today or tomorrow.</p>'),show:['today']});}
-  else out.push({say:'I could not read your calendar just now.',html:`<h2>Calendar</h2><p>${esc(H.calErr||'Not answering yet.')}</p>`,show:['today']});
+  else out.push({g:['calerr'],say:'I could not read your calendar just now.',html:`<h2>Calendar</h2><p>${esc(H.calErr||'Not answering yet.')}</p>`,show:['today']});
   if(H.ready){const d=H.todos.filter(t=>t.late||t.now),l=[...d,...H.todos.filter(t=>!d.includes(t))],q=H.jobs.length,ml=(H.mails||[]).length,more=[q?`${many(q,'request')} ${q===1?'needs':'need'} your approval`:'',ml?`${many(ml,'mail')} ${ml===1?'is':'are'} waiting for you`:''].filter(Boolean).join(', and ');
-   out.push({say:(l.length?`You have ${many(l.length,'to-do')} open${d.length?`, ${d.length===l.length?(l.length===1?'and it is':'all of them'):d.length} due. ${d.length>1?'First':'That is'}: ${d.slice(0,2).map(t=>t.text).join('; ')}.`:`. Nothing is due yet. Next: ${l[0].text}.`}`:'Your to-do list is empty.')+(more?` ${more[0].toUpperCase()+more.slice(1)}.`:''),
+   out.push({g:[...(l.length?['todo'+l.length,...(d.length?[l.length===1?'dueone':d.length===l.length?'dueall':'due'+d.length,...(d.length>1?['first']:[]),...d.slice(0,2).map(t=>T(t.text))]:['due0','next',T(l[0].text)])]:['todo0']),...(q?['req'+q]:[]),...(ml?['mail'+ml]:[])],
+    say:(l.length?`You have ${many(l.length,'to-do')} open${d.length?`, ${d.length===l.length?(l.length===1?'and it is':'all of them'):d.length} due. ${d.length>1?'First':'That is'}: ${d.slice(0,2).map(t=>t.text).join('; ')}.`:`. Nothing is due yet. Next: ${l[0].text}.`}`:'Your to-do list is empty.')+(more?` ${more[0].toUpperCase()+more.slice(1)}.`:''),
     html:'<h2>To-dos</h2>'+(l.length?l.slice(0,max-(more?1:0)).map(t=>row('◇',t.text,t.late?'overdue':t.when,t.late||t.now)).join(''):'<p>All clear.</p>')+(more?`<p class="w">${esc(more[0].toUpperCase()+more.slice(1))}.</p>`:''),show:['todos','mail']});}}
  if(C&&C.mine){const o=C.open,l=C.last[0],nx=nextTeam(),bal=`The practice account stands at ${us0(C.bal)}${Math.abs(C.day)>=.5?`, ${said(C.day)} today`:''}.`;
-  out.push(o.length?{say:`${o.length===1?'One trade is':many(o.length,'trade')+' are'} open. ${o.slice(0,2).map(t=>`${t.team==='My own trade'?'You':'The '+t.team+' team'} ${t.side==='short'?'sold':'bought'} ${asset(t)} at ${us0(t.entry)}${t.px!=null?`; it is now at ${us0(t.px)}, ${said(t.pnl)}`:''}. The stop is at ${us0(t.stop)}${t.target?`, the target at ${us0(t.target)}`:''}.`).join(' ')} ${bal}`,
+  out.push(o.length?{g:['trade'+o.length,...o.slice(0,2).flatMap(t=>[`op-${team(t.team)}-${t.side==='short'?'short':'long'}`,...(t.px!=null?[cash(t.pnl)]:[])]),...acc()],say:`${o.length===1?'One trade is':many(o.length,'trade')+' are'} open. ${o.slice(0,2).map(t=>`${t.team==='My own trade'?'You':'The '+t.team+' team'} ${t.side==='short'?'sold':'bought'} ${asset(t)} at ${us0(t.entry)}${t.px!=null?`; it is now at ${us0(t.px)}, ${said(t.pnl)}`:''}. The stop is at ${us0(t.stop)}${t.target?`, the target at ${us0(t.target)}`:''}.`).join(' ')} ${bal}`,
     html:`<h2>${o.length===1?'Active trade':o.length+' active trades'}</h2>`+o.slice(0,innerHeight<900?1:2).map(t=>`<div class="pos">${card(t,true)}</div>`).join('')+(o.length>1&&innerHeight<900?`<p>${o.length-1} more in Trading</p>`:''),trades:o,show:['pos','bank','teams','chart']}
-   :{say:`No trade is open right now.${l?` The last one was a ${l.team} ${l.side==='short'?'sell':'buy'}, ${said(l.pnl)}.`:''} ${bal}`,html:`<h2>Trades</h2><p>No trade is open right now.</p>`+(l?row('Last',lastLine(),money(l.pnl)):'')+row('Account',usd(C.bal),money(C.day)+' today')+(nx?row('Next',nx.name+' team',nx.next):''),show:['pos','bank','teams','chart']});}
+   :{g:['trade0',...(l?[`last-${team(l.team)}-${l.side==='short'?'short':'long'}`,cash(l.pnl)]:[]),...acc()],say:`No trade is open right now.${l?` The last one was a ${l.team} ${l.side==='short'?'sell':'buy'}, ${said(l.pnl)}.`:''} ${bal}`,html:`<h2>Trades</h2><p>No trade is open right now.</p>`+(l?row('Last',lastLine(),money(l.pnl)):'')+row('Account',usd(C.bal),money(C.day)+' today')+(nx?row('Next',nx.name+' team',nx.next):''),show:['pos','bank','teams','chart']});}
  if(H&&H.news&&(H.news.items.length||H.news.up.length)){const l=[...H.news.up,...H.news.items],old=!H.news.today,d=old?new Date(H.news.date+'T12:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}):'';
-  out.push({say:`${old?`The latest news I have is from ${d}`:'In the news'}: ${l.slice(0,3).map(t=>t.replace(/[.\s]+$/,'')).join('. ')}.`,html:`<h2>News</h2>${l.slice(0,max).map(t=>`<div class="si solo"><span>${esc(t)}</span></div>`).join('')}${old?`<p>From ${d}</p>`:''}`,show:['news']});}
- out.push({say:'That is everything. I am here if you need me.',html:'<h2 class="big">All yours.</h2>',show:[]});return out;}
+  out.push({g:[old?'newsold':'news',...l.slice(0,3).map(T)],say:`${old?`The latest news I have is from ${d}`:'In the news'}: ${l.slice(0,3).map(t=>t.replace(/[.\s]+$/,'')).join('. ')}.`,html:`<h2>News</h2>${l.slice(0,max).map(t=>`<div class="si solo"><span>${esc(t)}</span></div>`).join('')}${old?`<p>From ${d}</p>`:''}`,show:['news']});}
+ out.push({g:['end'],say:'That is everything. I am here if you need me.',html:'<h2 class="big">All yours.</h2>',show:[]});return out;}
 /* where the core stands: in the middle while starting, above the parts during the briefing, then in its own place */
 function stand(how){const s=$('stage');if(!how){s.style.transform='';return;}let y=0;for(let e=s;e;e=e.offsetParent)y+=e.offsetTop;y-=scrollY;const h=s.offsetHeight,room=innerHeight-(how==='up'?sceneH()+8:0),k=how==='up'?Math.min(1,(room-16)/(h*1.06)):Math.min(slim.matches?1:1.1,innerHeight*(slim.matches?.52:.78)/h);
  s.style.transform=`translate3d(0,${(how==='up'?8+room/2:innerHeight*(slim.matches?.36:.44))-(y+h/2)}px,0) scale(${k})`;}
@@ -210,6 +239,7 @@ async function brief(){if(telling)return;if(view!=='deck'){go('deck');await wait
   if(n){CORE.pulse();SND.part();}if(!slim.matches)p.show.forEach((k,q)=>arrive(k,350+q*130));}
  /* reads from part k on; the parts change with the voice. Answers: read, tap (needs a tap first) or none */
  async function read(k){if(!voice||end)return 'none';const began=()=>{if(end)return;byVoice=true;speaking=true;energy();$('tap').hidden=true;wake();};
+  {const r=await GEORGE.read(L,k,n=>{began();show(n);}).catch(e=>{console.warn('george',e);GEORGE.stop();return null;});if(r)return r;} // null: his recordings are not there, then the built-in voice reads
   if(tts){let off=null;try{if(tts.onLine)off=tts.onLine(x=>{const m=/^p(\d+)$/.exec(x&&x.id||'');if(m){began();show(+m[1]);}});const p=tts.speak(L.slice(k).map((x,q)=>({id:'p'+(k+q),text:x.say})),{language:'en'});await p;return 'read';}
    catch(e){const c=e&&e.code;if(c==='no_gesture')return 'tap';if(end||c==='viewer_stopped')return 'none';k=Math.max(k,i);console.warn('voice',c);}finally{try{typeof off==='function'&&off();}catch(_){}}}
   if(!window.speechSynthesis){note('The voice is not answering right now.');return 'none';}
@@ -217,12 +247,13 @@ async function brief(){if(telling)return;if(view!=='deck'){go('deck');await wait
    L.slice(k).forEach((x,q,all)=>{const u=new SpeechSynthesisUtterance(x.say);u.lang='en-GB';if(b)u.voice=b;u.onstart=()=>{on=true;began();show(k+q);};if(q===all.length-1)u.onend=()=>r('read');u.onerror=e=>r(e.error==='not-allowed'?'tap':'none');speechSynthesis.speak(u);});
    setTimeout(()=>{if(!on){speechSynthesis.cancel();r('tap');}},1800);});}
  const spoken=k=>read(k).then(r=>{byVoice=false;speaking=false;energy();if(r==='read'){i=L.length-1;end=true;}else if(r==='tap'&&!end){$('tap').hidden=false;if(!tapped){tapped=e=>{if(e.target.closest('#skip'))return;removeEventListener('click',tapped,true);tapped=null;prime();$('tap').hidden=true;SND.ok();spoken(Math.max(0,i));};addEventListener('click',tapped,true);}}wake();return r;});
- show(0);let first=null;spoken(0).then(r=>{first=r;});for(let t=0;t<45&&!byVoice&&!first&&!end;t++)await wait(100); // the voice needs a moment to begin
+ show(0);let first=null;spoken(0).then(r=>{first=r;});for(let t=0;t<60&&!byVoice&&!first&&!end;t++)await wait(100); // the voice needs a moment to begin
  while(!end){if(byVoice){await new Promise(r=>{wake=r;});continue;}
   const ms=i===0?2600:i===L.length-1?1600:2600+Math.min(4,L[i].html.split('class="si').length)*650+(L[i].trades?2200:0);let hit=false;await Promise.race([wait(ms),new Promise(r=>{wake=()=>{hit=true;r();};})]);if(hit||byVoice||end)continue;if(i>=L.length-1)break;show(i+1);}
  end=true;if(tapped)removeEventListener('click',tapped,true);$('tap').hidden=true;await curtain();telling=null;}
 async function curtain(){hold(1500);const o=$('sc').lastElementChild;if(o&&!calm)[...o.children].forEach((x,k)=>x.animate([{transform:'none',opacity:1},{transform:`translate3d(0,${-160-k*26}px,0) scale(.3)`,opacity:0}],{duration:420,delay:k*25,easing:'cubic-bezier(.55,0,.85,.35)',fill:'both'}));
  $('scene').style.opacity=0;CORE.pulse();CORE.set({warp:.6});stand('');setTimeout(()=>CORE.set({warp:0}),420);let q=0;for(const k of slim.matches?['pos','today','todos','mail','news','bank','teams','chart']:['today','pos','todos','bank','mail','teams','news','chart'])arrive(k,260+q++*90);
+ if(H)GEORGE.want([...(H.events||[]).map(e=>e.title),...H.todos.slice(0,14).map(t=>t.text),...(H.news?[...H.news.up,...H.news.items].slice(0,8):[])]).catch(()=>{});
  document.body.classList.remove('booting','told');helloAt=H?H.chat.length:0;hello='Your briefing is done. Ask me anything.';talkDraw();await wait(560);$('scene').hidden=true;$('sc').innerHTML='';for(const k in el)el[k].d.classList.add('in');}
 /* browsers allow sound only after a touch, so with the voice on the first touch is what starts him: then the greeting is heard from its first word */
 const prime=()=>{SND.ready();try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);}catch(_){}}; // also unlocks the phone's own voice, the reserve
@@ -238,7 +269,7 @@ async function boot(full){
  if(calm)CORE.set({boot:1});else CORE.start(3000);CORE.set({energy:.7});
  for(let k=0;k<checks.length;k++){await wait(calm?60:430);shown=k+1;list();SND.ping();}
  CORE.set({energy:0});for(let k=0;k<24&&!(C&&C.mine&&H&&H.ready&&(H.calReady||H.calErr)&&H.news!==undefined);k++){await wait(200);list();}
- removeEventListener('pointerdown',unlock);list();await wait(350);for(const k of ['crew','home'])LAY[k].classList.remove('warm');$('boot').style.opacity=0;setTimeout(()=>$('boot').remove(),700);await brief();}
+ removeEventListener('pointerdown',unlock);list();await Promise.race([Promise.all([GEORGE.load(parts()).catch(()=>{}),wait(350)]),wait(3000)]);for(const k of ['crew','home'])LAY[k].classList.remove('warm');$('boot').style.opacity=0;setTimeout(()=>$('boot').remove(),700);await brief();}
 /* a reload within 15 seconds is not an opening; coming back after ten minutes is one */
 const last=+mem('jarvis-alive')||0,alive=()=>{if(!document.hidden)mem('jarvis-alive',String(Date.now()));};
 const fresh=Date.now()-last>15000;alive();setInterval(alive,5000);addEventListener('pagehide',alive);

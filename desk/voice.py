@@ -49,7 +49,9 @@ def setup():
 
 # The phonemizer (espeak) and the model write some British sounds differently. Without this
 # translation words come out oddly stressed or coloured ("weekend", "trade", "closed").
-SPEAK = r"""
+SOUNDS = (("wiːkˈɛnd", "wˈiːkˌɛnd"), ("dʒ", "ʤ"), ("tʃ", "ʧ"), ("əʊ", "Q"), ("eɪ", "A"), ("aɪ", "I"),
+          ("aʊ", "W"), ("ɔɪ", "Y"), ("eə", "ɛː"), ("iə", "ɪə"), ("ɐ", "ə"))
+SPEAK = f"SOUNDS = {SOUNDS!r}\n" + r"""
 import sys, numpy as np, soundfile
 from kokoro_onnx import Kokoro
 k = Kokoro(sys.argv[1], sys.argv[2])
@@ -58,8 +60,7 @@ for line in sys.stdin.read().splitlines():
     if not line.strip():
         continue
     p = k.tokenizer.phonemize(line, "en-gb")
-    for x, y in (("wiːkˈɛnd", "wˈiːkˌɛnd"), ("dʒ", "ʤ"), ("tʃ", "ʧ"), ("əʊ", "Q"), ("eɪ", "A"), ("aɪ", "I"),
-                 ("aʊ", "W"), ("ɔɪ", "Y"), ("eə", "ɛː"), ("iə", "ɪə"), ("ɐ", "ə")):
+    for x, y in SOUNDS:
         p = p.replace(x, y)
     # "ˈeɪ" and friends keep their stress mark in front, which is where the model expects it
     a, sr = k.create(p, voice=sys.argv[4], speed=0.96, lang="en-gb", is_phonemes=True)
