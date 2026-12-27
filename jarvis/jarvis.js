@@ -15,21 +15,45 @@ const win=k=>{const f=$('m-'+k).firstElementChild;return f&&f.contentWindow;};
 for(const k of ['crew','home']){const f=document.createElement('iframe');f.src=k+'.html';f.title=k==='crew'?'Trading':'Assistant';$('m-'+k).append(f);}
 const pull=k=>{try{const w=win(k);return w&&w.JVS?w.JVS():null;}catch(_){return null;}};
 const act=()=>{try{return win('home').JVA||null;}catch(_){return null;}};
-let view='deck',top0=0;
-function go(v,id){if(view==='deck')top0=scrollY;view=v;document.body.dataset.view=v;document.querySelectorAll('nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
- for(const k of ['crew','home'])$('m-'+k).inert=k!==v;$('deck').inert=v!=='deck';CORE.set({on:v==='deck'});SND.tick();
- try{if(v==='crew')win(v).JVGO(id||'');if(v==='home')win(v).JVA.go(id||'');}catch(_){}
- scrollTo(0,v==='deck'?top0:0);if(v==='deck')tickNow();}
+/* changing views: the old one flies past, rings open, the new one comes forward. Only position and opacity move, so the graphics card does all of it. */
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,EASE='cubic-bezier(.22,1,.3,1)';
+const LAY={deck:$('deck'),crew:$('m-crew'),home:$('m-home')},ORD=['deck','crew','home'],flying=new Map();
+let view='deck',quiet=0;const hold=ms=>{quiet=Math.max(quiet,performance.now()+ms);};
+const frm=(x,y,s,o)=>({transform:`translate3d(${x},${y},0) scale(${s})`,opacity:o});
+function fly(k,to,a,o){const e=LAY[k],was=flying.get(k),c=was?{transform:getComputedStyle(e).transform,opacity:getComputedStyle(e).opacity}:a;if(was)was.cancel();
+ e.classList.remove('off');if(k==='deck')e.style.transformOrigin=`50% ${innerHeight/2-e.getBoundingClientRect().top}px`;
+ const n=e.animate([c||frm(0,0,1,1),to],{fill:'both',...o,delay:was?0:o.delay||0});flying.set(k,n);
+ n.onfinish=()=>{if(flying.get(k)!==n)return;flying.delete(k);if(k!==view){e.classList.add('off');if(k==='deck')CORE.set({on:false});}n.cancel();};}
+function gate(d){const [glow,r1,r2,r3,beam]=$('gate').children,D=720;
+ const t=(e,a,b,o,x)=>e.animate([{transform:a,opacity:0},{opacity:o,offset:.35},{transform:b,opacity:0}],{duration:D,easing:'cubic-bezier(.3,.1,.25,1)',...x});
+ const z=d?1:-1,s=(a,b)=>d?[a,b]:[b,a];for(const [e,p,q,r,o,w] of [[r1,.55,2.5,70,.95,0],[r2,.4,2.9,-110,.8,40],[r3,.25,3.3,150,.9,80]]){const [a,b]=s(p,q);t(e,`scale(${a}) rotate(0deg)`,`scale(${b}) rotate(${r*z}deg)`,o,{delay:w});}
+ t(glow,`scale(${s(.3,1.7)[0]})`,`scale(${s(.3,1.7)[1]})`,.9);t(beam,'scaleX(.05)','scaleX(1)',.85,{duration:480});}
+function pill(){const b=document.querySelector('nav [aria-current]'),p=$('pill');p.style.width=b.offsetWidth+'px';p.style.transform=`translate3d(${b.offsetLeft}px,0,0)`;}
+const rested={};function rest(){for(const k of ['crew','home']){const v=k!==view;if(rested[k]===v)continue;try{const w=win(k),f=k==='crew'?w.JVREST:w.JVA.rest;if(f){f(v);rested[k]=v;}}catch(_){}}}
+function go(v,id){const from=view;
+ const jump=()=>{try{if(v==='crew')win(v).JVGO(id||'');if(v==='home')win(v).JVA.go(id||'');}catch(_){}};
+ if(v===from){if(v==='deck')scrollTo({top:0,behavior:calm?'auto':'smooth'});else jump();return;}
+ view=v;document.body.dataset.view=v;document.querySelectorAll('nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));pill();
+ for(const k of ORD)LAY[k].inert=k!==v;rest();jump();SND.swish();
+ if(calm){for(const k of ORD)LAY[k].classList.toggle('off',k!==v);CORE.set({on:v==='deck'});if(v==='deck')tickNow();return;}
+ hold(900);const f=ORD.indexOf(v)>ORD.indexOf(from)?1:-1,mm=v!=='deck'&&from!=='deck';
+ if(v==='deck')CORE.set({on:true});CORE.set({warp:1});CORE.pulse();setTimeout(()=>CORE.set({warp:0}),320);
+ fly(from,mm?frm(-f*9+'%',0,.94,0):from==='deck'?frm(0,0,1.22,0):frm(0,0,.86,0),null,{duration:300,easing:'cubic-bezier(.5,0,.8,.4)'});
+ fly(v,frm(0,0,1,1),mm?frm(f*12+'%',0,.94,0):v==='deck'?frm(0,0,1.2,0):frm(0,0,.86,0),{duration:560,delay:170,easing:EASE});
+ for(const k of ORD)if(k!==v&&k!==from&&flying.has(k)){flying.get(k).finish();}
+ gate(v!=='deck');if(v==='deck')setTimeout(tickNow,920);}
 document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.v);};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&view!=='deck')go('deck');});
 
 /* ---------- panels ---------- */
 const FR='<svg class="fr" preserveAspectRatio="none" aria-hidden="true"><path/><path class="b"/></svg>';
-const PANELS={today:['L','Today','cal'],todos:['L','To-dos','todos'],mail:['L','Needs you','mail'],news:['L','News','newsw'],bank:['R','Practice account','bank'],pos:['R','Open trades','live'],teams:['R','Trading teams','desks'],chart:['R','Market','']};
+const PANELS={pos:['R','Active trade','live'],today:['L','Today','cal'],todos:['L','To-dos','todos'],mail:['L','Needs you','mail'],news:['L','News','newsw'],bank:['R','Practice account','bank'],teams:['R','Trading teams','desks'],chart:['R','Market','']};
 const el={};let pi=0;
 for(const [k,[side,t,id]] of Object.entries(PANELS)){const d=document.createElement('section');d.className='p'+(k==='news'||k==='chart'?' grow':'');d.style.setProperty('--i',pi++);d.style.setProperty('--dx',side==='L'?'-46px':'46px');d.setAttribute('aria-label',t);
  d.innerHTML=`${FR}<h2><span>${t}</span><button type="button" data-go="${side==='L'?'home':'crew'}" data-id="${id}">Open</button></h2><div class="bd"></div>`;$(side).append(d);el[k]={d,b:d.querySelector(".bd"),t:d.querySelector('h2 span'),x:''};
- new ResizeObserver(()=>frame(d,side)).observe(d);}
+ new ResizeObserver(()=>frame(d,d.closest('.side.r')?'R':'L')).observe(d);}
+/* on the phone the active trade sits right under the core, not at the end of the page */
+const slim=matchMedia('(max-width:999px)'),place=()=>{const d=el.pos.d;if(slim.matches)$('mid').insertBefore(d,$('talk'));else $('R').prepend(d);};place();slim.addEventListener('change',place);
 function frame(d,side){const w=d.clientWidth,h=d.clientHeight,k=14,o=.5,s=d.querySelector('svg.fr');if(!w)return;s.setAttribute('viewBox',`0 0 ${w} ${h}`);const [a,b]=s.children;
  if(side==='L'){a.setAttribute('d',`M${o} ${o}H${w-k}L${w-o} ${k}V${h-o}H${k}L${o} ${h-k}Z`);b.setAttribute('d',`M${o+1} 34V${o+1}H52M${w-70} ${o+1}H${w-k}L${w-1} ${k}V${k+20}`);}
  else{a.setAttribute('d',`M${k} ${o}H${w-o}V${h-k}L${w-k} ${h-o}H${o}V${k}Z`);b.setAttribute('d',`M${w-1} 34V${o+1}H${w-52}M70 ${o+1}H${k}L1 ${k}V${k+20}`);}}
@@ -54,15 +78,33 @@ function drawL(){const n=lim();
  put('news',nw?`<div class="rows">${[...nw.up.map(t=>[1,t]),...nw.items.map(t=>[0,t])].slice(0,8).map(([u,t])=>`<button type="button" class="row" data-go="home" data-id="newsw"><span class="led${u?' on':''}"></span><span class="m" style="white-space:normal;line-height:1.25">${esc(t)}</span></button>`).join('')}</div>`:none('The news arrives in the morning.'));}
 const ev=(e,now)=>`<button type="button" class="row${!e.all&&e.a<=now&&e.b>now?' now':''}" data-go="home" data-id="cal"><span class="t">${esc(e.all?'All day':e.time.split(' ')[0])}</span><span class="m">${esc(e.title)}</span><small>${esc(e.all?'':e.a<=now?'now':'in '+dur(e.a-now))}</small></button>`;
 const dur=ms=>{const m=Math.max(1,Math.round(ms/6e4));return m<60?m+' min':Math.floor(m/60)+' h'+(m%60&&m<600?' '+m%60:'');};
-function drawR(){if(!C){for(const k of ['bank','teams','chart'])put(k,none('Connecting…'));return put('pos','',true);}
+/* numbers glide to their new value */
+const rolling=new WeakMap();function roll(e,v,f){const a=rolling.get(e);if(a===v)return;rolling.set(e,v);if(a==null||calm||v==null){e.textContent=f(v);return;}
+ const t0=performance.now(),st=t=>{if(rolling.get(e)!==v)return;const k=Math.min(1,(t-t0)/800),q=1-Math.pow(1-k,3);e.textContent=f(a+(v-a)*q);if(k<1)requestAnimationFrame(st);};requestAnimationFrame(st);}
+const asset=t=>/BTC/.test(t.size)?'Bitcoin':'Gold',clock=ms=>bz(ms).hm;
+const G=t=>{const p=x=>Math.max(0,Math.min(1,(x-t.stop)/(t.target-t.stop)));return t.target&&t.px!=null?{e:p(t.entry),x:p(t.px)}:null;};
+const gx=(g,at)=>{const x=at==null?g.x:at;return [`translateX(${Math.min(g.e,x)*100}%) scaleX(${Math.abs(x-g.e)})`,`translateX(${g.e*100}%)`,`translateX(${x*100}%)`];};
+const feed=t=>t.feed&&t.feed.live?'Price live, updates every minute':t.feed&&t.feed.at?`Price from ${clock(t.feed.at)}`:'';
+const card=(t,start)=>{const g=G(t),m=g&&gx(g,start?g.e:null);return `<div class="ph"><em class="${t.side==='short'?'sell':''}">${t.side==='short'?'SELL':'BUY'}</em><span>${asset(t)} ${esc(t.size)} · ${esc(t.team)}${t.at?' · since '+clock(t.at*1000):''}</span></div>
+ <div class="fig"><strong class="pl ${cl(t.pnl)}">${money(t.pnl)}</strong><div class="nowp"><small>Price now</small><b>${t.px!=null?usd(t.px):'–'}</b></div></div>
+ ${g?`<div class="gauge"><i class="${g.x<g.e?'n':''}" style="transform:${m[0]}"></i><u style="transform:${m[1]}"></u><b style="transform:${m[2]}"></b></div>`:''}
+ <div class="lv4"><span><small>Stop loss</small>${usd(t.stop)}</span><span><small>Entry</small>${usd(t.entry)}</span><span><small>Take profit</small>${t.target?usd(t.target):'none'}</span></div><div class="src">${feed(t)}</div>`;};
+function slide(e,t){const g=G(t),q=e.querySelector('.gauge');if(!g||!q)return;const m=gx(g),[i,u,b]=q.children;i.className=g.x<g.e?'n':'';i.style.transform=m[0];u.style.transform=m[1];b.style.transform=m[2];}
+const nextTeam=()=>[...C.teams].filter(t=>isFinite(t.t)&&t.t>Date.now()).sort((a,b)=>a.t-b.t)[0];
+function lastLine(){const l=C.last[0];return l?`${l.team} ${l.side==='short'?'sell':'buy'}, ${l.how}${l.at?' at '+clock(l.at*1000):''}`:'';}
+let posKey='';
+function drawPos(op,tot){el.pos.t.innerHTML=op.length>1?`${op.length} active trades <b class="${cl(tot)}">${money(tot)}</b>`:'Active trade';
+ if(!op.length){posKey='';const l=C.last[0],n=nextTeam();return put('pos',C.mine?`<p class="none">No trade is open right now.</p>${l?`<div class="row"><span class="t">Last</span><span class="m">${esc(lastLine())}</span><small class="${cl(l.pnl)}">${money(l.pnl)}</small></div>`:''}${n?`<div class="row"><span class="t">Next</span><span class="m">${esc(n.name)} team</span><small>${esc(n.next)}</small></div>`:''}`:none('Loading your trades…'));}
+ const l=op.slice(0,3),k=l.map(t=>[t.id,t.stop,t.target,t.entry,!!G(t)].join()).join('|');
+ if(k!==posKey){posKey=k;put('pos',l.map(t=>`<button type="button" class="pos" data-go="crew" data-id="live">${card(t)}</button>`).join(''));el.pos.b.querySelectorAll('.pos').forEach((e,i)=>{rolling.set(e.querySelector('.pl'),l[i].pnl);rolling.set(e.querySelector('.nowp b'),l[i].px);});return;}
+ el.pos.b.querySelectorAll('.pos').forEach((e,i)=>{const t=l[i],p=e.querySelector('.pl');p.className='pl '+cl(t.pnl);roll(p,t.pnl,money);roll(e.querySelector('.nowp b'),t.px,usd);slide(e,t);const s=e.querySelector('.src'),f=feed(t);if(s.textContent!==f)s.textContent=f;});}
+function drawR(){if(!C){for(const k of ['bank','teams','chart'])put(k,none('Connecting…'));return put('pos',none('Connecting…'));}
  const op=C.open,tot=op.reduce((a,t)=>a+t.pnl,0);
  put('bank',C.mine?`<div class="fig"><strong>${usd(C.bal)}</strong><span class="${cl(C.day)}">${money(C.day)} today</span></div><svg id="curve" aria-hidden="true"></svg><div class="ends"><span>${C.done} trades, ${C.done?Math.round(C.won/C.done*100):0}% won</span><span>Tokyo ${usd(C.tokyo)}</span></div>`:none('Loading your trades…'));
  if(C.mine)curve();
- el.pos.t.innerHTML=op.length?`${op.length} open trade${op.length>1?'s':''} <b class="${cl(tot)}">${money(tot)}</b>`:'';
- put('pos',op.slice(0,lim()>3?3:2).map(t=>{const sh=t.side==='short',has=t.target&&t.px!=null,p=x=>Math.max(0,Math.min(100,(x-t.stop)/(t.target-t.stop)*100)),e=has?p(t.entry):0,x=has?p(t.px):0;
-  return `<button type="button" class="pos" data-go="crew" data-id="live"><div class="fig"><strong class="${cl(t.pnl)}">${money(t.pnl)}</strong><span>${sh?'Sell':'Buy'} ${esc(t.size)} · ${esc(t.team)}</span></div>${has?`<div class="gauge"><i class="${x<e?'n':''}" style="left:${Math.min(e,x)}%;width:${Math.abs(x-e)}%"></i><u style="left:${e}%"></u><b style="left:${x}%"></b></div>`:''}<div class="ends"><span>Stop ${usd(t.stop)}</span><span>${t.target?'Target '+usd(t.target):'No target'}</span></div></button>`;}).join(''),!op.length);
+ drawPos(op,tot);
  const T=[...C.teams].sort((a,b)=>(b.on-a.on)||(a.t-b.t));
- put('teams',`<div class="rows">${T.map(t=>`<button type="button" class="row" data-go="crew" data-id="desks" title="${esc(t.say)}"><span class="led${t.on?' on':''}"></span><span class="m">${esc(t.name)} <small>${esc(t.ag)}</small></span><small class="${t.on?cl(t.pnl):C.ask.includes(t.name)?'w':''}">${t.on?money(t.pnl):C.ask.includes(t.name)?'signal: your OK?':running(t)?'watching':'next '+esc(t.next)}</small></button>`).join('')}<button type="button" class="row" data-go="crew" data-id="desks"><span class="led${C.research.day?' on':''}"></span><span class="m">Research <small>P H D</small></span><small>${esc(C.research.say)}</small></button></div>`);
+ put('teams',`<div class="rows">${T.map(t=>`<button type="button" class="row" data-go="crew" data-id="desks" title="${esc(t.say)}"><span class="led${t.on?' on':''}"></span><span class="m">${esc(t.name)} <small>${esc(t.ag)}</small></span><small class="${t.on?cl(t.pnl):C.ask.includes(t.name)?'w':''}">${t.on?money(t.pnl):C.ask.includes(t.name)?'signal: your OK?':running(t)?'watching':'next '+esc(t.next)}</small></button>`).join('')}${op.length&&!slim.matches&&innerHeight<900?'':`<button type="button" class="row" data-go="crew" data-id="desks"><span class="led${C.research.day?' on':''}"></span><span class="m">Research <small>P H D</small></span><small>${esc(C.research.say)}</small></button>`}</div>`);
  el.chart.t.innerHTML=`${esc(C.chart.name)} <b>${C.chart.bars.length?usd(C.chart.name==='Bitcoin'?C.btc:C.gold):''}</b>${C.chart.name==='Gold'&&!C.goldOpen?' · closed':''}`;
  if(C.chart.bars.length>4){if(!$('chart'))put('chart','<svg id="chart" role="img" aria-label="Price over the last hours"></svg>');candles();}else put('chart',none('No candles right now.'));}
 const SES={'XAU-A':['Tokyo','Asia/Tokyo',540,900],'XAU-L':['London','Europe/London',480,855],'XAU-N':['New York','America/New_York',570,955],'BTC-W':['Weekend','UTC',480,1260]};
@@ -101,7 +143,7 @@ function dial(){const n=bz(Date.now()),ss=sessions(),evs=H&&H.events?H.events.fi
 let hello='',logKey='',tts=null,speaking=false;
 function talkDraw(){const m=H?H.chat:[],now=H&&H.now,show=m.slice(-12),k=JSON.stringify([show,now,hello]);if(k===logKey)return;logKey=k;const L=$('log'),end=L.scrollHeight-L.scrollTop-L.clientHeight<70;
  L.innerHTML=show.map(x=>`<p class="${x.me?'me':x.e?'err':''}">${esc(x.t)}${x.s.length?'<br>'+x.s.slice(0,4).map(s=>`<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc((s.title||s.url).slice(0,50))}</a>`).join(''):''}${x.g?'<br><button type="button" data-go="home" data-id="livew">Show the drawing</button>':''}${x.e?'<br><button type="button" id="again">Try again</button>':''}</p>`).join('')
-  +(hello&&helloAt===m.length&&!now?`<p>${esc(hello)}</p>`:'')+(now?`<p class="${now.t?'':'wait'}">${esc(now.t||now.note||'One moment')}</p>`:'');
+  +(hello&&helloAt===m.length&&!now?`<p>${esc(hello)} <button type="button" id="replay">Play the briefing</button></p>`:'')+(now?`<p class="${now.t?'':'wait'}">${esc(now.t||now.note||'One moment')}</p>`:'');
  if(end||now)L.scrollTop=1e6;$('go').textContent=now||speaking||(H&&H.reading)?'Stop':'Send';}
 let helloAt=0,fast=0;
 $('ask').onsubmit=e=>{e.preventDefault();const A=act(),t=$('q').value.trim();
@@ -112,6 +154,7 @@ function quick(){clearInterval(fast);let idle=0;fast=setInterval(()=>{H=pull('ho
 const energy=()=>CORE.set({energy:speaking||H&&H.reading?1:H&&H.now?.6:0});
 const hush=()=>{speaking=false;try{tts&&Promise.resolve(tts.stop()).catch(()=>{});}catch(_){}try{speechSynthesis.cancel();}catch(_){}energy();};
 document.addEventListener('click',async e=>{const g=e.target.closest('[data-go]');if(g)return go(g.dataset.go,g.dataset.id);
+ if(e.target.id==='replay')return brief();
  if(e.target.id==='again'){const A=act();A&&A.again();return quick();}
  const t=e.target.closest('[data-tick]');if(t){const id=t.dataset.tick,A=act();gone.add(id);drawL();SND.ok();try{await A.tick(id);note('Done.','Undo',async()=>{gone.delete(id);await A.undo(id);tickNow();});}catch(_){gone.delete(id);drawL();note('That did not save. Try again.');}}});
 let nt=0;function note(t,b,f){const n=$('note');n.textContent=t;if(b){const x=document.createElement('button');x.type='button';x.textContent=b;x.onclick=()=>{n.hidden=true;f();};n.append(x);}n.hidden=false;clearTimeout(nt);nt=setTimeout(()=>{n.hidden=true;},6000);}
@@ -123,43 +166,86 @@ const SND=(()=>{let A=null,out=null;const on=()=>{if(!voice)return null;try{if(!
  const air=(t,d,v,a,b)=>{const n=A.currentTime+t,bf=A.createBuffer(1,A.sampleRate*d,A.sampleRate),x=bf.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=Math.random()*2-1;const s=A.createBufferSource(),q=A.createBiquadFilter(),g=A.createGain();s.buffer=bf;q.type='bandpass';q.Q.value=1.4;q.frequency.setValueAtTime(a,n);q.frequency.exponentialRampToValueAtTime(b,n+d);g.gain.setValueAtTime(.0005,n);g.gain.exponentialRampToValueAtTime(v,n+d*.7);g.gain.exponentialRampToValueAtTime(.0005,n+d);s.connect(q);q.connect(g);g.connect(out);s.start(n);};
  return {ready:()=>!!on(),state:()=>A?A.state:'none',
   power(){if(!on())return false;tone(42,0,3.4,.5,'sawtooth',98,260);tone(84,.1,3.2,.2,'sine',196);air(0,2.6,.22,180,3400);for(let i=0;i<9;i++)tone(1250+i*150,.35+i*.19,.07,.05,'square',0,5200);[392,587.3,784,1174.7].forEach((f,i)=>tone(f,2.75+i*.05,1.9,.10));return true;},
-  ping(){if(on())tone(1568,0,.12,.05);},tick(){if(on())tone(2100,0,.05,.03,'square',1500);},ok(){if(on()){tone(880,0,.16,.08);tone(1318.5,.07,.3,.07);}}};})();
+  swish(){if(on()){air(0,.42,.10,300,2600);tone(180,0,.4,.10,'sine',420);tone(1568,.16,.16,.03);}},part(){if(on()){air(0,.3,.05,900,3200);tone(1174.7,.05,.25,.035);}},ping(){if(on())tone(1568,0,.12,.05);},tick(){if(on())tone(2100,0,.05,.03,'square',1500);},ok(){if(on()){tone(880,0,.16,.08);tone(1318.5,.07,.3,.07);}}};})();
 $('voice').onclick=()=>{voice=!voice;mem('jarvis-voice',voice?'1':'0');paintVoice();const A=act();A&&A.loud(voice);if(!voice)hush();else SND.ok();};
 function paintVoice(){$('voice').textContent=voice?'Voice on':'Voice off';$('voice').setAttribute('aria-pressed',voice);}paintVoice();
-async function say(t){if(!voice)return;speaking=true;energy();talkDraw();let ok=false;
- try{if(tts){await tts.speak(t,{language:'en-GB'});ok=true;}else throw{code:'none'};}
- catch(e){const c=e&&e.code;if(c==='no_gesture'){speaking=false;energy();return 'wait';}
-  if(['none','unavailable','upstream_error'].includes(c)&&window.speechSynthesis)ok=await new Promise(r=>{const v=speechSynthesis.getVoices(),u=new SpeechSynthesisUtterance(t);u.lang='en-GB';const b=v.find(x=>/en.GB/i.test(x.lang)&&/ryan|george|thomas|daniel|arthur/i.test(x.name))||v.find(x=>/en.GB/i.test(x.lang));if(b)u.voice=b;u.onend=()=>r(true);u.onerror=e=>r(e.error==='not-allowed'?'wait':false);speechSynthesis.speak(u);setTimeout(()=>r(speechSynthesis.speaking||'wait'),t.length*95+4000);});}
- speaking=false;energy();talkDraw();return ok;}
 
-/* ---------- start-up ---------- */
-const wait=ms=>new Promise(r=>setTimeout(r,ms)),calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-function greeting(){const n=bz(Date.now()),o=[n.h<5?'Working late, I see.':n.h<12?'Good morning.':n.h<18?'Good afternoon.':'Good evening.',`It is ${n.hm}.`];
- if(H&&H.events){const l=H.events.filter(e=>e.d===0&&(e.all||e.b>Date.now())),x=l.find(e=>!e.all&&e.a>Date.now());o.push(l.length?`You have ${l.length===1?'one appointment':l.length+' appointments'} left today${x?`, next ${x.title} at ${bz(x.a).hm}`:''}.`:'Your calendar is clear for the rest of today.');}
- if(H&&H.ready){const d=H.todos.filter(t=>t.late||t.now).length;if(d)o.push(`${d===1?'One to-do is':d+' to-dos are'} due.`);}
- if(H&&(H.jobs.length||H.mails&&H.mails.length)){const k=H.jobs.length+(H.mails||[]).length;o.push(`${k===1?'One item needs':k+' items need'} your attention.`);}
- if(C&&C.mine){const w=v=>v>=0?usd(v)+' up':usd(-v)+' down';o.push(`The practice account stands at ${usd(C.bal)}${Math.abs(C.day)>=.5?', '+w(C.day)+' today':''}.`);if(C.open.length)o.push(`${C.open.length===1?'One trade is':C.open.length+' trades are'} open.`);}
- return o.join(' ');}
-async function boot(full){const b=document.body;
- const checks=[['Core',()=>1],['Trading desk',()=>C&&C.ready],['Practice account',()=>C&&C.mine],['To-dos',()=>H&&H.ready],['Calendar',()=>H&&(H.calReady||H.calErr&&'!')],['Mail',()=>H&&(H.mailReady||H.mailErr&&'!')],['Voice',()=>tts||window.speechSynthesis?1:'!']];
- const list=()=>{$('checks').innerHTML=checks.slice(0,shown).map(([n,f])=>{const v=f();return `<li><span>${n}</span><b class="${v==='!'?'w':''}">${v==='!'?'not available':v?'online':'connecting…'}</b></li>`;}).join('');};let shown=0;
- if(full){let snd=SND.power();const t0=performance.now(),D=4200;const unlock=()=>{if(!snd&&performance.now()-t0<2500)snd=SND.power();};addEventListener('pointerdown',unlock,{once:true});
-  await new Promise(done=>{const st=()=>{const k=Math.min(1,(performance.now()-t0)/D);CORE.set({boot:k,energy:.8*Math.sin(k*Math.PI)});const s=Math.floor(k*9);if(s!==shown&&shown<checks.length){shown=Math.min(s,checks.length);SND.ping();}if(shown)list();tickNow();k<1?setTimeout(st,16):done();};st();});
-  for(let i=0;i<20&&!(C&&C.mine&&H&&H.ready&&(H.calReady||H.calErr));i++){await wait(200);tickNow();list();}
-  await wait(500);b.classList.add('arrive');}
- CORE.set({boot:1,energy:0});b.classList.remove('booting');$('boot').style.opacity=0;setTimeout(()=>{$('boot').remove();b.classList.remove('arrive');},2600);
- if(full){tickNow();helloAt=H?H.chat.length:0;hello=greeting();talkDraw();await wait(700);const t=hello,at=Date.now();
-  if(await say(t)==='wait'&&voice){note('Click anywhere to hear Jarvis.');addEventListener('pointerdown',()=>{if(Date.now()-at<12e4&&hello===t&&!(H&&H.now)&&view==='deck')say(t);},{once:true});}}}
-/* a new version or a reload is not a start: the sequence plays only when the app was closed for more than three minutes */
-const last=+mem('jarvis-alive')||0,alive=()=>mem('jarvis-alive',String(Date.now()));
-const fresh=Date.now()-last>18e4;alive();setInterval(alive,30000);
+/* ---------- start-up and briefing ---------- */
+const wait=ms=>new Promise(r=>setTimeout(r,ms)),many=(n,a,b)=>n===1?'one '+a:n+' '+(b||a+'s'),us0=v=>'$'+Math.round(v).toLocaleString('en-US'),said=v=>us0(Math.abs(v))+(v>=0?' up':' down');
+/* the parts, from what is in the app at this moment: what is shown and what is said */
+function parts(){const now=Date.now(),n=bz(now),out=[],row=(a,b,c,w)=>`<div class="si"><b>${esc(a)}</b><span>${esc(b)}</span><small class="${w?'w':''}">${esc(c||'')}</small></div>`,max=innerHeight<720?3:4;
+ const hi=n.h<5?'Working late, I see.':n.h<12?'Good morning.':n.h<18?'Good afternoon.':'Good evening.',date=new Date().toLocaleDateString('en-GB',{timeZone:BZ,weekday:'long',day:'numeric',month:'long'});
+ out.push({say:`${hi} It is ${date}, ${n.hm}. Here is your briefing.`,html:`<h2 class="big">${hi}</h2><p>${date}</p>`,show:[]});
+ if(H){
+  if(H.events){const t=H.events.filter(e=>e.d===0&&(e.all||e.b>now)),m=H.events.filter(e=>e.d===1),tell=e=>e.all?`${e.title}, all day`:e.a<=now?`${e.title}, running now`:`${e.title} at ${bz(e.a).hm}`;
+   out.push({say:(t.length?`You have ${many(t.length,'appointment')} left today: ${t.slice(0,3).map(tell).join('; ')}.`:'Your calendar is clear for the rest of today.')+(m.length?` Tomorrow: ${m.slice(0,2).map(tell).join('; ')}.`:t.length?'':' Tomorrow is free as well.'),
+    html:'<h2>Calendar</h2>'+(t.length||m.length?[...t.map(e=>row(e.all?'All day':bz(e.a).hm,e.title,e.all?'':e.a<=now?'now':'in '+dur(e.a-now))),...m.map(e=>row(e.all?'All day':bz(e.a).hm,e.title,'tomorrow'))].slice(0,max).join(''):'<p>Nothing today or tomorrow.</p>'),show:['today']});}
+  else out.push({say:'I could not read your calendar just now.',html:`<h2>Calendar</h2><p>${esc(H.calErr||'Not answering yet.')}</p>`,show:['today']});
+  if(H.ready){const d=H.todos.filter(t=>t.late||t.now),l=[...d,...H.todos.filter(t=>!d.includes(t))],q=H.jobs.length,ml=(H.mails||[]).length,more=[q?`${many(q,'request')} ${q===1?'needs':'need'} your approval`:'',ml?`${many(ml,'mail')} ${ml===1?'is':'are'} waiting for you`:''].filter(Boolean).join(', and ');
+   out.push({say:(l.length?`You have ${many(l.length,'to-do')} open${d.length?`, ${d.length===l.length?(l.length===1?'and it is':'all of them'):d.length} due. ${d.length>1?'First':'That is'}: ${d.slice(0,2).map(t=>t.text).join('; ')}.`:`. Nothing is due yet. Next: ${l[0].text}.`}`:'Your to-do list is empty.')+(more?` ${more[0].toUpperCase()+more.slice(1)}.`:''),
+    html:'<h2>To-dos</h2>'+(l.length?l.slice(0,max-(more?1:0)).map(t=>row('◇',t.text,t.late?'overdue':t.when,t.late||t.now)).join(''):'<p>All clear.</p>')+(more?`<p class="w">${esc(more[0].toUpperCase()+more.slice(1))}.</p>`:''),show:['todos','mail']});}}
+ if(C&&C.mine){const o=C.open,l=C.last[0],nx=nextTeam(),bal=`The practice account stands at ${us0(C.bal)}${Math.abs(C.day)>=.5?`, ${said(C.day)} today`:''}.`;
+  out.push(o.length?{say:`${o.length===1?'One trade is':many(o.length,'trade')+' are'} open. ${o.slice(0,2).map(t=>`${t.team==='My own trade'?'You':'The '+t.team+' team'} ${t.side==='short'?'sold':'bought'} ${asset(t)} at ${us0(t.entry)}${t.px!=null?`; it is now at ${us0(t.px)}, ${said(t.pnl)}`:''}. The stop is at ${us0(t.stop)}${t.target?`, the target at ${us0(t.target)}`:''}.`).join(' ')} ${bal}`,
+    html:`<h2>${o.length===1?'Active trade':o.length+' active trades'}</h2>`+o.slice(0,innerHeight<900?1:2).map(t=>`<div class="pos">${card(t,true)}</div>`).join('')+(o.length>1&&innerHeight<900?`<p>${o.length-1} more in Trading</p>`:''),trades:o,show:['pos','bank','teams','chart']}
+   :{say:`No trade is open right now.${l?` The last one was a ${l.team} ${l.side==='short'?'sell':'buy'}, ${said(l.pnl)}.`:''} ${bal}`,html:`<h2>Trades</h2><p>No trade is open right now.</p>`+(l?row('Last',lastLine(),money(l.pnl)):'')+row('Account',usd(C.bal),money(C.day)+' today')+(nx?row('Next',nx.name+' team',nx.next):''),show:['pos','bank','teams','chart']});}
+ if(H&&H.news&&(H.news.items.length||H.news.up.length)){const l=[...H.news.up,...H.news.items],old=!H.news.today,d=old?new Date(H.news.date+'T12:00').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'}):'';
+  out.push({say:`${old?`The latest news I have is from ${d}`:'In the news'}: ${l.slice(0,3).map(t=>t.replace(/[.\s]+$/,'')).join('. ')}.`,html:`<h2>News</h2>${l.slice(0,max).map(t=>`<div class="si solo"><span>${esc(t)}</span></div>`).join('')}${old?`<p>From ${d}</p>`:''}`,show:['news']});}
+ out.push({say:'That is everything. I am here if you need me.',html:'<h2 class="big">All yours.</h2>',show:[]});return out;}
+/* where the core stands: in the middle while starting, above the parts during the briefing, then in its own place */
+function stand(how){const s=$('stage');if(!how){s.style.transform='';return;}let y=0;for(let e=s;e;e=e.offsetParent)y+=e.offsetTop;y-=scrollY;const h=s.offsetHeight,room=innerHeight-(how==='up'?sceneH()+8:0),k=how==='up'?Math.min(1,(room-16)/(h*1.06)):Math.min(slim.matches?1:1.1,innerHeight*(slim.matches?.52:.78)/h);
+ s.style.transform=`translate3d(0,${(how==='up'?8+room/2:innerHeight*(slim.matches?.36:.44))-(y+h/2)}px,0) scale(${k})`;}
+const sceneH=()=>Math.round(Math.min(slim.matches?350:320,innerHeight*.52));
+function arrive(k,delay){const d=el[k].d;if(d.classList.contains('in'))return;d.classList.add('in');const dx=slim.matches?0:k in {pos:1,bank:1,teams:1,chart:1}?60:-60;
+ if(!calm)d.animate([{opacity:0,transform:`translate3d(${dx}px,${slim.matches?46:0}px,0) scale(.94)`},{opacity:1,transform:'none'}],{duration:900,delay,easing:EASE,fill:'backwards'});}
+let telling=null;
+async function brief(){if(telling)return;if(view!=='deck'){go('deck');await wait(700);}
+ const B=document.body,L=parts();let i=-1,end=false,byVoice=false,wake=()=>{},tapped=null;hush();scrollTo(0,0);
+ B.classList.add('booting');for(const k in el)el[k].d.classList.remove('in');$('scene').style.setProperty('--sh',sceneH()+'px');$('scene').style.opacity=1;$('scene').hidden=false;$('sc').innerHTML='';$('dots').innerHTML=L.map(()=>'<i></i>').join('');stand('up');requestAnimationFrame(()=>B.classList.add('told'));
+ const stopAll=()=>{end=true;hush();wake();};telling={stop:stopAll};$('skip').onclick=e=>{e.stopPropagation();stopAll();};
+ function show(n){if(n===i||n<i||end)return;i=n;hold(1000);const p=L[n],old=$('sc').lastElementChild,d=document.createElement('div');d.className='ch';d.innerHTML=p.html;
+  [...$('dots').children].forEach((x,k)=>x.classList.toggle('y',k<=n));
+  if(old){const c=[...old.children];if(calm)old.remove();else{c.forEach((x,k)=>x.animate([{transform:'none',opacity:1},{transform:`translate3d(0,${-140-k*26}px,0) scale(.35)`,opacity:0}],{duration:420,delay:(c.length-1-k)*28,easing:'cubic-bezier(.55,0,.85,.35)',fill:'both'}));setTimeout(()=>old.remove(),460+c.length*28);}}
+  $('sc').append(d);if(!calm)[...d.children].forEach((x,k)=>x.animate([{transform:`translate3d(0,${-120-k*30}px,0) scale(.4)`,opacity:0},{opacity:1,offset:.55},{transform:'none',opacity:1}],{duration:820,delay:(old?300:120)+k*85,easing:EASE,fill:'backwards'}));
+  if(p.trades)setTimeout(()=>d.querySelectorAll('.pos').forEach((e,k)=>slide(e,p.trades[k])),calm?0:900);
+  if(n){CORE.pulse();SND.part();}if(!slim.matches)p.show.forEach((k,q)=>arrive(k,350+q*130));}
+ /* reads from part k on; the parts change with the voice. Answers: read, tap (needs a tap first) or none */
+ async function read(k){if(!voice||end)return 'none';const began=()=>{if(end)return;byVoice=true;speaking=true;energy();$('tap').hidden=true;wake();};
+  if(tts){let off=null;try{if(tts.onLine)off=tts.onLine(x=>{const m=/^p(\d+)$/.exec(x&&x.id||'');if(m){began();show(+m[1]);}});const p=tts.speak(L.slice(k).map((x,q)=>({id:'p'+(k+q),text:x.say})),{language:'en'});await p;return 'read';}
+   catch(e){const c=e&&e.code;if(c==='no_gesture')return 'tap';if(!['unavailable','upstream_error'].includes(c))return 'none';}finally{try{typeof off==='function'&&off();}catch(_){}}}
+  if(!window.speechSynthesis)return 'none';
+  return new Promise(r=>{let on=false;const v=speechSynthesis.getVoices(),b=v.find(x=>/en.GB/i.test(x.lang)&&/ryan|george|thomas|daniel|arthur/i.test(x.name))||v.find(x=>/en.GB/i.test(x.lang));
+   L.slice(k).forEach((x,q,all)=>{const u=new SpeechSynthesisUtterance(x.say);u.lang='en-GB';if(b)u.voice=b;u.onstart=()=>{on=true;began();show(k+q);};if(q===all.length-1)u.onend=()=>r('read');u.onerror=e=>r(e.error==='not-allowed'?'tap':'none');speechSynthesis.speak(u);});
+   setTimeout(()=>{if(!on){speechSynthesis.cancel();r('tap');}},1800);});}
+ const spoken=k=>read(k).then(r=>{byVoice=false;speaking=false;energy();if(r==='read'){i=L.length-1;end=true;}else if(r==='tap'&&!end){$('tap').hidden=false;if(!tapped){tapped=e=>{if(e.target.closest('#skip'))return;removeEventListener('pointerup',tapped,true);tapped=null;$('tap').hidden=true;SND.ok();spoken(Math.max(0,i));};addEventListener('pointerup',tapped,true);}}wake();return r;});
+ show(0);let first=null;spoken(0).then(r=>{first=r;});for(let t=0;t<45&&!byVoice&&!first&&!end;t++)await wait(100); // the voice needs a moment to begin
+ while(!end){if(byVoice){await new Promise(r=>{wake=r;});continue;}
+  const ms=i===0?2600:i===L.length-1?1600:2600+Math.min(4,L[i].html.split('class="si').length)*650+(L[i].trades?2200:0);let hit=false;await Promise.race([wait(ms),new Promise(r=>{wake=()=>{hit=true;r();};})]);if(hit||byVoice||end)continue;if(i>=L.length-1)break;show(i+1);}
+ end=true;if(tapped)removeEventListener('pointerup',tapped,true);$('tap').hidden=true;await curtain();telling=null;}
+async function curtain(){hold(1500);const o=$('sc').lastElementChild;if(o&&!calm)[...o.children].forEach((x,k)=>x.animate([{transform:'none',opacity:1},{transform:`translate3d(0,${-160-k*26}px,0) scale(.3)`,opacity:0}],{duration:420,delay:k*25,easing:'cubic-bezier(.55,0,.85,.35)',fill:'both'}));
+ $('scene').style.opacity=0;CORE.pulse();CORE.set({warp:.6});stand('');setTimeout(()=>CORE.set({warp:0}),420);let q=0;for(const k of slim.matches?['pos','today','todos','mail','news','bank','teams','chart']:['today','pos','todos','bank','mail','teams','news','chart'])arrive(k,260+q++*90);
+ document.body.classList.remove('booting','told');helloAt=H?H.chat.length:0;hello='Your briefing is done. Ask me anything.';talkDraw();await wait(560);$('scene').hidden=true;$('sc').innerHTML='';for(const k in el)el[k].d.classList.add('in');}
+async function boot(full){
+ if(!full){CORE.set({boot:1,energy:0});document.body.classList.remove('booting');$('boot').remove();return;}
+ const checks=[['Core',()=>1],['Trading desk',()=>C&&C.ready],['Practice account',()=>C&&C.mine],['To-dos',()=>H&&H.ready],['Calendar',()=>H&&(H.calReady||H.calErr&&'!')],['Mail',()=>H&&(H.mailReady||H.mailErr&&'!')]];
+ let shown=0,snd=SND.power();const unlock=()=>{if(!snd)snd=SND.power();};addEventListener('pointerdown',unlock,{once:true});
+ const list=()=>{const h=checks.slice(0,shown).map(([n,f])=>{const v=f();return `<li><span>${n}</span><b class="${v==='!'?'w':''}">${v==='!'?'not available':v?'online':'connecting…'}</b></li>`;}).join('');if($('checks').dataset.h!==h){$('checks').dataset.h=h;$('checks').innerHTML=h;}};
+ stand('mid');if(calm)CORE.set({boot:1});else CORE.start(3000);CORE.set({energy:.7});
+ for(const k of ['crew','home'])LAY[k].classList.add('warm'); // drawn once, unseen, so the first change of view is as quick as the next
+ for(let k=0;k<checks.length;k++){await wait(calm?60:430);shown=k+1;list();SND.ping();}
+ CORE.set({energy:0});for(let k=0;k<24&&!(C&&C.mine&&H&&H.ready&&(H.calReady||H.calErr)&&H.news!==undefined);k++){await wait(200);list();}
+ removeEventListener('pointerdown',unlock);list();await wait(350);for(const k of ['crew','home'])LAY[k].classList.remove('warm');$('boot').style.opacity=0;setTimeout(()=>$('boot').remove(),700);await brief();}
+/* a reload within 15 seconds is not an opening; coming back after ten minutes is one */
+const last=+mem('jarvis-alive')||0,alive=()=>{if(!document.hidden)mem('jarvis-alive',String(Date.now()));};
+const fresh=Date.now()-last>15000;alive();setInterval(alive,5000);addEventListener('pagehide',alive);
+let left=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){left=Date.now();return;}const away=left?Date.now()-left:0;left=0;alive();
+ if(away>6e5&&!telling&&!document.body.classList.contains('booting')&&view!=='home'&&!$('q').value&&!(H&&H.now)){tickNow();setTimeout(brief,1200);}}); // a moment for fresh data
 
 /* ---------- the clockwork ---------- */
 let loudSet=false;
-function tickNow(){C=pull('crew')||C;H=pull('home')||H;if(H&&!loudSet){const A=act();if(A&&A.loud){loudSet=true;if(H.loud!==voice)A.loud(voice);}}
+function tickNow(){if(performance.now()<quiet)return;rest();C=pull('crew')||C;H=pull('home')||H;if(H&&!loudSet){const A=act();if(A&&A.loud){loudSet=true;if(H.loud!==voice)A.loud(voice);}}
  if(H)for(const id of [...gone])if(!H.todos.some(t=>t.id===id))gone.delete(id);
  try{dial();}catch(e){console.error(e);}if(view==='deck'){drawL();drawR();talkDraw();}energy();}
-setInterval(tickNow,1000);addEventListener('resize',()=>{for(const s of ['curve','chart'])if($(s))$(s).dataset.k='';tickNow();});
+setInterval(tickNow,1000);addEventListener('resize',()=>{pill();for(const s of ['curve','chart'])if($(s))$(s).dataset.k='';tickNow();});pill();if(document.fonts)document.fonts.ready.then(pill);
 
 /* ---------- Claude: sound button, desktop app ---------- */
 if(window.claude&&claude.use){
@@ -174,5 +260,5 @@ function icon(){const c=document.createElement('canvas');c.width=c.height=256;co
  g.fillStyle='#03101a';g.beginPath();g.roundRect(0,0,256,256,56);g.fill();const q=g.createRadialGradient(128,128,4,128,128,120);q.addColorStop(0,'#fff');q.addColorStop(.18,'#b9efff');q.addColorStop(.42,'#1f9fd666');q.addColorStop(1,'#0000');g.fillStyle=q;g.fillRect(0,0,256,256);
  g.shadowColor='#5fd6ff';g.shadowBlur=14;R(98,3,.9);for(let i=0;i<10;i++)R(78,20,.85,i*Math.PI/5+.07,i*Math.PI/5+.5);R(56,4,1);R(30,3,.9);return c.toDataURL('image/png');}
 $('deck').inert=false;for(const k of ['crew','home'])$('m-'+k).inert=true;
-window.JV_BOOT=boot(fresh&&!calm).catch(e=>{console.error(e);document.body.classList.remove('booting');CORE.set({boot:1});});
+window.JV_BOOT=boot(fresh).catch(e=>{console.error(e);document.body.classList.remove('booting','told');$('scene').hidden=true;stand('');CORE.set({boot:1});});
 }

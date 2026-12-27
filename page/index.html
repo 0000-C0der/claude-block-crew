@@ -352,7 +352,7 @@ body{background:radial-gradient(1100px 600px at 90% -10%,#b45cff14,transparent 6
 .lbar{position:relative;height:8px;border-radius:8px;background:linear-gradient(90deg,#ff3bc188,#ffffff22 50%,#b45cff88)}
 .lbar i{position:absolute;top:-4px;bottom:-4px;width:2px;background:#ffffffaa;transform:translateX(-1px)}
 .lbar b{position:absolute;top:50%;width:16px;height:16px;border-radius:50%;background:#fff;transform:translate(-50%,-50%);box-shadow:0 0 12px #fff,0 0 0 3px #000}
-.lx{display:flex;justify-content:space-between;gap:8px;font:600 12.5px Sora,sans-serif;color:var(--mute)}.lx .up{color:var(--ok)}.lx .down{color:var(--bad)}
+.lx{display:flex;justify-content:space-between;gap:8px;font:600 12.5px Sora,sans-serif;color:var(--mute)}.lx.l4{display:grid;grid-template-columns:repeat(4,1fr);font-size:14px}.lx.l4 small{display:block;font-weight:400;font-size:12px;color:var(--mute)}.lx.l4 .nw{color:#fff}.live.idle{animation:none;border-color:#b45cff44}@media(max-width:480px){.lx.l4{grid-template-columns:1fr 1fr}}.lx .up{color:var(--ok)}.lx .down{color:var(--bad)}
 .tl .o{border:2px solid var(--ok);background:#b45cff14;box-shadow:0 0 18px #b45cff40}.tl .o em{color:var(--ok)}
 .sgl.hot{border-color:var(--ok);background:#b45cff10;box-shadow:0 0 18px #b45cff30}.sgl.hot span{color:var(--ink)}
 @media (prefers-reduced-motion:reduce){.live{animation:none}}
@@ -768,7 +768,14 @@ const futRow=()=>{const r=row('XAU-N')||row('XAU-L')||{};return r.cfd||{};};
 const feed=()=>LG?'spot':'fut'; // a trade is opened, followed and closed on one price feed only
 const wkC=()=>(row(WK)||{}).cfd||{};
 const barsFor=t=>t&&t.src==='btc'?wkC().candles||null:t&&t.src==='fut'?futRow().candles||null:LG?LG.bars:null;
-const pxOf=t=>{let p=null;if(t&&t.src==='btc')p=wkC().price!=null?+wkC().price:null;else if(t&&t.src==='fut'){const c=futRow();p=c.price!=null?+c.price:null;}else if(LG)p=LG.bars[LG.bars.length-1][4];return p==null?null:Math.round(p*100)/100;};
+let BL=null,BLcall=0; // Bitcoin by the minute (Twelve Data) while a Bitcoin trade is open: for showing only; stop and target are still checked on the desk's own candles
+const btcLive=()=>{const p=wkC().price;return BL&&Date.now()-BL.at<240000&&(!p||Math.abs(BL.p/p-1)<.03)?BL:null;};
+async function btcNow(){if(!mcp||document.hidden||Date.now()-BLcall<55000||!trades.some(t=>t.status==='open'&&t.src==='btc'))return;BLcall=Date.now();
+  try{const r=await mcp.callTool('Twelve Data','get_time_series',{symbol:'BTC/USD',interval:'1min',outputsize:2}),x=r&&r.payload,s=String(typeof x==='string'?x:x&&x.result||''),m=/(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d):\d\d;[^;]*;[^;]*;[^;]*;([\d.]+)/.exec(s);
+    if(m&&+m[6]>0){BL={p:+m[6],at:Math.min(Date.now(),Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5])+60000)};drawLive();drawBank();}}catch(_){}}
+setInterval(btcNow,1500);
+const pxInfo=t=>{if(t.src==='btc'){const l=btcLive(),c=wkC();return l?{live:true,at:l.at}:{live:false,at:(+c.price_time||0)*1000};}if(LG){const b=LG.bars[LG.bars.length-1];return {live:liveFresh().ok&&goldOpen(),at:Math.min(LG.at,(b[0]+300)*1000)};}return {live:false,at:(+futRow().price_time||0)*1000};};
+const pxOf=t=>{let p=null;if(t&&t.src==='btc')p=btcLive()?btcLive().p:wkC().price!=null?+wkC().price:null;else if(t&&t.src==='fut'){const c=futRow();p=c.price!=null?+c.price:null;}else if(LG)p=LG.bars[LG.bars.length-1][4];return p==null?null:Math.round(p*100)/100;};
 const pnlOpen=t=>{const p=pxOf(t);return p!=null?(p-t.entry)*t.oz*sgn(t):0;};
 var ARM={k:'',t:0}; // tap twice to confirm (pop-up dialogs can be blocked inside the Claude app)
 const armed=k=>ARM.k===k&&Date.now()<ARM.t;
@@ -1011,7 +1018,9 @@ function drawBank(){ // the practice account: balance, today, open trades, and e
 `:''}
    ${db?'':'<p class="note">Trades need the app version.</p>'}`;
   if(FOLD.bt)drawTrade();drawLive();}
-function drawLive(){const el=$('live');if(!el)return;const op=trades.filter(t=>t.status==='open');el.hidden=!op.length;if(!op.length){el.innerHTML='';return;}
+function drawLive(){const el=$('live');if(!el)return;const op=trades.filter(t=>t.status==='open');el.hidden=!tradesIn;el.classList.toggle('idle',!op.length);
+  if(!op.length){const l=trades.find(t=>['stop','target','flat','closed'].includes(t.status)),n=nextSession('ALL'),w=wkOn()?nextSession(WK):null,x=w&&w.t<n.t?w:n;
+    el.innerHTML=`<div class="wh"><h2>Active trade</h2><span>none right now</span></div><p class="note" style="margin:6px 0 0">Entry, stop loss, take profit and the price now show here as soon as a team trades.${l?` Last trade: ${esc(l.own?'my own':SHORT[l.team]||'')} ${BS(l)}, ${esc(tst(l))}, <b class="${+l.pnl>0?'up':+l.pnl<0?'down':''}">${money(+l.pnl||0)}</b>.`:''} Next team: ${esc(x.name)}, ${esc(x.at)}.</p>`;return;}
   const tot=op.reduce((a,t)=>a+(pnlOpen(t)||0),0);
   el.innerHTML=`<div class="wh"><h2><i class="tglv"></i>${op.length} active trade${op.length>1?'s':''}</h2><b class="${tot>0?'up':tot<0?'down':''}">${money(tot)}</b></div>`+op.map(t=>{
     const v=pnlOpen(t)||0,px=pxOf(t),sh=t.side==='short',tg=+t.target>0?+t.target:null,cl=v>0?'up':v<0?'down':'';
@@ -1020,7 +1029,7 @@ function drawLive(){const el=$('live');if(!el)return;const op=trades.filter(t=>t
      <div class="lt"><b class="sd ${sh?'down':'up'}">${sh?'SELL':'BUY'}</b>${QT(t)} · ${t.own?'my own':esc(SHORT[t.team]||t.session||'')+(t.sig>1?' #'+t.sig:'')+(t.auto&&!t.copy?' · auto':'')}${crewTag(t)} · since ${+t.taken_at>0?hm(+t.taken_at):'–'}</div>
      <div class="lp"><b class="${cl}">${money(v)}</b><small>${/BTC/.test(QT(t))?'Bitcoin':'gold'} now ${px!=null?usd(px):'–'}</small></div>
      ${tg&&px!=null?`<div class="lbar" aria-hidden="true"><i style="left:${pc(t.entry)}%"></i><b style="left:${pc(px)}%"></b></div>`:''}
-     <div class="lx"><span class="down">SL ${usd(t.stop)}</span><span>in ${usd(t.entry)}</span><span class="up">${tg?'TP '+usd(tg):'no TP'}</span></div></div>`;}).join('');}
+     <div class="lx l4"><span class="down"><small>Stop loss</small>${usd(t.stop)}</span><span><small>Entry</small>${usd(t.entry)}</span><span class="nw"><small>Now</small>${px!=null?usd(px):'–'}</span><span class="up"><small>Take profit</small>${tg?usd(tg):'none'}</span></div><small class="note">${(i=>i.live?'Price live, every minute':i.at?'Price from '+hm(i.at/1000):'')(pxInfo(t))}</small></div>`;}).join('');}
 var FOLD=(()=>{try{return JSON.parse(localStorage.getItem('crew-fold')||'{}')||{};}catch(_){return {};}})(); // what the user opened: bank trades, settings, all-trades log (closed by default)
 document.addEventListener('click',e=>{const b=e.target.closest('[data-fold]');if(!b)return;const k=b.dataset.fold;FOLD[k]=!FOLD[k];try{localStorage.setItem('crew-fold',JSON.stringify(FOLD));}catch(_){}drawBank();});
 var BTAB='positions'; // the account tab: positions, orders or history
@@ -1960,19 +1969,20 @@ void main(){
     gl.uniform2f(U.C,(ox+300*k)*q,cv.height-(oy+280*k)*q);gl.uniform1f(U.K,k*q);}
   function draw(now){if(lost)return;gl.uniform1f(U.T,(now-t0)/1000);gl.uniform1i(U.Q,steps);gl.drawArrays(gl.TRIANGLES,0,3);}
   function loop(now){raf=0;if(!run)return;raf=requestAnimationFrame(loop);
-    const dt=now-last;if(dt<32)return;
-    if(last&&dt>90&&++slow>8&&(q>.35||steps>120)){slow=0;if(q>.35){q*=.8;size();}else steps-=40;} // a slow device: fewer pixels, then fewer steps
-    else if(dt<60)slow=Math.max(0,slow-1);
-    last=now;draw(now);}
+    const dt=now-last;pace(last?dt:16);last=now;draw(now);} // every frame the screen shows
+  let pn=0,ps=0,was=null,fixed=false; // a slow device: fewer pixels, then fewer steps; if that doesn't help (low-power mode), the sharpness comes back
+  function pace(dt){if(dt>250)return;pn++;ps+=dt;if(pn<45)return;const a=ps/pn;pn=ps=0;if(fixed&&a<45)return;
+    if(was){if(a>was.a*.9&&a<45){q=was.q;steps=was.s;fixed=true;was=null;size();return;}was=null;}
+    if(a>21&&(q>.35||steps>120)){was={a,q,s:steps};if(q>.35){q*=.8;size();}else steps-=40;}}
   box.classList.add('gl');size();draw(performance.now());
   if('ResizeObserver' in window)new ResizeObserver(()=>{size();draw(performance.now());}).observe(svg);else addEventListener('resize',()=>{size();draw(performance.now());});
   cv.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;run=false;box.classList.remove('gl');});
   BHGL={run(on){run=on&&!lost;if(run&&!raf){last=0;raf=requestAnimationFrame(loop);}}};
 })();
 (function(){const svg=$('bh'),box=svg.closest('.hole'),rm=matchMedia('(prefers-reduced-motion: reduce)');let vis=true;
-  const set=()=>{const go=vis&&!document.hidden&&!rm.matches;box.classList.toggle('still',!go);try{go?svg.unpauseAnimations():svg.pauseAnimations();}catch(_){}BHGL&&BHGL.run(go);};
+  const set=()=>{const go=vis&&!document.hidden&&!rm.matches&&!window.RESTING;box.classList.toggle('still',!go);try{go?svg.unpauseAnimations():svg.pauseAnimations();}catch(_){}BHGL&&BHGL.run(go);};
   if('IntersectionObserver' in window)new IntersectionObserver(e=>{vis=e[0].isIntersecting;set();}).observe(box);
-  document.addEventListener('visibilitychange',set);rm.addEventListener&&rm.addEventListener('change',set);set();})();
+  document.addEventListener('visibilitychange',set);rm.addEventListener&&rm.addEventListener('change',set);window.BHSET=set;set();})();
 $('stars').addEventListener('click',e=>{const g=e.target.closest('.star');if(g){e.stopPropagation();AM===+g.dataset.i?closeMenu():openMenu(+g.dataset.i);}});
 $('stars').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){const g=e.target.closest('.star');if(g){e.preventDefault();openMenu(+g.dataset.i);}}});
 $('amenu').addEventListener('click',e=>{const b=e.target.closest('[data-am]');if(!b)return;const i=AM;closeMenu();b.dataset.am==='chat'?goChat(i):showTask(i);});

@@ -94,3 +94,9 @@ Do these in the **new** account.
 - The strategy lab's best leads are not adopted yet because each was checked on only about 25 trades:
   - New York: buying back into the zone where price last turned (order block), target 3R
   - London: fading the first 30 minutes, sells only, target 1.5R
+
+## Jarvis: motion, active trade, briefing (27 Dec 2026)
+- `jarvis/core.js` draws the logo in its own thread (OffscreenCanvas worker) and falls back to the page. It lowers its sharpness only if a device is slow.
+- Views change with `go()` in `jarvis/jarvis.js`: only transform and opacity move. A hidden view rests (`JVREST` / `JVA.rest`): no animation runs there.
+- "Active trade" is always on the Overview (on phones right under the core) and in Trading, with entry, stop, target and price now. An open Bitcoin trade shows a minute price from Twelve Data; stop and target are still checked on the desk's own candles.
+- Opening Jarvis plays start-up and briefing (`parts()`, `brief()`): greeting, calendar, to-dos, trades, news. Phones allow sound only after a tap. A reload within 15 seconds skips it; coming back after ten minutes plays it again.

@@ -71,14 +71,14 @@ def common(html, skin):
 CREW_HOOK = """
 /* what the Jarvis shell shows and does with the trading app */
 window.JVS=()=>{const B=bankStats(),K=bankStats('tokyo'),op=trades.filter(t=>t.status==='open'),W2=D.weekend||{},wd=wkOn();
-  const slot=t=>({id:t.id,side:t.side,team:t.own?'My own trade':(SHORT[t.team]||''),size:QT(t),entry:+t.entry,stop:+t.stop,target:+t.target||null,px:pxOf(t),pnl:pnlOpen(t)||0,at:+t.taken_at||0});
+  const slot=t=>({id:t.id,side:t.side,team:t.own?'My own trade':(SHORT[t.team]||''),size:QT(t),entry:+t.entry,stop:+t.stop,target:+t.target||null,px:pxOf(t),pnl:pnlOpen(t)||0,at:+t.taken_at||0,feed:pxInfo(t)});
   const c=LG?LG.bars:futRow().candles||[];
   return {updated:D.updated,ready:!!D.watch,mine:!!BR.loaded,gold:pxNow(),live:!!(LG&&liveFresh().ok),goldOpen:goldOpen(),
     bal:B.start+B.net,day:B.day,start:B.start,done:B.done.length,won:B.win.length,tokyo:K.start+K.net,tokyoDay:K.day,
     curve:[...B.done].sort((a,b)=>(+a.exit_at||+a.taken_at||0)-(+b.exit_at||+b.taken_at||0)).map(t=>B.pnl(t)),
-    open:op.map(slot),weekend:wd,btc:W2.price,
+    open:op.map(slot),weekend:wd,btc:(btcLive()||{p:W2.price}).p,
     chart:wd?{name:'Bitcoin',bars:(W2.candles||[]).slice(-96)}:{name:'Gold',bars:c.slice(-96)},
-    last:trades.filter(t=>['stop','target','flat','closed'].includes(t.status)).slice(0,3).map(t=>({team:t.own?'My own':(SHORT[t.team]||''),pnl:B.pnl(t)})),
+    last:trades.filter(t=>['stop','target','flat','closed'].includes(t.status)).slice(0,3).map(t=>({team:t.own?'My own':(SHORT[t.team]||''),pnl:B.pnl(t),side:t.side,size:QT(t),entry:+t.entry,exit:+t.exit||null,how:tst(t),at:+t.exit_at||0,day:t.day})),
     ask:[...GOLDS].map(s=>{const x=proposal(s,row(s));return x&&!x.blocked&&AUTO==='off'?SHORT[s]:null;}).filter(Boolean),
     teams:[...GOLDS,WK].map(s=>{const ag=agentsOn(s).map(a=>a.k),n=nextSession(s),o=op.find(t=>t.team===s);
       return {s,name:SHORT[s],ag:(s===WK?['Z','E','N']:ag).join(' '),on:!!o,pnl:o?pnlOpen(o):null,
@@ -87,6 +87,7 @@ window.JVS=()=>{const B=bankStats(),K=bankStats('tokyo'),op=trades.filter(t=>t.s
 window.JVFACTS=()=>factSheet()+(D.weekend?'\\nWeekend team (Bitcoin): '+((D.crew||{}).Z||'')+' | '+((D.crew||{}).E||'')+' | '+((D.crew||{}).N||'')+'. Open trades in the account: '+(trades.filter(t=>t.status==='open').map(t=>`${SHORT[t.team]||'own'} ${t.side} from ${usd(+t.entry)}, stop ${usd(+t.stop)}, target ${usd(+t.target)}, now ${usd(pxOf(t))}, ${money(pnlOpen(t)||0)}`).join('; ')||'none')+'.':'');
 window.JVGO=id=>{const e=$(id);if(e&&!e.hidden)e.scrollIntoView({block:'start'});else scrollTo(0,0);};
 window.JVBRIEF=()=>briefOpen(true);
+window.JVREST=v=>{window.RESTING=v;document.documentElement.classList.toggle('rest',v);window.BHSET&&BHSET();if(!v)btcNow();}; // a view nobody sees costs nothing
 if(IN)BR.shown=true;
 """
 
@@ -103,6 +104,7 @@ window.JVS=()=>({ready:!!tasks,calReady:!!events,mailReady:!!mails,calErr,mailEr
  reading:!!reading,canRead:canRead(),loud:loud==='1'});
 window.JVA={tick:id=>tick(id,true),undo:id=>tick(id,false),ask:t=>lvAsk(t),stop:()=>{lvStop();stopRead();},again:()=>{const m=[...lvMs].reverse().find(m=>m.r==='me');if(m)lvAsk(m.t,true);},clear:()=>{$('lclr').onclick();},
  loud:v=>{loud=v?'1':'0';mem('home-loud',loud);if(!v)stopRead();paintVoice();},say:l=>readOut('jarvis',l),add:t=>addTask(t,'','you'),
+ rest:v=>{window.RESTING=v;document.documentElement.classList.toggle('rest',v);},
  go:id=>{if(document.body.classList.contains('listview')){location.hash='home';view();}const e=$(id);e?e.scrollIntoView({block:'start'}):scrollTo(0,0);},mic:()=>vxOpen(),brief:()=>openBrief()};
 if(IN)BR.shown=true;
 """
@@ -121,6 +123,7 @@ def home(path):
     # one database for both apps: the trading team has an agent N too, so the assistant's chats get their own names
     h = swap(h, "db.doc('chats/'+AG[i].d)", "db.doc('chats/h-'+AG[i].d)")
     h = swap(h, "db.doc('chats/live')", "db.doc('chats/h-live')")
+    h = swap(h, "let rainOn=true;", "let rainOn=!IN;"); h = swap(h, "rainOn=localStorage.getItem('home-rain')!=='0';", "rainOn=!IN&&localStorage.getItem('home-rain')!=='0';")  # the rain is not shown inside Jarvis, so it is not drawn either
     h = swap(h, "x.id==='live'", "x.id==='h-live'", 2)
     h = swap(h, "a.d===x.id", "'h-'+a.d===x.id")
     h = swap(h, "https://claude.ai/artifact/RRsiSQbVpGwFsjcE6yrjfx", "https://claude.ai/artifact/RyJcDSDXPxrTLPga1tg36m")
