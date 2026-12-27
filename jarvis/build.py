@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+"""Builds the files of the Jarvis app into jarvis/dist (not in git):
+  index.html            the shell (jarvis/index.html)
+  crew.html             page/index.html, the trading app, linked to the shell and in Jarvis colours
+  home.html             the personal assistant, only with --home <its saved page> (its code is kept in the app, not in this public repo)
+  trading.json, pools.json
+Run it after desk/embed.py. It stops when a place it has to change is no longer there."""
+import colorsys, os, re, shutil, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(HERE)
+DIST = os.path.join(HERE, "dist")
+
+
+def read(p):
+    return open(p, encoding="utf-8").read()
+
+
+def put(name, text):
+    open(os.path.join(DIST, name), "w", encoding="utf-8").write(text)
+
+
+def swap(html, old, new, count=1):
+    n = html.count(old)
+    if n < 1 or (count and n != count):
+        sys.exit("expected %d x %r, found %d" % (count, old[:80], n))
+    return html.replace(old, new)
+
+
+def holo(m):
+    """one colour of the old themes -> the Jarvis palette: purple and green become ice blue, pink becomes warning amber"""
+    s = m.group(1)
+    r, g, b = (int(s[i:i + 2], 16) / 255 for i in (0, 2, 4))
+    h, l, sat = colorsys.rgb_to_hls(r, g, b)
+    d = h * 360
+    if sat < .06 or l < .02 or l > .985:
+        return "#" + s
+    if 80 <= d < 180 or 180 <= d <= 303:
+        h2, sat2 = (190 + (d - 180) / 123 * 14 if d >= 180 else 188 + (d - 80) / 100 * 8), min(sat, .95)
+        l2 = l if l < .5 else max(l, .62)
+    elif 303 < d <= 350:
+        h2, sat2, l2 = 24, min(sat, 1), l
+    else:
+        return "#" + s
+    r, g, b = colorsys.hls_to_rgb(h2 / 360, l2, sat2)
+    return "#%02x%02x%02x" % tuple(round(v * 255) for v in (r, g, b))
+
+
+def recolour(html):
+    keep = {}
+
+    def hide(m):
+        keep[len(keep)] = m.group(0)
+        return "\x00%d\x00" % (len(keep) - 1)
+
+    html = re.sub(r'<script type="application/json"[^>]*>.*?</script>', hide, html, flags=re.S)
+    html = re.sub(r"#([0-9a-fA-F]{6})(?![0-9a-zA-Z_-])", holo, html)
+    html = re.sub(r"#([0-9a-fA-F]{6})(?=[0-9a-fA-F]{2}\b)", holo, html)
+    return re.sub("\x00(\\d+)\x00", lambda m: keep[int(m.group(1))], html)
+
+
+def common(html, skin):
+    html = recolour(html)
+    html = html.replace("window.claude", "window.JC"); html = re.sub(r"(?<![.\w])claude\.use\b", "JC.use", html)
+    i = html.index("<style>")
+    html = html[:i] + '<script src="link.js"></script>\n' + html[i:]
+    i = html.index("</head>")
+    return html[:i] + '<link rel="stylesheet" href="%s">\n' % skin + html[i:]
+
+
+CREW_HOOK = """
+/* what the Jarvis shell shows and does with the trading app */
+window.JVS=()=>{const B=bankStats(),K=bankStats('tokyo'),op=trades.filter(t=>t.status==='open'),W2=D.weekend||{},wd=wkOn();
+  const slot=t=>({id:t.id,side:t.side,team:t.own?'My own trade':(SHORT[t.team]||''),size:QT(t),entry:+t.entry,stop:+t.stop,target:+t.target||null,px:pxOf(t),pnl:pnlOpen(t)||0,at:+t.taken_at||0});
+  const c=LG?LG.bars:futRow().candles||[];
+  return {updated:D.updated,ready:!!D.watch,mine:!!BR.loaded,gold:pxNow(),live:!!(LG&&liveFresh().ok),goldOpen:goldOpen(),
+    bal:B.start+B.net,day:B.day,start:B.start,done:B.done.length,won:B.win.length,tokyo:K.start+K.net,tokyoDay:K.day,
+    curve:[...B.done].sort((a,b)=>(+a.exit_at||+a.taken_at||0)-(+b.exit_at||+b.taken_at||0)).map(t=>B.pnl(t)),
+    open:op.map(slot),weekend:wd,btc:W2.price,
+    chart:wd?{name:'Bitcoin',bars:(W2.candles||[]).slice(-96)}:{name:'Gold',bars:c.slice(-96)},
+    last:trades.filter(t=>['stop','target','flat','closed'].includes(t.status)).slice(0,3).map(t=>({team:t.own?'My own':(SHORT[t.team]||''),pnl:B.pnl(t)})),
+    ask:[...GOLDS].map(s=>{const x=proposal(s,row(s));return x&&!x.blocked&&AUTO==='off'?SHORT[s]:null;}).filter(Boolean),
+    teams:[...GOLDS,WK].map(s=>{const ag=agentsOn(s).map(a=>a.k),n=nextSession(s),o=op.find(t=>t.team===s);
+      return {s,name:SHORT[s],ag:(s===WK?['Z','E','N']:ag).join(' '),on:!!o,pnl:o?pnlOpen(o):null,
+        say:s===WK?(wd?String((D.crew||{}).Z||'watching Bitcoin'):'trades on Saturday and Sunday'):sayText(ag[0]),next:n.at,t:n.t};}),
+    research:{day:resDay(),say:resDay()?`${(RS()||{}).tried||0} methods tested`:resRest()}};};
+window.JVFACTS=()=>factSheet()+(D.weekend?'\\nWeekend team (Bitcoin): '+((D.crew||{}).Z||'')+' | '+((D.crew||{}).E||'')+' | '+((D.crew||{}).N||'')+'. Open trades in the account: '+(trades.filter(t=>t.status==='open').map(t=>`${SHORT[t.team]||'own'} ${t.side} from ${usd(+t.entry)}, stop ${usd(+t.stop)}, target ${usd(+t.target)}, now ${usd(pxOf(t))}, ${money(pnlOpen(t)||0)}`).join('; ')||'none')+'.':'');
+window.JVGO=id=>{const e=$(id);if(e&&!e.hidden)e.scrollIntoView({block:'start'});else scrollTo(0,0);};
+window.JVBRIEF=()=>briefOpen(true);
+if(IN)BR.shown=true;
+"""
+
+HOME_HOOK = """
+/* what the Jarvis shell shows and does with the assistant */
+window.JVS=()=>({ready:!!tasks,calReady:!!events,mailReady:!!mails,calErr,mailErr,
+ todos:open().map(t=>({id:t.id,text:t.text,due:t.due||'',late:!!t.due&&t.due<today(),now:t.due===today(),when:day(t.due)})),
+ events:events?[...evOn(today()).map(e=>({d:0,title:e.title,time:evTime(e,today()),all:e.all,a:e.a,b:e.b,place:e.place})),...evOn(plus(1)).map(e=>({d:1,title:e.title,time:evTime(e,plus(1)),all:e.all,a:e.a,b:e.b,place:e.place}))]:null,
+ mails:mails?mails.map(m=>({id:m.id,subject:m.subject,from:m.from,url:m.url,at:when(m.at)})):null,
+ jobs:(jobs||[]).filter(j=>j.status==='needs_ok').map(j=>({id:j.id,text:j.text})),running:live().length,
+ house:[...alerts().map(x=>({t:x.t,when:day(x.d)})),...arriving().map(p=>({t:parcSay(p),when:''}))],
+ brief:brief&&brief.date===today()?brief.text:'',news:news&&Array.isArray(news.items)?{date:news.date,today:news.date===today(),up:(news.updates||[]).map(n=>n.title),items:news.items.map(n=>n.title)}:null,
+ chat:lvMs.slice(-30).map(m=>({me:m.r==='me',t:m.t,e:!!m.e,g:(m.g||[]).length,s:(m.s||[]).filter(x=>link(x.url))})),now:lvNow?{t:lvNow.text,note:lvNow.note}:null,
+ reading:!!reading,canRead:canRead(),loud:loud==='1'});
+window.JVA={tick:id=>tick(id,true),undo:id=>tick(id,false),ask:t=>lvAsk(t),stop:()=>{lvStop();stopRead();},again:()=>{const m=[...lvMs].reverse().find(m=>m.r==='me');if(m)lvAsk(m.t,true);},clear:()=>{$('lclr').onclick();},
+ loud:v=>{loud=v?'1':'0';mem('home-loud',loud);if(!v)stopRead();paintVoice();},say:l=>readOut('jarvis',l),add:t=>addTask(t,'','you'),
+ go:id=>{if(document.body.classList.contains('listview')){location.hash='home';view();}const e=$(id);e?e.scrollIntoView({block:'start'}):scrollTo(0,0);},mic:()=>vxOpen(),brief:()=>openBrief()};
+if(IN)BR.shown=true;
+"""
+
+
+def crew():
+    h = read(os.path.join(REPO, "page", "index.html"))
+    h = swap(h, "/* app version only: chat (sample), orders + live data (db), refresh (Claude Code) */",
+             CREW_HOOK + "/* app version only: chat (sample), orders + live data (db), refresh (Claude Code) */")
+    return common(h, "skin-crew.css")
+
+
+def home(path):
+    h = read(path)
+    h = swap(h, "/* ---------- live data ---------- */", HOME_HOOK + "/* ---------- live data ---------- */")
+    # one database for both apps: the trading team has an agent N too, so the assistant's chats get their own names
+    h = swap(h, "db.doc('chats/'+AG[i].d)", "db.doc('chats/h-'+AG[i].d)")
+    h = swap(h, "db.doc('chats/live')", "db.doc('chats/h-live')")
+    h = swap(h, "x.id==='live'", "x.id==='h-live'", 2)
+    h = swap(h, "a.d===x.id", "'h-'+a.d===x.id")
+    h = swap(h, "https://claude.ai/artifact/RRsiSQbVpGwFsjcE6yrjfx", "https://claude.ai/artifact/RyJcDSDXPxrTLPga1tg36m")
+    h = swap(h, "You are Claude, the user's personal assistant, in a live chat at the top of their private app Home Command. Talk like a good friend who knows their stuff: warm, direct, natural, in the user's language.",
+             "You are Jarvis, the user's personal assistant and the voice of their private app Jarvis, which joins their day and their practice trading desk. Calm, precise, courteous, with a touch of dry wit, in the user's language; never call them sir or madam. If asked, you are Claude, made by Anthropic, under the name Jarvis.")
+    h = swap(h, "Latest agent tasks:\\n${jobText().slice(0,6000)}\\n",
+             "Latest agent tasks:\\n${jobText().slice(0,6000)}\\n${tradeText()}")
+    h = swap(h, "function lvRules(vox){",
+             "const tradeText=()=>{try{const f=parent.JARVIS.facts();return f?`The user's trading desk (practice money only, no broker; quote its numbers exactly, never invent any, no advice to trade with real money; trades are taken or closed in the Trading view, not by you):\\n${f}\\n`:'';}catch(_){return '';}};\nfunction lvRules(vox){")
+    h = h.replace("Home Command", "Jarvis")
+    h = h.replace("Talk to Claude", "Talk to Jarvis")
+    return common(h, "skin-home.css")
+
+
+if __name__ == "__main__":
+    os.makedirs(DIST, exist_ok=True)
+    put("crew.html", crew())
+    if "--home" in sys.argv:
+        put("home.html", home(sys.argv[sys.argv.index("--home") + 1]))
+    for f in ("index.html", "core.js", "jarvis.js", "link.js", "skin-crew.css", "skin-home.css"):
+        if os.path.exists(os.path.join(HERE, f)):
+            shutil.copy(os.path.join(HERE, f), DIST)
+    for f in ("trading.json", "pools.json"):
+        shutil.copy(os.path.join(REPO, "page", f), DIST)
+    print("built", ", ".join(sorted(os.listdir(DIST))))

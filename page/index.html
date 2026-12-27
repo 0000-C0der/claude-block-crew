@@ -1018,7 +1018,7 @@ function drawLive(){const el=$('live');if(!el)return;const op=trades.filter(t=>t
     const pc=x=>Math.max(0,Math.min(100,(x-t.stop)/(tg-t.stop)*100)).toFixed(1);
     return `<div class="lv1 ${cl}" data-tg="${esc(t.id)}" tabindex="0" role="button" aria-label="Show the chart of this trade">
      <div class="lt"><b class="sd ${sh?'down':'up'}">${sh?'SELL':'BUY'}</b>${QT(t)} · ${t.own?'my own':esc(SHORT[t.team]||t.session||'')+(t.sig>1?' #'+t.sig:'')+(t.auto&&!t.copy?' · auto':'')}${crewTag(t)} · since ${+t.taken_at>0?hm(+t.taken_at):'–'}</div>
-     <div class="lp"><b class="${cl}">${money(v)}</b><small>gold now ${px!=null?usd(px):'–'}</small></div>
+     <div class="lp"><b class="${cl}">${money(v)}</b><small>${/BTC/.test(QT(t))?'Bitcoin':'gold'} now ${px!=null?usd(px):'–'}</small></div>
      ${tg&&px!=null?`<div class="lbar" aria-hidden="true"><i style="left:${pc(t.entry)}%"></i><b style="left:${pc(px)}%"></b></div>`:''}
      <div class="lx"><span class="down">SL ${usd(t.stop)}</span><span>in ${usd(t.entry)}</span><span class="up">${tg?'TP '+usd(tg):'no TP'}</span></div></div>`;}).join('');}
 var FOLD=(()=>{try{return JSON.parse(localStorage.getItem('crew-fold')||'{}')||{};}catch(_){return {};}})(); // what the user opened: bank trades, settings, all-trades log (closed by default)

@@ -6,6 +6,14 @@ Snapshot taken Tue 22 Dec 2026, 11:00 Berlin. Use this note to set up Crew Comma
 > and Alpha Vantage was added as a second gold price check. The cloud environment must allow `query1.finance.yahoo.com`,
 > `query2.finance.yahoo.com` and `feeds.finance.yahoo.com`. The 5 old tasks must be off (step 5 below).
 
+> **Jarvis, 27 Dec 2026.** The app at this artifact is now called **Jarvis**: Crew Command and the user's private assistant in one, with one database.
+> - `jarvis/index.html`, `core.js`, `jarvis.js` are the shell (the HUD). `jarvis/build.py` builds `jarvis/dist/`: `crew.html` from `page/index.html`, plus the skins and data.
+> - **Never publish `page/index.html` as `index.html` to that artifact.** It would replace the shell. Change `page/index.html`, run `python3 -I jarvis/build.py`, and publish `crew.html`.
+> - `home.html` (the assistant) is private. Its source lives only in the artifact, never in this public repo. Publish in patch mode so it is kept.
+> - The database also holds the assistant's collections (tasks, jobs, bills, parcels, shop, habits, agent, `chats/h-*`). Desk runs leave them alone and never copy them here.
+> - Only the Morning run publishes the app. All other runs use the live push alone, so open windows don't reload every hour.
+> - The "publish page/" steps below describe the old single-page setup.
+
 ## What this is
 
 Crew Command is a **practice-only** gold day-trading desk. It runs as a Claude artifact (a web app) and is driven by scheduled Claude Code sessions. Nothing here ever connects to a broker or places a real order.

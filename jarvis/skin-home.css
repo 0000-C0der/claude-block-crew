@@ -1,0 +1,16 @@
+/* home.html inside the Jarvis shell: same app, holographic glass */
+@import url("https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@400;500;600&display=swap");
+html.in{scrollbar-color:#0b3a52 transparent;scrollbar-width:thin}
+html.in body{font-family:"Saira Semi Condensed","Segoe UI",system-ui,sans-serif;font-size:17px;background:radial-gradient(900px 600px at 50% 0,#0a365055,transparent 70%),#02080e}
+html.in :is(h1,h2,h3,b,strong,button,input,select,textarea,.btn,.tv,.rf,.big,text,.mkt,small){font-family:"Saira Semi Condensed","Segoe UI",system-ui,sans-serif!important}
+html.in .wrap{max-width:1500px}
+html.in :is(.win,.live){border-radius:0;border:1px solid #5fd6ff3d;background:linear-gradient(160deg,#0c304499,#041019cc 55%);box-shadow:none;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px))}
+html.in .win.agent{clip-path:none}
+html.in .live{border-color:#7dffe0}
+html.in :is(.btn,.tv,.rf,.chip,.prop,.sgl,.tl span,.pill,.msg,input,select,textarea,.bk div,.chart,.oline,.lsn,.auto button,.fold,.bdg){border-radius:2px}
+html.in #inst{display:none!important}
+html.in h1{font-size:0;margin:0;flex:1}html.in h1::after{content:"Assistant";font-size:24px;font-weight:500}
+html.in .bx{border-radius:0}
+html.in{background:#02080e}
+html.in #forest{display:none}
+html.in #rainbtn{display:none}
