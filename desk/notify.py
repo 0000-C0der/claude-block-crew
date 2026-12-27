@@ -3,7 +3,7 @@
 Compares the previous page/trading.json (from git HEAD) with the new one and sends a
 message only when something new happened: a new signal, a trade that closed (TP, SL or
 end of session), an open trade that moved by at least half a risk unit since the last run, and each session's day result.
-Closed trades and day results also come as a voice message (desk/voice.py).
+New trades, closed trades and day results also come as a voice message (desk/voice.py).
 
 Usage: python3 -I desk/notify.py [OLD.json NEW.json] [--dry]
 (no files: git HEAD's page/trading.json vs the current one; desk/embed.py runs it that way)
@@ -81,7 +81,7 @@ def spoken(x):
 
 
 def events(old, new, say=None):
-    """The text lines; closed trades and session results also go into `say`, as sentences to speak."""
+    """The text lines; new and closed trades and session results also go into `say`, as sentences to speak."""
     out, say = [], [] if say is None else say
     for k, name in SESS:
         o, n = old.get(k) or {}, new.get(k) or {}
@@ -99,6 +99,8 @@ def events(old, new, say=None):
             risk = pnl(s, s["stop"])
             gain = pnl(s, s["target"])
             did = "SOLD" if s.get("side") == "short" else "BOUGHT"
+            say += [f"New trade. The {name} team {did.lower()} {asset} at {s['entry']:,.0f} dollars.",
+                    f"It risks {abs(risk):,.0f} dollars to make {abs(gain):,.0f}."]
             out.append(f"🛸 {name} #{s.get('n')}: bots {did} {asset} at {usd(s['entry'])} · "
                        f"SL {usd(s['stop'])} ({money(risk)}) · TP {usd(s['target'])} ({money(gain)}) · {s.get('shares', '')}")
         # closed trades
