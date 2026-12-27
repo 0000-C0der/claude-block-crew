@@ -3,13 +3,14 @@
 Compares the previous page/trading.json (from git HEAD) with the new one and sends a
 message only when something new happened: a new signal, a trade that closed (TP, SL or
 end of session), an open trade that moved by at least half a risk unit since the last run, and each session's day result.
+Closed trades and day results also come as a voice message (desk/voice.py).
 
 Usage: python3 -I desk/notify.py [OLD.json NEW.json] [--dry]
 (no files: git HEAD's page/trading.json vs the current one; desk/embed.py runs it that way)
        python3 -I desk/notify.py --chats   (chat ids of people who wrote to the bot)
-       python3 -I desk/notify.py --test    (sends one test message)
+       python3 -I desk/notify.py --test    (sends one test message and one voice message)
 Reads TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID from the environment. Without them, or
-with --dry, it only prints the message. It only calls sendMessage and getUpdates: it cannot trade.
+with --dry, it only prints the message. It only calls sendMessage, sendVoice and getUpdates: it cannot trade.
 Practice only: nothing here connects to a broker.
 """
 import json
@@ -17,6 +18,7 @@ import math
 import os
 import subprocess
 import sys
+import tempfile
 import urllib.parse
 import urllib.request
 
@@ -73,8 +75,14 @@ def load(p):
         return {}
 
 
-def events(old, new):
-    out = []
+def spoken(x):
+    n = round(abs(x))
+    return f"{n:,} dollar{'' if n == 1 else 's'} {'profit' if x > 0 else 'loss'}" if n else "break even"
+
+
+def events(old, new, say=None):
+    """The text lines; closed trades and session results also go into `say`, as sentences to speak."""
+    out, say = [], [] if say is None else say
     for k, name in SESS:
         o, n = old.get(k) or {}, new.get(k) or {}
         if not n:
@@ -100,6 +108,8 @@ def events(old, new):
             was = o_sigs.get(key(n, s))
             if was and was.get("outcome"):
                 continue
+            why = {"target": "reached its target", "stop": "was stopped out"}.get(s["outcome"], "closed at the end of the session")
+            say.append(f"{name}: the {asset} {side(s).lower()} {why}. {spoken(pnl(s, s['exit']))}.")
             how = {"target": "TP hit ✅", "stop": "SL hit ❌"}.get(s["outcome"], "closed at session end")
             if s["outcome"] == "stop" and not s.get("R"):
                 how = "stopped at the entry (learned exit) ⚖️"
@@ -119,6 +129,7 @@ def events(old, new):
         if done and not n.get("trade") and n.get("phase") == "closed" and o.get("phase") != "closed":
             tot = sum(pnl(s, s["exit"]) for s in done)
             totr = sum(s.get("R") or 0 for s in done)
+            say.append(f"{name} is finished for today, with {len(done)} trade{'s' if len(done) != 1 else ''}. Result: {spoken(tot)}.")
             out.append(f"🏁 {name} day: {len(done)} trade{'s' if len(done) != 1 else ''} · {rr(totr)} ({money(tot)})")
     return out
 
@@ -130,6 +141,27 @@ def send(text):
     data = urllib.parse.urlencode({"chat_id": chat, "text": text, "disable_web_page_preview": "true"}).encode()
     with urllib.request.urlopen(f"https://api.telegram.org/bot{tok}/sendMessage", data=data, timeout=20) as r:
         return "sent" if json.load(r).get("ok") else "Telegram refused"
+
+
+def send_voice(text):
+    """Speaks the text (desk/voice.py, on this machine) and sends it as a voice message."""
+    tok, chat = os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID")
+    if not tok or not chat:
+        return "voice: no token/chat set: not sent"
+    with tempfile.TemporaryDirectory() as d:
+        ogg = os.path.join(d, "jarvis.ogg")
+        subprocess.run([sys.executable, "-I", os.path.join(os.path.dirname(os.path.abspath(__file__)), "voice.py"), ogg],
+                       input=text, text=True, check=True, timeout=300, stdout=subprocess.DEVNULL)
+        with open(ogg, "rb") as f:
+            audio = f.read()
+    b = "jarvis" + os.urandom(12).hex()
+    body = (f'--{b}\r\nContent-Disposition: form-data; name="chat_id"\r\n\r\n{chat}\r\n'
+            f'--{b}\r\nContent-Disposition: form-data; name="voice"; filename="jarvis.ogg"\r\nContent-Type: audio/ogg\r\n\r\n'
+            ).encode() + audio + f"\r\n--{b}--\r\n".encode()
+    rq = urllib.request.Request(f"https://api.telegram.org/bot{tok}/sendVoice", data=body,
+                                headers={"Content-Type": f"multipart/form-data; boundary={b}"})
+    with urllib.request.urlopen(rq, timeout=60) as r:
+        return "voice sent" if json.load(r).get("ok") else "voice: Telegram refused"
 
 
 def chats():
@@ -147,8 +179,13 @@ def chats():
     return json.dumps(c, ensure_ascii=False) if c else "nobody has written to the bot yet"
 
 
+def test():
+    r = send("Jarvis online. Trading updates will arrive here (practice only).")
+    return r + ", " + send_voice("Jarvis online. I will tell you here how your practice trades are doing.")
+
+
 def main():
-    for flag, f in (("--chats", chats), ("--test", lambda: send("Jarvis online. Trading updates will arrive here (practice only)."))):
+    for flag, f in (("--chats", chats), ("--test", test)):
         if flag in sys.argv:
             try:
                 print(f())
@@ -156,6 +193,7 @@ def main():
                 print("failed:", type(e).__name__, getattr(e, "code", ""))
             return
     a = [x for x in sys.argv[1:] if not x.startswith("--")]
+    say = []
     if not a:  # default: last committed desk data vs the one desk.py just wrote
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         try:
@@ -164,9 +202,9 @@ def main():
             old = pick(old)
         except Exception:
             old = {}
-        ev = events(old, load(os.path.join(root, "page", "trading.json")))
+        ev = events(old, load(os.path.join(root, "page", "trading.json")), say)
     elif len(a) == 2:
-        ev = events(load(a[0]), load(a[1]))
+        ev = events(load(a[0]), load(a[1]), say)
     else:
         sys.exit(__doc__)
     if not ev:
@@ -179,6 +217,13 @@ def main():
             print(send(text))
         except Exception as e:  # never print the URL: it holds the token
             print("not sent:", type(e).__name__)
+        if say:  # the text is already out: a voice problem never costs a message
+            try:
+                print(send_voice("Jarvis here. " + " ".join(say)))
+            except Exception as e:
+                print("voice not sent:", type(e).__name__)
+    elif say:
+        print("spoken:", " ".join(say))
 
 
 if __name__ == "__main__":

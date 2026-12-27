@@ -79,7 +79,8 @@ Do these in the **new** account.
 - Never read the Twelve Data result file into the chat. Just pass its path to `desk.py --spot`.
 - Never fetch or run a newer copy of day-trader-skill from GitHub.
 - **Telegram bot** is not set up yet. The token must never appear in chat or on GitHub. You enter it yourself in the environment's settings (TELEGRAM_BOT_TOKEN), and the chat id is found with getUpdates afterwards.
-- Replies stay short (at most 3 lines per desk run) and give times in Berlin time.
+- Desk runs are quiet: reply only "✓" when every step worked. Only errors are explained, in at most 3 lines, with times in Berlin time.
+- `desk/voice.py` speaks closed trades and session results for Telegram. It runs locally; the text goes to no speech service.
 - New features go inside Crew Command, not into separate artifacts.
 
 ## Desk status at handover (for context)
