@@ -106,12 +106,20 @@ button.row:hover .m,.row .m:is(button):hover{color:#fff;text-shadow:0 0 10px var
 @keyframes hear{0%{transform:scale(1.12);opacity:0}40%{opacity:.85}100%{transform:scale(.46);opacity:0}}@keyframes tell{0%{transform:scale(.46);opacity:0}25%{opacity:.7}100%{transform:scale(1.14);opacity:0}}@keyframes spin{to{transform:rotate(360deg)}}
 #clock #orbt{font-size:15px;color:var(--ice)}[data-talk] #clock #next{display:none}[data-talk] #clock #orbt{font-size:18px;color:#fff}
 #live{width:min(100%,660px);margin:0 auto;z-index:3;text-align:center;padding:2px 4px 12px}#live p{margin:0 0 6px;overflow-wrap:anywhere}
-@media (min-width:1000px){#live{height:clamp(170px,27vh,250px);display:flex;flex-direction:column;overflow:hidden}#live #lja{flex:0 1 auto;min-height:0;max-height:none}#lmk{overflow-y:auto;flex:0 1 auto;min-height:0}.lb{margin-top:auto}}
+@media (min-width:1000px){#live{height:clamp(170px,27vh,250px);display:flex;flex-direction:column;overflow:hidden}#live #lja{flex:0 1 auto;min-height:0;max-height:none}#lmk{overflow-y:auto;flex:0 50 auto;min-height:0}#lmk:not(:empty){min-height:46px}#live #lme{flex:none;max-height:3em;overflow-y:auto}.lb{margin-top:auto;flex:none}}
 #lst{color:var(--mute);font-size:15px}#lme{color:var(--ice);font-size:18px}#lja{color:#fff;font-size:20px;line-height:1.4;max-height:30vh;overflow-y:auto;white-space:pre-line}#live p:empty{display:none}
-#lmk{display:grid;gap:6px;text-align:left}#lmk .si{width:100%}#lmk:not(:empty){margin:8px 0}
+#lmk{display:grid;gap:6px;text-align:left}#lmk .si,.lb .tog{background-color:#04141ee6}#lmk .si{width:100%}#lmk:not(:empty){margin:8px 0}
 .lb{display:flex;justify-content:space-between;gap:10px;margin-top:8px}.lb span{display:flex;gap:6px}.lb .tog{min-height:44px}
 #lkf div{display:flex;gap:8px;margin-bottom:8px}#lkf input{flex:1;min-width:0;height:50px;padding:0 16px;font-size:18px;background:#04131d;border:1px solid var(--ice);outline:0}#lkf div button{min-width:74px;text-align:center;background:#5fd6ff22;border:1px solid var(--line)}#lkf p button{color:var(--ice);text-decoration:underline;text-underline-offset:3px;min-height:44px;margin:0 8px}#lwhy{color:var(--pale);font-size:16px}
 [data-talk] #log{display:none}
+/* sound bars: gentle while he listens, a running light while he thinks, lively while he speaks */
+#lw{display:flex;gap:5px;height:26px;align-items:center;justify-content:center;margin:2px 0 6px;flex:none}#lw i{width:4px;height:100%;border-radius:2px;background:linear-gradient(#eafaff,#5fd6ff);box-shadow:0 0 10px #5fd6ff80;transform:scaleY(.14);opacity:.5}
+@media (min-width:1000px){#live #lw{height:16px;margin:0 0 4px}}
+@media (min-width:1000px){#live #lja:not(:empty){min-height:56px}}@media (min-width:1000px) and (max-height:860px){#live #lja:not(:empty){min-height:34px}#live #lme:has(+#lja:not(:empty)){display:none}}
+[data-talk=listen] #lw i{animation:lwa 1.5s ease-in-out infinite}[data-talk=speak] #lw i{animation:lwb .74s ease-in-out infinite}[data-talk=think] #lw i{animation:lwc 1.1s linear infinite}
+#lw i:nth-child(2){animation-delay:-.31s!important}#lw i:nth-child(3){animation-delay:-.87s!important}#lw i:nth-child(4){animation-delay:-.52s!important}#lw i:nth-child(5){animation-delay:-1.13s!important}#lw i:nth-child(6){animation-delay:-.24s!important}#lw i:nth-child(7){animation-delay:-.96s!important}#lw i:nth-child(8){animation-delay:-.61s!important}#lw i:nth-child(9){animation-delay:-1.32s!important}
+@keyframes lwa{0%,100%{transform:scaleY(.14);opacity:.55}50%{transform:scaleY(.46);opacity:.9}}@keyframes lwb{0%,100%{transform:scaleY(.22);opacity:.8}45%{transform:scaleY(1);opacity:1}70%{transform:scaleY(.5)}}@keyframes lwc{0%,70%,100%{transform:scaleY(.14);opacity:.35}35%{transform:scaleY(.4);opacity:1}}
+.side{transition:opacity .6s}[data-talk] .side{opacity:.38}
 #talk{width:min(100%,660px);z-index:3}
 #log{max-height:min(23vh,190px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--deep) transparent;display:grid;gap:7px;padding:4px 6px 10px;-webkit-mask:linear-gradient(transparent,#000 14px);mask:linear-gradient(transparent,#000 14px)}
 #log p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:17px;line-height:1.42;color:var(--ink)}
@@ -181,7 +189,7 @@ header,nav,#talk{transition:opacity .8s}
   #app{position:static;display:block;padding:10px 14px 92px}
   header{position:sticky;top:0;margin:-10px -14px 0;padding:10px 14px 8px;background:linear-gradient(#02070cf2 60%,transparent);gap:10px}header .rule,#date{display:none}header h1{margin-right:auto;font-size:17px}
   #deck{display:flex;flex-direction:column;gap:12px}
-  #mid{order:-1;display:block;justify-items:stretch}#core{transition:margin .7s cubic-bezier(.22,1,.3,1)}[data-talk]:not(.booting) #stage{transform:translate3d(0,-17%,0) scale(.66)}[data-talk]:not(.booting) #core{margin-bottom:calc(min(88vw,440px)*-.34)}[data-talk] #clock #orbt{font-size:24px}#core{height:auto}#stage{width:min(88vw,440px);height:auto;margin:14px auto 6px}[data-open]:not(.booting) #stage{width:min(68vw,440px)}[data-open]:not(.booting) #clock b{font-size:42px}#clock b{font-size:50px}
+  #mid{order:-1;display:block;justify-items:stretch}#core{transition:margin .7s cubic-bezier(.22,1,.3,1)}[data-talk]:not(.booting) #stage{transform:translate3d(0,-17%,0) scale(.66)}[data-talk]:not(.booting) #core{margin-bottom:calc(min(88vw,440px)*-.34)}[data-talk] #clock #orbt{font-size:24px}#core{height:auto}#stage{width:min(88vw,440px);height:auto;margin:14px auto 6px}[data-open]:not(.booting) #stage{width:min(68vw,440px)}[data-open]:not(.booting) #clock b{font-size:42px}[data-open][data-talk]:not(.booting) #clock #orbt{font-size:17px;max-width:120px}[data-open][data-talk]:not(.booting) #stage{transform:translate3d(0,-7%,0) scale(.86)}[data-open][data-talk]:not(.booting) #core{margin-bottom:calc(min(68vw,440px)*-.13)}#clock b{font-size:50px}
   #talk{margin:auto}#log{max-height:none;-webkit-mask:none;mask:none}#log p:not(:nth-last-child(-n+4)){display:none}
   .side{overflow:visible;transform:none!important}.p.grow{flex:none;overflow:visible}
   .row{min-height:44px}.tick{width:36px;height:36px;margin:-4px}.tick::before{inset:11px}
@@ -206,7 +214,7 @@ header,nav,#talk{transition:opacity .8s}
     <div class="side l" id="L"></div>
     <div id="mid">
       <div id="core"><div id="stage"><canvas id="gl" aria-hidden="true"></canvas><svg id="dial" viewBox="-500 -500 1000 1000" role="img" aria-label="A 24-hour dial with trading sessions, appointments and the time now"></svg><div id="clock"><b id="hm"></b><span id="next"></span><span id="orbt">Tap to talk</span></div><button type="button" id="orb" aria-label="Talk to Jarvis"><i></i><i></i></button></div></div>
-      <section id="live" aria-label="Conversation with Jarvis" hidden><p id="lst" role="status"></p><p id="lme"></p><p id="lja"></p><div id="lmk"></div>
+      <section id="live" aria-label="Conversation with Jarvis" hidden><div id="lw" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><p id="lst" role="status"></p><p id="lme"></p><p id="lja"></p><div id="lmk"></div>
         <form id="lkf" hidden><p id="lwhy"></p><div><input id="lk" maxlength="2000" autocomplete="off" enterkeyhint="send" aria-label="Speak with the microphone on your keyboard" placeholder="Speak or type here"><button type="submit">Send</button></div><p><button type="button" id="lsaf">Copy the link for Safari</button> <button type="button" id="ltry">Try the microphone again</button></p></form>
         <div class="lb"><span role="group" aria-label="The language you speak"><button type="button" class="tog" data-l="en-US">English</button><button type="button" class="tog" data-l="de-DE">Deutsch</button></span><button type="button" class="tog" id="lend">End</button></div></section>
       <section id="talk" aria-label="Talk to Jarvis"><div id="log" role="log" tabindex="0" aria-label="Conversation"></div>
