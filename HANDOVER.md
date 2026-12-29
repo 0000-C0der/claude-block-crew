@@ -96,7 +96,8 @@ Do these in the **new** account.
   - London: fading the first 30 minutes, sells only, target 1.5R
 
 ## Jarvis: motion, active trade, briefing (27 Dec 2026)
-- `jarvis/core.js` draws two pictures, each in its own thread (OffscreenCanvas worker) with a fallback to the page: the reactor (HDR, bloom, film tone mapping) on `#gl` and the room behind everything (fog, floor, dust, 30 pictures a second) on `#room`. Each lowers its sharpness only if a device is slow; without WebGL a plain gradient stays.
+- `jarvis/core.js` draws two pictures, each in its own thread (OffscreenCanvas worker) with a fallback to the page: the reactor on `#gl` (WebGL 2: bevelled 3D parts drawn as instances with Fresnel and brushed-metal light, HDR, bloom, film tone mapping; otherwise the same parts painted by the shader) and the room on `#room` (domain-warped fog worked out small, water with Fresnel reflections and caustics, instanced plants, dust; 30 pictures a second). Each lowers its sharpness only if a device is slow; without WebGL a plain gradient stays.
+- Sounds are made in `jarvis/jarvis.js` (`SND`, no files). They follow the Voice button.
 - `jarvis/link.js` also swaps the emoji on buttons for line icons, only inside Jarvis.
 - Both launchers, `app/` and `home/app/`, open Jarvis since 29 Dec 2026.
 - Views change with `go()` in `jarvis/jarvis.js`: only transform and opacity move. A hidden view rests (`JVREST` / `JVA.rest`): no animation runs there.
