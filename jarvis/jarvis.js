@@ -82,27 +82,31 @@ const dur=ms=>{const m=Math.max(1,Math.round(ms/6e4));return m<60?m+' min':Math.
 const rolling=new WeakMap();function roll(e,v,f){const a=rolling.get(e);if(a===v)return;rolling.set(e,v);if(a==null||calm||v==null){e.textContent=f(v);return;}
  const t0=performance.now(),st=t=>{if(rolling.get(e)!==v)return;const k=Math.min(1,(t-t0)/800),q=1-Math.pow(1-k,3);e.textContent=f(a+(v-a)*q);if(k<1)requestAnimationFrame(st);};requestAnimationFrame(st);}
 const asset=t=>/BTC/.test(t.size)?'Bitcoin':'Gold',clock=ms=>bz(ms).hm;
+/* what the stop would cost and the target would bring, from the trade's own result per dollar of price; remembered, because at the entry price itself it cannot be told */
+const per=new Map(),worth=t=>{const d=t.px-t.entry;if(t.px!=null&&Math.abs(d)>Math.abs(t.entry-t.stop)*.02&&t.pnl)per.set(t.id,Math.abs(t.pnl/d));const u=per.get(t.id);return u?{l:-u*Math.abs(t.entry-t.stop),w:t.target?u*Math.abs(t.target-t.entry):0}:null;};
+const risk=(t,w)=>{const s=t.side==='short'?-1:1,m=(t.stop-t.entry)*s;return m>=0?w.l=-w.l:w.l;}; // a stop moved past the entry locks a win in
+const lev=t=>{const w=worth(t),l=w&&risk(t,w);return `<div class="lv4"><span><small>Stop loss</small>${usd(t.stop)}${w?`<em class="${cl(l)}">${money(l)}</em>`:''}</span><span><small>Entry</small>${usd(t.entry)}</span><span><small>Take profit</small>${t.target?usd(t.target)+(w?`<em class="${cl(w.w)}">${money(w.w)}</em>`:''):'none'}</span></div>`;};
 const G=t=>{const p=x=>Math.max(0,Math.min(1,(x-t.stop)/(t.target-t.stop)));return t.target&&t.px!=null?{e:p(t.entry),x:p(t.px)}:null;};
 const gx=(g,at)=>{const x=at==null?g.x:at;return [`translateX(${Math.min(g.e,x)*100}%) scaleX(${Math.abs(x-g.e)})`,`translateX(${g.e*100}%)`,`translateX(${x*100}%)`];};
 const feed=t=>t.feed&&t.feed.live?'Price live, updates every minute':t.feed&&t.feed.at?`Price from ${clock(t.feed.at)}`:'';
 const card=(t,start)=>{const g=G(t),m=g&&gx(g,start?g.e:null);return `<div class="ph"><em class="${t.side==='short'?'sell':''}">${t.side==='short'?'SELL':'BUY'}</em><span>${asset(t)} ${esc(t.size)} · ${esc(t.team)}${t.at?' · since '+clock(t.at*1000):''}</span></div>
  <div class="fig"><strong class="pl ${cl(t.pnl)}">${money(t.pnl)}</strong><div class="nowp"><small>Price now</small><b>${t.px!=null?usd(t.px):'–'}</b></div></div>
  ${g?`<div class="gauge"><i class="${g.x<g.e?'n':''}" style="transform:${m[0]}"></i><u style="transform:${m[1]}"></u><b style="transform:${m[2]}"></b></div>`:''}
- <div class="lv4"><span><small>Stop loss</small>${usd(t.stop)}</span><span><small>Entry</small>${usd(t.entry)}</span><span><small>Take profit</small>${t.target?usd(t.target):'none'}</span></div><div class="src">${feed(t)}</div>`;};
+ ${lev(t)}<div class="src">${feed(t)}</div>`;};
 function slide(e,t){const g=G(t),q=e.querySelector('.gauge');if(!g||!q)return;const m=gx(g),[i,u,b]=q.children;i.className=g.x<g.e?'n':'';i.style.transform=m[0];u.style.transform=m[1];b.style.transform=m[2];}
 const nextTeam=()=>[...C.teams].filter(t=>isFinite(t.t)&&t.t>Date.now()).sort((a,b)=>a.t-b.t)[0];
 function lastLine(){const l=C.last[0];return l?`${l.team} ${l.side==='short'?'sell':'buy'}, ${l.how}${l.at?' at '+clock(l.at*1000):''}`:'';}
 let posKey='';
-function drawPos(op,tot){el.pos.t.innerHTML=op.length>1?`${op.length} active trades <b class="${cl(tot)}">${money(tot)}</b>`:'Active trade';
+function drawPos(op,tot){document.body.toggleAttribute('data-open',!!op.length);el.pos.t.innerHTML=op.length>1?`${op.length} active trades <b class="${cl(tot)}">${money(tot)}</b>`:'Active trade';
  if(!op.length){posKey='';const l=C.last[0],n=nextTeam();return put('pos',C.mine?`<p class="none">No trade is open right now.</p>${l?`<div class="row"><span class="t">Last</span><span class="m">${esc(lastLine())}</span><small class="${cl(l.pnl)}">${money(l.pnl)}</small></div>`:''}${n?`<div class="row"><span class="t">Next</span><span class="m">${esc(n.name)} team</span><small>${esc(n.next)}</small></div>`:''}`:none('Loading your trades…'));}
- const l=op.slice(0,3),k=l.map(t=>[t.id,t.stop,t.target,t.entry,!!G(t)].join()).join('|');
+ const l=op.slice(0,3),k=l.map(t=>[t.id,t.stop,t.target,t.entry,!!G(t),!!worth(t)].join()).join('|');
  if(k!==posKey){posKey=k;put('pos',l.map(t=>`<button type="button" class="pos" data-go="crew" data-id="live">${card(t)}</button>`).join(''));el.pos.b.querySelectorAll('.pos').forEach((e,i)=>{rolling.set(e.querySelector('.pl'),l[i].pnl);rolling.set(e.querySelector('.nowp b'),l[i].px);});return;}
  el.pos.b.querySelectorAll('.pos').forEach((e,i)=>{const t=l[i],p=e.querySelector('.pl');p.className='pl '+cl(t.pnl);roll(p,t.pnl,money);roll(e.querySelector('.nowp b'),t.px,usd);slide(e,t);const s=e.querySelector('.src'),f=feed(t);if(s.textContent!==f)s.textContent=f;});}
 function drawR(){if(!C){for(const k of ['bank','teams','chart'])put(k,none('Connecting…'));return put('pos',none('Connecting…'));}
  const op=C.open,tot=op.reduce((a,t)=>a+t.pnl,0);
  put('bank',C.mine?`<div class="fig"><strong>${usd(C.bal)}</strong><span class="${cl(C.day)}">${money(C.day)} today</span></div><svg id="curve" aria-hidden="true"></svg><div class="ends"><span>${C.done} trades, ${C.done?Math.round(C.won/C.done*100):0}% won</span><span>Tokyo ${usd(C.tokyo)}</span></div>`:none('Loading your trades…'));
  if(C.mine)curve();
- drawPos(op,tot);
+ drawPos(op,tot);{const far=op.reduce((a,t)=>{const g=G(t);return a+(g?g.x>=g.e?(g.x-g.e)/Math.max(.01,1-g.e):(g.x-g.e)/Math.max(.01,g.e):0);},0)/(op.length||1);CORE.set({mood:Math.max(-1,Math.min(1,far))});} // the lamps show how the trade stands
  const T=[...C.teams].sort((a,b)=>(b.on-a.on)||(a.t-b.t));
  put('teams',`<div class="rows">${T.map(t=>`<button type="button" class="row" data-go="crew" data-id="desks" title="${esc(t.say)}"><span class="led${t.on?' on':''}"></span><span class="m">${esc(t.name)} <small>${esc(t.ag)}</small></span><small class="${t.on?cl(t.pnl):C.ask.includes(t.name)?'w':''}">${t.on?money(t.pnl):C.ask.includes(t.name)?'signal: your OK?':running(t)?'watching':'next '+esc(t.next)}</small></button>`).join('')}${op.length&&!slim.matches&&innerHeight<900?'':`<button type="button" class="row" data-go="crew" data-id="desks"><span class="led${C.research.day?' on':''}"></span><span class="m">Research <small>P H D</small></span><small>${esc(C.research.say)}</small></button>`}</div>`);
  el.chart.t.innerHTML=`${esc(C.chart.name)} <b>${C.chart.bars.length?usd(C.chart.name==='Bitcoin'?C.btc:C.gold):''}</b>${C.chart.name==='Gold'&&!C.goldOpen?' · closed':''}`;

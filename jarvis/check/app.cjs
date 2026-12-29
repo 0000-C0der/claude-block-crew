@@ -5,7 +5,9 @@ const R=path.join(__dirname,'..','dist'),mode=process.argv[2],port=+process.argv
 const TYPES={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.mp3':'audio/mpeg'};
 let bad=0;const ok=(what,yes,why)=>{if(!yes)bad++;console.log(`${yes?'ok  ':'FAIL'} ${mode}: ${what}${yes||why===undefined?'':' ('+String(why).slice(0,220)+')'}`)};
 const now=Math.round(Date.now()/1000);
-const DAY=new Date().toISOString().slice(0,10),TRADE={[DAY+'-BTC-W']:{auto:true,be:null,bek:null,day:DAY,entry:49800,flagged:null,oz:.1,p_stop:.4,p_target:.6,practice:true,session:'Weekend',side:'long',sig:1,src:'btc',status:'open',stop:49100,taken_at:now-1500,target:51200,team:'BTC-W'}};
+/* the test trade sits around the desk's last Bitcoin price: a fixed one gets stopped out as soon as the market moves */
+const BTC=Math.round(JSON.parse(require('fs').readFileSync(require('path').join(__dirname,'../../page/trading.json'),'utf8')).weekend.price)||49800,LV=[BTC,BTC-3000,BTC+4000];
+const DAY=new Date().toISOString().slice(0,10),TRADE={[DAY+'-BTC-W']:{auto:true,be:null,bek:null,day:DAY,entry:LV[0],flagged:null,oz:.1,p_stop:.4,p_target:.6,practice:true,session:'Weekend',side:'long',sig:1,src:'btc',status:'open',stop:LV[1],taken_at:now-1500,target:LV[2],team:'BTC-W'}};
 function page(m){if(window.top!==window)return;
  if(m!=='brief'&&m!=='desktop')localStorage.setItem('jarvis-alive',String(Date.now()));
  window.LOG=[];const L=(...a)=>LOG.push(a.join(' '));window.SAYQ=m==='calendar'?['Dentist check tomorrow at two']:['Remind me to call the bank tomorrow and let News research solar panels'];window.HEAR=0;
@@ -46,7 +48,7 @@ function page(m){if(window.top!==window)return;
   else{await p.waitForTimeout(1500);await p.click('#skip').catch(()=>{});ok('briefing can be skipped',await at(()=>document.getElementById('scene').hidden));
    for(const v of ['crew','home','deck']){await p.click(`nav [data-v=${v}]`);await p.waitForTimeout(1500);ok('tab opens: '+v,await p.evaluate(v=>{const e=document.getElementById(v==='deck'?'deck':'m-'+v);return document.body.dataset.view===v&&+getComputedStyle(e).opacity>.9},v))}
    for(const v of ['crew','home']){const t=await p.frameLocator(`#m-${v} iframe`).locator('body').innerText().catch(()=>'');ok(`${v==='crew'?'trading page':'assistant'} has content`,t.length>400,t.length+' letters')}
-   {await p.waitForTimeout(500);const t=(await text('deck')).replace(/[,\s]/g,'');ok('active trade shows entry, stop and target',/49800/.test(t)&&/49100/.test(t)&&/51200/.test(t))}
+   {await p.waitForTimeout(500);const t=(await text('deck')).replace(/[,\s]/g,'');ok('active trade shows entry, stop and target',LV.every(x=>t.includes(String(x))))}
    ok('logo is drawn',await p.evaluate(()=>[...document.querySelectorAll('canvas')].some(c=>c.width>100&&c.height>100)))}
  }else{
   await p.waitForTimeout(2500);await p.tap('#orb');
