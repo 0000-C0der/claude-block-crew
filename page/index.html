@@ -772,7 +772,7 @@ let BL=null,BLcall=0; // Bitcoin by the minute (Twelve Data) while a Bitcoin tra
 const btcLive=()=>{const p=wkC().price;return BL&&Date.now()-BL.at<240000&&(!p||Math.abs(BL.p/p-1)<.03)?BL:null;};
 async function btcNow(){if(!mcp||document.hidden||Date.now()-BLcall<55000||!trades.some(t=>t.status==='open'&&t.src==='btc'))return;BLcall=Date.now();
   try{const r=await mcp.callTool('Twelve Data','get_time_series',{symbol:'BTC/USD',interval:'1min',outputsize:2}),x=r&&r.payload,s=String(typeof x==='string'?x:x&&x.result||''),m=/(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d):\d\d;[^;]*;[^;]*;[^;]*;([\d.]+)/.exec(s);
-    if(m&&+m[6]>0){BL={p:+m[6],at:Math.min(Date.now(),Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5])+60000)};drawLive();drawBank();}}catch(_){}}
+    if(m&&+m[6]>0){BL={p:+m[6],at:Math.min(Date.now(),Date.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5])+60000)};drawLive();drawBank();drawProps();}}catch(_){}}
 setInterval(btcNow,1500);
 const pxInfo=t=>{if(t.src==='btc'){const l=btcLive(),c=wkC();return l?{live:true,at:l.at}:{live:false,at:(+c.price_time||0)*1000};}if(LG){const b=LG.bars[LG.bars.length-1];return {live:liveFresh().ok&&goldOpen(),at:Math.min(LG.at,(b[0]+300)*1000)};}return {live:false,at:(+futRow().price_time||0)*1000};};
 const pxOf=t=>{let p=null;if(t&&t.src==='btc')p=btcLive()?btcLive().p:wkC().price!=null?+wkC().price:null;else if(t&&t.src==='fut'){const c=futRow();p=c.price!=null?+c.price:null;}else if(LG)p=LG.bars[LG.bars.length-1][4];return p==null?null:Math.round(p*100)/100;};
@@ -2035,7 +2035,7 @@ let deferred=null;
 const steps=ios?`<ol><li>Open the link below in <b>Safari</b> (not inside another app)</li><li>Tap <b>Share</b> ⬆︎ (or ⋯ then Share)</li><li>Tap <b>Add to Home Screen</b>, then <b>Add</b></li></ol>`
   :`<ol><li>Open the link below in <b>Chrome</b> (not inside another app)</li><li>Tap <b>⋮</b> top right</li><li>Tap <b>Add to Home screen</b>, then <b>Add</b></li></ol>`;
 const link=u=>`<p><code>${u}</code></p><div class="row"><button class="btn" type="button" data-copy="${u}">Copy link</button><a class="tv" href="${u}" target="_blank" rel="noopener">Open</a></div>`;
-if(home&&'serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+if(home&&!window.IN&&'serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;});
 if(!standalone||home)b.hidden=false;
 b.addEventListener('click',()=>{

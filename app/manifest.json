@@ -1,7 +1,7 @@
 {
   "id": "/claude-block-crew/app/",
-  "name": "Crew Command",
-  "short_name": "Crew",
+  "name": "Jarvis",
+  "short_name": "Jarvis",
   "start_url": "./?go=1",
   "scope": "./",
   "display": "browser",

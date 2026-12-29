@@ -1,7 +1,7 @@
 {
   "id": "/claude-block-crew/home/app/",
-  "name": "Home Command",
-  "short_name": "Home",
+  "name": "Jarvis",
+  "short_name": "Jarvis",
   "start_url": "./?go=1",
   "scope": "./",
   "display": "browser",

@@ -96,7 +96,9 @@ Do these in the **new** account.
   - London: fading the first 30 minutes, sells only, target 1.5R
 
 ## Jarvis: motion, active trade, briefing (27 Dec 2026)
-- `jarvis/core.js` draws the logo in its own thread (OffscreenCanvas worker) and falls back to the page. It lowers its sharpness only if a device is slow.
+- `jarvis/core.js` draws two pictures, each in its own thread (OffscreenCanvas worker) with a fallback to the page: the reactor (HDR, bloom, film tone mapping) on `#gl` and the room behind everything (fog, floor, dust, 30 pictures a second) on `#room`. Each lowers its sharpness only if a device is slow; without WebGL a plain gradient stays.
+- `jarvis/link.js` also swaps the emoji on buttons for line icons, only inside Jarvis.
+- Both launchers, `app/` and `home/app/`, open Jarvis since 29 Dec 2026.
 - Views change with `go()` in `jarvis/jarvis.js`: only transform and opacity move. A hidden view rests (`JVREST` / `JVA.rest`): no animation runs there.
 - "Active trade" is always on the Overview (on phones right under the core) and in Trading, with entry, stop, target and price now. An open Bitcoin trade shows a minute price from Twelve Data; stop and target are still checked on the desk's own candles.
 - Opening Jarvis plays start-up and briefing (`parts()`, `brief()`): greeting, calendar, to-dos, trades, news. Browsers allow sound only after a touch, so with the voice on it waits at "Tap to wake Jarvis" and then speaks from the first word; the device's own voice is the reserve. A reload within 15 seconds skips it; coming back after ten minutes plays it again.

@@ -1,19 +1,26 @@
 /* home.html inside the Jarvis shell: same app, holographic glass */
 @import url("https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@400;500;600&display=swap");
 html.in{scrollbar-color:#0b3a52 transparent;scrollbar-width:thin}
-html.in body{font-family:"Saira Semi Condensed","Segoe UI",system-ui,sans-serif;font-size:17px;background:radial-gradient(900px 600px at 50% 0,#0a365055,transparent 70%),#02080e}
+html.in body{font-family:"Saira Semi Condensed","Segoe UI",system-ui,sans-serif;font-size:17px;background:transparent}
+html.in{background:transparent;color-scheme:dark}
 html.in :is(h1,h2,h3,b,strong,button,input,select,textarea,.btn,.tv,.rf,.big,text,.mkt,small){font-family:"Saira Semi Condensed","Segoe UI",system-ui,sans-serif!important}
 html.in .wrap{max-width:1500px}
-html.in :is(.win,.live){border-radius:0;border:1px solid #5fd6ff3d;background:linear-gradient(160deg,#0c304499,#041019cc 55%);box-shadow:none;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px))}
+html.in :is(.win,.live){border-radius:0;border:1px solid #5fd6ff38;border-top-color:#a9e8ff80;background:radial-gradient(110% 110px at 25% 0,#7fdcff24,transparent 70%),linear-gradient(165deg,#0d3850b8,#051621b8 46%,#030c14cc);box-shadow:none;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 16px,100% 100%,16px 100%,0 calc(100% - 16px))}
 html.in .win.agent{clip-path:none}
 html.in .live{border-color:#7dffe0}
 html.in :is(.btn,.tv,.rf,.chip,.prop,.sgl,.tl span,.pill,.msg,input,select,textarea,.bk div,.chart,.oline,.lsn,.auto button,.fold,.bdg){border-radius:2px}
 html.in #inst{display:none!important}
 html.in h1{font-size:0;margin:0;flex:1}html.in h1::after{content:"Assistant";font-size:24px;font-weight:500}
 html.in .bx{border-radius:0}
-html.in{background:#02080e}
 html.in #forest{display:none}
 html.in #rainbtn,html.in #sound{display:none!important}
 html.rest *,html.rest *::before,html.rest *::after{animation-play-state:paused!important}
 html.in *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 html.in .live{animation:none}
+/* controls like lit glass */
+html.in :is(h2,h3){text-shadow:0 0 16px #5fd6ff80}
+html.in :is(.btn,.tv,.rf):not(:disabled){transition:transform .18s cubic-bezier(.22,1,.3,1),filter .18s}
+html.in :is(.btn,.tv,.rf):not(:disabled):active{transform:scale(.96);filter:brightness(1.25)}
+html.in svg.ic{width:1.15em;height:1.15em;vertical-align:-.22em;margin-right:.4em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+html.in svg.ic.solo{margin-right:0;width:1.35em;height:1.35em}
+html.in :is(.btn.main,.btn.main:hover,#voxb){background:radial-gradient(80% 130% at 50% 0,#eafaff,transparent 70%),linear-gradient(180deg,#a5e6ff,#46bdf0 75%,#7fdcff);border-color:#c9f1ff;color:#02131c;box-shadow:0 0 22px #5fd6ff40}
