@@ -33,9 +33,9 @@ const ROT=`mat3 rx(float a){float c=cos(a),s=sin(a);return mat3(1,0,0,0,c,s,0,-s
 mat3 ry(float a){float c=cos(a),s=sin(a);return mat3(c,0,-s,0,1,0,s,0,c);}
 mat3 rz(float a){float c=cos(a),s=sin(a);return mat3(c,s,0,-s,c,0,0,0,1);}`;
 const ENV=`vec3 env(vec3 v,float g){return vec3(.62,.82,1.)*2.3/(1.+g*2.)*exp(-pow((v.y-.62)*4.2/(1.+g*3.),2.))+vec3(.12,.52,.95)*1.9/(1.+g*2.)*exp(-pow((v.x+.72)*4.6/(1.+g*3.),2.))+vec3(1.,.62,.34)*.85/(1.+g)*exp(-pow((v.x-.74)*5./(1.+g*3.),2.))*exp(-pow((v.y+.25)*2.4,2.))+vec3(.016,.030,.045)*(1.4+v.y);}`;
-/* part: 0 = everything painted, 1 = what lies behind the 3D parts, 2 = what lies in front of them */
+/* part: 0 = everything painted; 3 = around the 3D parts, in one go: the light behind them (skipped where metal covers it), the finished metal picture MT, the light in front */
 const FS=part=>`precision highp float;
-uniform vec2 R;uniform float T,B,E,K;uniform vec2 M;
+uniform vec2 R;uniform float T,B,E,K;uniform vec2 M;uniform mat3 MM,G0,G1,G2;${part?'uniform sampler2D MT;':''}
 const float TAU=6.2831853;float px;${NOISE}
 ${ROT}
 float ln(float r,float q,float w){return smoothstep(w+px,w,abs(r-q));}
@@ -68,10 +68,10 @@ ${HDR?'vec4 enc(vec4 c){return c;}':'vec4 enc(vec4 c){return vec4(c.rgb/(1.+max(
 void main(){
  vec2 u=(gl_FragCoord.xy*2.-R)/R.y*1.28;px=2.6/R.y;
  vec3 o=vec3(0,0,4.2),d=normalize(vec3(u,-4.2));float c=length(u);
- mat3 m=ry(M.x)*rx(M.y);float I=0.,W=0.,s,r,a,e;vec3 q;vec4 col=vec4(0);
+ mat3 m=MM;float I=0.,W=0.,s,r,a,e;vec3 q;vec4 col=vec4(0);
  float hum=.86+.14*sin(T*2.1)*sin(T*1.3+1.),pw=(.55+.75*E)*hum;
  const vec3 ICE=vec3(.13,.62,1.),HOT=vec3(.62,.93,1.);
- ${part===2?'':`/* ---- behind the reactor: rings of light ---- */
+ ${part?'vec4 mt=texture2D(MT,gl_FragCoord.xy/R);bool open=mt.a<.998;if(open){':''}/* ---- behind the reactor: rings of light ---- */
  s=st(0.);q=hit(o,d,m,-.55);r=q.x;a=q.y+T*.03;
  I+=s*(.12*ln(r,.99,.0012)+.20*bd(r,.915,.965)*seg(a,120.,.22)*sweep(a,s)+.10*bd(r,.76,.89)*seg(a,6.,.62)*(.35+.65*seg(a,150.,.5)));
  s=st(1.6);q=hit(o,d,m,-.40);r=q.x;a=q.y+T*.055;
@@ -82,14 +82,14 @@ void main(){
  s=st(4.4);q=hit(o,d,m,-.14);r=q.x;a=q.y+T*.045;
  {float n=96.,k=mod(floor(a/TAU*n),n),l=.008+.030*(.30+E)*(.5+.5*sin(T*2.3+h(k)*TAU))*(.5+.5*sin(k*.41-T*1.7));
   I+=s*seg(a,n,.42)*bd(r,.728,.732+l)*(.7+1.1*E);I+=s*.3*ln(r,.724,.0011);}
- `}/* gyroscope rings pass behind and in front */
+ ${part?'}':''}/* gyroscope rings pass behind and in front */
  float Ib=0.,If=0.,Wb=0.,Wf=0.;
- for(int i=0;i<3;i++){float k=float(i);s=st(5.+k*.7);mat3 g=m*rz(T*.05*(1.+k)+k*2.1)*rx(1.12+.22*sin(T*.21+k*1.7))*ry(T*(.10+.035*k)*(mod(k,2.)*2.-1.));
+ for(int i=0;i<3;i++){float k=float(i);s=st(5.+k*.7);mat3 g=i==0?G0:i==1?G1:G2;
   q=hit(o,d,g,0.);r=q.x;a=q.y+T*.2;float z=.93-.07*k;
   float l=s*(.75*ln(r,z,.0018)*(.35+.65*seg(a,2.,.6))+.42*bd(r,z-.026,z-.009)*seg(a,64.,.3)*seg(a+1.,2.,.45)+.05*gw(r,z,40.));
   float hd=pow(max(0.,cos(a*.5-T*(.5+.13*k)-k*2.)),90.),wt=s*(2.4*ln(r,z,.004)+.34*gw(r,z,75.))*hd,fz=smoothstep(-.03,.03,q.z);
   Ib+=l*(1.-fz)*.6;If+=l*fz;Wb+=wt*(1.-fz)*.6;Wf+=wt*fz;}
- ${part===2?'':'col.rgb+=ICE*(I+Ib)+HOT*Wb;'}
+ col.rgb+=ICE*(I+Ib)+HOT*Wb;
  /* ---- the machine: each part flies in and locks ---- */
  float sp=pw*st(3.); // plasma light on the metal
  ${part?'':`// outer housing: gunmetal, ten panels, bolts
@@ -100,14 +100,14 @@ void main(){
   {float ba=(fract(a/TAU*20.)-.5)*TAU/20.*r;vec2 bp=vec2(r-.632,ba);float bl=length(bp);float bo=smoothstep(.0115,.0095,bl);h1.rgb=mix(h1.rgb,vec3(.22,.27,.33)*(.10+1.0*smoothstep(.2,1.,dot(normalize(vec3(bp*90.,1.)),normalize(vec3(.5,.5,.7))))),bo*h1.a);h1.rgb*=1.-.7*ln(bl,.0125,.0015)*h1.a;}
   h1.rgb+=h1.a*ICE*1.6*bd(r,.645,.6505)*seg(a+T*.10,5.,.42)*(.5+pw); // light channel
   over(col,h1*s);}
- `}${part===2?'':`// plasma chamber
+ `}${part?'if(open)':''}{// plasma chamber
  s=st(3.);q=hit(o,d,m,.0);r=q.x;a=q.y-T*.05;
  {float in_=bd(r,.470,.606);over(col,vec4(vec3(.004,.012,.02),1.)*in_*s);
   float n=10.,f=abs(fract(a/TAU*n)-.5)*2.;float sw=vn(vec2(a*7.+T*.6,r*30.-T*1.8))*.6+vn(vec2(a*19.-T*1.1,r*60.+T))*.4;
   float core=exp(-pow((r-.540)*24.,2.));
   col.rgb+=s*in_*(ICE*(.35+1.6*sw)*core*1.45+HOT*pow(core,5.)*(.3+1.5*sw)*1.25)*(.35+pw);
   col.rgb+=s*ICE*(.20+.30*E)*gw(r,.54,13.)*hum;}
- `}${part?'':`// coils: metal cores with copper windings, in front of the plasma
+ }${part?'over(col,mt);':`// coils: metal cores with copper windings, in front of the plasma
  s=ease(st(3.6));q=hit(o,d,m,.05+(1.-s)*1.0);r=q.x;a=q.y-T*.05-(1.-s)*2.2;
  {float n=10.,x=fract(a/TAU*n)-.5,wd=r*TAU/n*.5,side=.055-abs(x)*wd*2.,dir=x<0.?-1.:1.;
   vec4 k=metal(q,m,d,.478,.598,.010,side,dir,vec3(.13,.155,.19),.9*sp*(1.-smoothstep(0.,.03,side)));
@@ -120,7 +120,7 @@ void main(){
  s=ease(st(4.));q=hit(o,d,m,.15+(1.-s)*1.4);r=q.x/mix(.6,1.,s);q.x=r;a=q.y+T*.02;
  {vec4 k=metal(q,m,d,.424,.482,.013,1.,1.,vec3(.19,.235,.285),.9*sp*gw(r,.482,26.));
   k.rgb*=1.-.6*bd(r,.446,.458)*seg(a,120.,.4);over(col,k*s);}`}
- ${part===1?'':`s=st(4.);q=hit(o,d,m,.15);r=q.x;{
+ s=st(4.);q=hit(o,d,m,.15);r=q.x;{
   float v=.5+.5*sin(q.y*9.+T*5.)*sin(q.y*5.-T*3.7),w=.418+E*.012*v*sin(q.y*46.+T*13.);col.rgb+=s*(HOT*1.5*ln(r,w,.0016)+ICE*.30*gw(r,w,46.))*(.6+E);}
  // the lens: dark glass with a soft reflection, so the clock stays readable
  s=st(4.6);q=hit(o,d,m,.20);r=q.x;
@@ -134,7 +134,7 @@ void main(){
  {float a2=atan(u.y,u.x),ry1=vn(vec2(a2*5.+T*.10,T*.12))*vn(vec2(a2*11.-T*.16,3.));col.rgb+=ICE*B*(.16+.45*E)*ry1*exp(-abs(c-.55)*3.2)*smoothstep(.30,.6,c);}
  if(K>0.){float w=K*1.34,f=(1.-K)*(1.-K);col.rgb+=HOT*f*(2.2*exp(-abs(c-w)*46.)+.35*exp(-abs(c-w)*9.));}
  float fl=smoothstep(.0,.05,B)*(1.-smoothstep(.05,.42,B));col.rgb+=HOT*fl*(3.5*exp(-c*c*90.)+1.1*exp(-abs(u.y)*70.)*exp(-abs(u.x)*1.6));
- `} col*=smoothstep(1.27,1.08,c);gl_FragColor=enc(col);}`;
+ col*=smoothstep(1.27,1.08,c);gl_FragColor=enc(col);}`;
 const PV=`attribute vec4 p;uniform float T,B,E,D;uniform vec2 M;varying float v;
 void main(){vec3 q=p.xyz;float w=sin(q.x*7.+T*1.3)*sin(q.y*6.-T)*sin(q.z*8.+T*.7);q*=.345+w*(.012+.03*E);q*=mix(3.,1.,smoothstep(.25,.85,B));
  float a=T*.11,c=cos(a),s=sin(a);q=vec3(c*q.x+s*q.z,q.y,-s*q.x+c*q.z);float t=.38+M.y;c=cos(t);s=sin(t);q=vec3(q.x,c*q.y-s*q.z,s*q.y+c*q.z);c=cos(M.x);s=sin(M.x);q=vec3(c*q.x+s*q.z,q.y,-s*q.x+c*q.z);
@@ -163,10 +163,10 @@ function target(w,h){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
  const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);return {t,f,w,h,ok:gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE};}
 const drop=x=>{gl.deleteTexture(x.t);gl.deleteFramebuffer(x.f);};
 /* ---- the 3D parts: small bevelled pieces, each drawn many times in one call ---- */
-const MV=`attribute vec3 p,n;attribute vec4 i;uniform float T,B,SP,OFF,RT,SC;uniform vec2 M;varying vec3 w,nn,l,tt;varying float rd;
+const MV=`attribute vec3 p,n;attribute vec4 i;uniform float T,B,SP,OFF,SC;uniform mat3 MR;varying vec3 w,nn,l,tt;varying float rd;
 ${ROT}
-void main(){mat3 a=rz(i.x),m=ry(M.x)*rx(M.y)*rz(RT);vec3 q=p;q.x+=i.y;q.z+=i.z;q=a*q;l=q;rd=i.w;q.xy*=SC;q.z+=OFF;w=m*q;nn=m*(a*n);vec2 e=length(l.xy)>.001?normalize(l.xy):vec2(1,0);tt=m*vec3(-e.y,e.x,0.);float W=4.2-w.z;gl_Position=vec4(w.xy*4.2/1.28,2.4286*W-8.5714,W);}`;
-const MF=`precision highp float;varying vec3 w,nn,l,tt;varying float rd;uniform vec3 C,EM;uniform vec2 M;uniform float T,RG,BR,PW,AL,RT;
+void main(){mat3 a=rz(i.x),m=MR;vec3 q=p;q.x+=i.y;q.z+=i.z;q=a*q;l=q;rd=i.w;q.xy*=SC;q.z+=OFF;w=m*q;nn=m*(a*n);vec2 e=length(l.xy)>.001?normalize(l.xy):vec2(1,0);tt=m*vec3(-e.y,e.x,0.);float W=4.2-w.z;gl_Position=vec4(w.xy*4.2/1.28,2.4286*W-8.5714,W);}`;
+const MF=`precision highp float;varying vec3 w,nn,l,tt;varying float rd;uniform vec3 C,EM;uniform mat3 MR;uniform float T,RG,BR,PW,AL;
 ${NOISE}${ROT}${ENV}
 void main(){vec3 n=normalize(nn),V=normalize(vec3(0,0,4.2)-w),t=normalize(tt),e=cross(n,t);float r=length(l.xy);
  vec2 g=l.xy*13.+rd*7.;float sm=vn(g+2.2*vec2(vn(g*1.3+4.),vn(g*1.3-9.))); // finger marks and wear, bent by themselves
@@ -177,7 +177,7 @@ void main(){vec3 n=normalize(nn),V=normalize(vec3(0,0,4.2)-w),t=normalize(tt),e=
  vec3 K=normalize(vec3(.75*cos(T*.13),.62,.75+.2*sin(T*.17))),H=normalize(K+V);float a2=ro*ro*ro*ro+.0008,nh=max(0.,dot(n,H)),D=a2/(3.14*pow(nh*nh*(a2-1.)+1.,2.));
  float th=dot(t,H),an=pow(max(0.,1.-th*th),46.)*max(0.,dot(n,K))*BR*top;
  c+=F*vec3(.95,1.05,1.15)*(min(D,18.)*.16*max(0.,dot(n,K))+an*.9+.10*max(0.,dot(n,K)))*oc;
- mat3 m=ry(M.x)*rx(M.y)*rz(RT);vec3 P=m*vec3(normalize(l.xy+1e-5)*.540,.012)-w;float d2=dot(P,P);P=normalize(P);vec3 Hp=normalize(P+V);
+ vec3 P=MR*vec3(normalize(l.xy+1e-5)*.540,.012)-w;float d2=dot(P,P);P=normalize(P);vec3 Hp=normalize(P+V);
  float nl=max(0.,dot(n,P)*.85+.15),ap=pow(max(0.,dot(n,Hp)),mix(60.,10.,ro));c+=vec3(.13,.62,1.)*PW*(nl*(.06+C*.9)+ap*mix(vec3(1.6),C*1.6,.6))/(1.+d2*230.)*1.5;
  c+=EM*(1.+PW*.8);gl_FragColor=vec4(c*AL,AL);}`;
 function parts(){const S=Math.SQRT1_2,TAU=Math.PI*2;
@@ -192,8 +192,8 @@ function parts(){const S=Math.SQRT1_2,TAU=Math.PI*2;
   return o;};
  const prism=(o,n,R,z0,z1,b)=>{for(let i=0;i<n;i++){const a=TAU*i/n,c=TAU*(i+1)/n,m=(a+c)/2,N=[Math.cos(m),Math.sin(m),0],B=[Math.cos(m)*S,Math.sin(m)*S,S],U=[0,0,1];quad(o,[at(R,z0,a),N],[at(R,z0,c),N],[at(R,z1-b,c),N],[at(R,z1-b,a),N]);quad(o,[at(R,z1-b,a),B],[at(R,z1-b,c),B],[at(R-b,z1,c),B],[at(R-b,z1,a),B]);tri(o,[[0,0,z1],U],[at(R-b,z1,a),U],[at(R-b,z1,c),U]);}return o;};
  // one turn of wire around a coil: a round tube along a rounded rectangle
- const wire=(o,hy,z0,z1,c,t)=>{const L=[],zc=(z0+z1)/2,hz=(z1-z0)/2;for(const [sy,sz,a0] of [[1,1,0],[-1,1,1],[-1,-1,2],[1,-1,3]])for(let k=0;k<=4;k++){const a=(a0+k/4)*Math.PI/2;L.push([sy*(hy-c)+Math.cos(a)*c,zc+sz*(hz-c)+Math.sin(a)*c,Math.cos(a),Math.sin(a)]);}
-  const M=6,pt=(q,j)=>{const a=TAU*j/M,x=Math.cos(a),y=Math.sin(a),N=[x,q[2]*y,q[3]*y];return [[N[0]*t,q[0]+N[1]*t,q[1]+N[2]*t],N];};
+ const wire=(o,hy,z0,z1,c,t)=>{const L=[],zc=(z0+z1)/2,hz=(z1-z0)/2;for(const [sy,sz,a0] of [[1,1,0],[-1,1,1],[-1,-1,2],[1,-1,3]])for(let k=0;k<=3;k++){const a=(a0+k/3)*Math.PI/2;L.push([sy*(hy-c)+Math.cos(a)*c,zc+sz*(hz-c)+Math.sin(a)*c,Math.cos(a),Math.sin(a)]);}
+  const M=5,pt=(q,j)=>{const a=TAU*j/M,x=Math.cos(a),y=Math.sin(a),N=[x,q[2]*y,q[3]*y];return [[N[0]*t,q[0]+N[1]*t,q[1]+N[2]*t],N];};
   for(let i=0;i<L.length;i++)for(let j=0;j<M;j++){const a=L[i],b=L[(i+1)%L.length];quad(o,pt(a,j),pt(b,j),pt(b,j+1),pt(a,j+1));}return o;};
  const ring=(n,o={})=>Array.from({length:n},(_,k)=>[TAU*(k+(o.at||0))/n,o.r||0,o.z||0,(k*.618)%1]).flat(),all=(...f)=>{const o=[];f.forEach(x=>x(o));return o;};
  const GUN=[.17,.205,.25],DARK=[.055,.066,.08],STEEL=[.40,.46,.53],CU=[.98,.34,.10],NO=[0,0,0],ICE=[.35,1.5,2.4],AMB=[2.2,.95,.25],turns=[];
@@ -223,15 +223,21 @@ function layer(w){const t=target(w,w),f=gl.createFramebuffer(),c=gl.createRender
  for(const n of [mx,0]){gl.bindRenderbuffer(gl.RENDERBUFFER,c);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,n,gl.RGBA16F,w,w);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,c);gl.bindRenderbuffer(gl.RENDERBUFFER,z);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,n,gl.DEPTH_COMPONENT24,w,w);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,z);
   if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE)return {t,f,c,z,w};}
  drop(t);gl.deleteFramebuffer(f);gl.deleteRenderbuffer(c);gl.deleteRenderbuffer(z);return null;}
+/* turns, worked out once per picture; the same for every pixel (columns, as the shaders store them) */
+const mul=(a,b)=>{const o=[];for(let c=0;c<3;c++)for(let r=0;r<3;r++)o.push(a[r]*b[c*3]+a[r+3]*b[c*3+1]+a[r+6]*b[c*3+2]);return o;},cs=(a,f)=>f(Math.cos(a),Math.sin(a));
+const rx=a=>cs(a,(c,s)=>[1,0,0,0,c,s,0,-s,c]),ry=a=>cs(a,(c,s)=>[c,0,-s,0,1,0,s,0,c]),rz=a=>cs(a,(c,s)=>[c,s,0,-s,c,0,0,0,1]);
+const tilt=(mx,my)=>mul(ry(mx),rx(my)),gyro=(m,T,k)=>mul(mul(mul(m,rz(T*.05*(1+k)+k*2.1)),rx(1.12+.22*Math.sin(T*.21+k*1.7))),ry(T*(.10+.035*k)*(k%2*2-1)));
+/* nearest first, so covered metal is never lit */
+const FRONT=[14,13,12,11,7,10,6,9,5,4,3,1,2,0,8];
 function solid(T,mx,my,B,pw){const st=i=>{const x=Math.min(1,Math.max(0,(B-i*.085)/.32));return x*x*(3-2*x);},w=cv.width;gl.bindFramebuffer(gl.FRAMEBUFFER,ms.f);gl.viewport(0,0,w,w);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.disable(gl.BLEND);
- gl.useProgram(MP.p);const u=MP.u;gl.uniform2f(u.M,mx,my);gl.uniform1f(u.T,T);gl.uniform1f(u.PW,pw*st(3));gl.enableVertexAttribArray(1);gl.enableVertexAttribArray(2);gl.enableVertexAttribArray(0);gl.vertexAttribDivisor(2,1);
- for(const q of PT){const s=1-Math.pow(1-st(q.s0),3);if(s<=.002)continue;gl.bindBuffer(gl.ARRAY_BUFFER,q.v);gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(1,3,gl.FLOAT,false,24,12);gl.bindBuffer(gl.ARRAY_BUFFER,q.i);gl.vertexAttribPointer(2,4,gl.FLOAT,false,0,0);
-  gl.uniform3fv(u.C,q.c);gl.uniform3fv(u.EM,q.em[0]===2.2?lamp(Q.m).map(x=>x*2.2):q.em);gl.uniform1f(u.RG,q.rg);gl.uniform1f(u.BR,q.br);gl.uniform1f(u.AL,Math.min(1,s*1.6));gl.uniform1f(u.OFF,(1-s)*q.off);gl.uniform1f(u.SC,1+(1-s)*.3);gl.uniform1f(u.RT,(1-s)*q.tw+T*.05*q.sp);gl.drawArraysInstanced(gl.TRIANGLES,0,q.n,q.k);}
+ gl.useProgram(MP.p);const u=MP.u,mm=tilt(mx,my);gl.uniform2f(u.M,mx,my);gl.uniform1f(u.T,T);gl.uniform1f(u.PW,pw*st(3));gl.enableVertexAttribArray(1);gl.enableVertexAttribArray(2);gl.enableVertexAttribArray(0);gl.vertexAttribDivisor(2,1);
+ for(const q of FRONT.map(i=>PT[i])){const s=1-Math.pow(1-st(q.s0),3);if(s<=.002)continue;gl.bindBuffer(gl.ARRAY_BUFFER,q.v);gl.vertexAttribPointer(0,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(1,3,gl.FLOAT,false,24,12);gl.bindBuffer(gl.ARRAY_BUFFER,q.i);gl.vertexAttribPointer(2,4,gl.FLOAT,false,0,0);
+  gl.uniform3fv(u.C,q.c);gl.uniform3fv(u.EM,q.em[0]===2.2?lamp(Q.m).map(x=>x*2.2):q.em);gl.uniform1f(u.RG,q.rg);gl.uniform1f(u.BR,q.br);gl.uniform1f(u.AL,Math.min(1,s*1.6));gl.uniform1f(u.OFF,(1-s)*q.off);gl.uniform1f(u.SC,1+(1-s)*.3);gl.uniformMatrix3fv(u.MR,false,mul(mm,rz((1-s)*q.tw+T*.05*q.sp)));gl.drawArraysInstanced(gl.TRIANGLES,0,q.n,q.k);}
  gl.vertexAttribDivisor(2,0);gl.disableVertexAttribArray(1);gl.disableVertexAttribArray(2);gl.disable(gl.DEPTH_TEST);
  gl.bindFramebuffer(gl.READ_FRAMEBUFFER,ms.f);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,ms.t.f);gl.blitFramebuffer(0,0,w,w,0,0,w,w,gl.COLOR_BUFFER_BIT,gl.NEAREST);}
-const CP='precision highp float;varying vec2 v;uniform sampler2D X;void main(){gl_FragColor=texture2D(X,v);}';let FR,CY;
+
 function init(){rt=null;ms=null;G=kit(gl);HDR=false;if(gl2&&(gl.getExtension('EXT_color_buffer_half_float')||gl.getExtension('EXT_color_buffer_float'))){HDR=true;const x=target(4,4);HDR=x.ok;drop(x);}
- meshes();A=G.prog(TRI,FS(MP?1:0));if(MP){FR=G.prog(TRI,FS(2));CY=G.prog(TRI,CP);}P=G.prog(PV,PF);E=G.prog(SV,SF);D=G.prog(TRI,DN());U=G.prog(TRI,UP());Z=G.prog(TRI,FIN());
+ meshes();A=G.prog(TRI,FS(MP?3:0));P=G.prog(PV,PF);E=G.prog(SV,SF);D=G.prog(TRI,DN());U=G.prog(TRI,UP());Z=G.prog(TRI,FIN());
  const pts=[],xyz=[];for(let i=0;i<N;i++){const y=1-2*(i+.5)/N,r=Math.sqrt(1-y*y),t=i*2.39996323;xyz.push([Math.cos(t)*r,y,Math.sin(t)*r]);pts.push(...xyz[i],((i*7919)%101)/101);}
  const lines=[];for(let i=0;i<N;i+=2)for(const j of [i+21,i+34]){if(j<N&&(i*31+j)%3){lines.push(...xyz[i],.8,...xyz[j],.4);}}NL=lines.length/4;
  const sp=[];let x=7;const rn=()=>(x=(x*16807)%2147483647)/2147483647;for(let i=0;i<NS*4;i++)sp.push(rn());
@@ -249,9 +255,9 @@ function draw(now,dt){const s=dt/1000;
  Q.t+=s*(1+Q.w*7+Q.e*.7+(S.boot<1?2.2*(1-S.boot):0));if(Q.k<1)Q.k=Math.min(1,Q.k+s/1.15);
  const T=Q.t,mx=Q.mx*.17+Math.sin(T*.23)*.12,my=Q.my*.14+Math.cos(T*.19)*.09-.03,b=S.boot,B=b*b*(3-2*b)*.35+b*.65,K=Q.k<1?1-Math.pow(1-Q.k,2.2):0,en=Math.min(1.3,Q.e+Q.w*.5);
  if(!cv.width||!css)return;chain();
- const un=u=>{gl.uniform2f(u.R,cv.width,cv.height);gl.uniform1f(u.T,T);gl.uniform1f(u.B,B);gl.uniform1f(u.E,en);gl.uniform1f(u.K,K);gl.uniform2f(u.M,mx,my);gl.uniform1f(u.D,dpr*pace.q*Math.max(.8,css/760));return u;};
- into(rt.s);gl.disable(gl.BLEND);un(G.use(A,bufs.q,2));gl.drawArrays(gl.TRIANGLES,0,3);
- if(MP){solid(T,mx,my,B,(.55+.75*en)*(.86+.14*Math.sin(T*2.1)*Math.sin(T*1.3+1)));into(rt.s);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);const c=G.use(CY,bufs.q,2);tex(0,ms.t.t);gl.uniform1i(c.X,0);gl.drawArrays(gl.TRIANGLES,0,3);un(G.use(FR,bufs.q,2));gl.drawArrays(gl.TRIANGLES,0,3);gl.blendFunc(gl.ONE,gl.ONE);}
+ const mm=tilt(mx,my),gy=[0,1,2].map(k=>gyro(mm,T,k)),un=u=>{if(u.G0){gl.uniformMatrix3fv(u.MM,false,mm);gy.forEach((g,k)=>gl.uniformMatrix3fv(u['G'+k],false,g));}gl.uniform2f(u.R,cv.width,cv.height);gl.uniform1f(u.T,T);gl.uniform1f(u.B,B);gl.uniform1f(u.E,en);gl.uniform1f(u.K,K);gl.uniform2f(u.M,mx,my);gl.uniform1f(u.D,dpr*pace.q*Math.max(.8,css/760));return u;};
+ if(MP)solid(T,mx,my,B,(.55+.75*en)*(.86+.14*Math.sin(T*2.1)*Math.sin(T*1.3+1)));
+ into(rt.s);gl.disable(gl.BLEND);if(MP)tex(0,ms.t.t);{const u=un(G.use(A,bufs.q,2));if(MP)gl.uniform1i(u.MT,0);}gl.drawArrays(gl.TRIANGLES,0,3);
  gl.enable(gl.BLEND);gl.uniform1f(un(G.use(P,bufs.l,4)).L,1);gl.drawArrays(gl.LINES,0,NL);
  gl.uniform1f(un(G.use(P,bufs.p,4)).L,0);gl.drawArrays(gl.POINTS,0,N);
  un(G.use(E,bufs.s,4));gl.drawArrays(gl.POINTS,0,NS);gl.disable(gl.BLEND);
