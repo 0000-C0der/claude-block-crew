@@ -27,3 +27,11 @@ html.in :is(.btn.main,.btn.main:hover,#voxb){background:radial-gradient(80% 130%
 /* phone: the page buttons fill even rows, the questions slide sideways in one line, so the text field stays in view */
 @media(max-width:560px){html.in header.top{display:flex;flex-wrap:wrap;gap:8px}html.in header.top .tv{flex:1 1 29%;justify-content:center;text-align:center;margin:0;padding-inline:4px;white-space:nowrap}html.in header.top h1{flex:0 0 auto}html.in header.top .mkt{flex:1 1 58%;justify-content:flex-end;text-align:right}
 html.in #lsugg{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;margin-inline:-18px;padding-inline:18px}html.in #lsugg::-webkit-scrollbar{display:none}html.in #lsugg button{flex:none;scroll-snap-align:center}}
+/* the small boxes: straight edges with one cut corner, like the panels */
+html.in :is(.cr,.ev,.td,.ml,.plan){border-radius:2px;clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%);background-image:linear-gradient(-45deg,transparent 8.2px,#5fd6ff80 8.2px 9.6px,transparent 9.6px),linear-gradient(115deg,#5fd6ff14,transparent 55%);background-origin:border-box}
+html.in :is(#calstrip button,#htabs button,#filt button,textarea,#livef input,.btn.main){border-radius:2px}
+html.in :is(#sugg,#lsugg) button{border-radius:3px}
+html.in :is(.cr,.ev):focus-visible{clip-path:none}
+html.in :is(.cr,.ev,#calstrip button,#htabs button){transition:transform .18s cubic-bezier(.22,1,.3,1),filter .18s}html.in :is(.cr,.ev,#calstrip button,#htabs button):active{transform:scale(.98);filter:brightness(1.3)}
+html.in :is(.to button,.bk>*){border-radius:2px!important}
+html.in .bk b{font-size:24px}@media(max-width:560px){html.in .ev{grid-template-columns:88px minmax(0,1fr);gap:4px}}

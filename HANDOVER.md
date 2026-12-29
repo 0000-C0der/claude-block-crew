@@ -108,3 +108,10 @@ Do these in the **new** account.
 - Approval rule (user, 27 Dec 2026): appointments go into the calendar without asking (`CAL_HOOK` in `jarvis/build.py`; appointments found by the agents are added when the app is open). Everything else, mail above all, still waits for Approve.
 - Jarvis declares the `ui` capability (`claims: all`) so Claude's own top bar is gone. Keep it in every `declare_capabilities` call. Browser bars cannot be removed by the page; the bar-free home-screen web app has no speech recognition on iPhone.
 - Daily check: `python3 -I desk/check.py [--agent FILE] [--live FILE]` (about a minute) tests the trading chain in a throwaway copy, the sources, Telegram (no message sent), George's voice and the app in a simulated phone (`jarvis/check/app.cjs`, sample data only). It needs `jarvis/dist/` including the private `home.html`, taken from the artifact. It runs every morning as a scheduled task.
+
+### Jarvis, 29 Dec 2026: what the latest screens rely on
+- `jarvis/core.js`: light is painted in one full-screen pass `FS(3)`; `FS(0)` is the fully painted fallback. `CORE.set({mood})` turns the lamps green or red with the open trade.
+- `jarvis/build.py` bridge: `today` holds the finished trades of the day for the overview.
+- Talk view: `#lw` are the sound bars, driven only by `body[data-talk]` (listen, think, speak). On short PC screens the question makes way for the answer.
+- Trading chart (`candles()` in `page/index.html`): arrows are the day's trades, the shaded zone is the open one. Inside Claude the app draws this chart; the TradingView frame shows only on github.io and localhost.
+- `sigStatus()`: one `.sr` row per signal; earlier signals stay listed while a trade is open.

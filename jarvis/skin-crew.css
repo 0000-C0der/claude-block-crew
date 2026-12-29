@@ -31,3 +31,4 @@ html.in :is(.lx,.lp,.lt,.sgl,.bk,.tgh) :is(span,i,em,b),html.in .lx{font-family:
 /* phone: title and age of the signals in one row, one status line, the three buttons side by side */
 @media(max-width:560px){html.in .top{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 8px;align-items:center}html.in .top h1{grid-column:1;grid-row:1;margin:0}html.in .top .mkt{display:contents}html.in .top .mkt>*{color:var(--mute);font-weight:600;font-size:14px}html.in .top .mkt>span{grid-column:1/-1;line-height:1.35}html.in .top .mkt>.old{color:#ff8a3d}html.in .top .mkt>.lv{color:#5fc4ff}
 html.in .top .mkt>.ckd{grid-column:2/-1;grid-row:1;text-align:right}html.in .top .mkt b{font-size:16px}html.in .top :is(.tv,.rf){order:3;justify-content:center;min-height:44px;margin:4px 0 0;padding:0 6px;color:#6fcfff}}
+html.in .bt,html.in .sugg button{border-radius:3px!important}
