@@ -23,3 +23,4 @@ html.in :is(.btn,.tv,.rf):not(:disabled):active{transform:scale(.96);filter:brig
 html.in svg.ic{width:1.15em;height:1.15em;vertical-align:-.22em;margin-right:.4em;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 html.in svg.ic.solo{margin-right:0;width:1.35em;height:1.35em}
 html.in .btn.main,html.in .btn.take{background:radial-gradient(80% 130% at 50% 0,#eafaff,transparent 70%),linear-gradient(180deg,#a5e6ff,#46bdf0 75%,#7fdcff);border-color:#c9f1ff;color:#02131c;box-shadow:0 0 22px #5fd6ff40}
+html.in .lnk{min-height:40px}

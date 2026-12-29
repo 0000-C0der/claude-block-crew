@@ -51,7 +51,7 @@ h1{font:700 clamp(22px,3.6vw,34px)/1 Sora,system-ui,sans-serif;margin:0;color:va
 .bk2 .bh{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;font-size:14px}.bk2 .bh small{color:var(--mute);font-size:11px}.bk2.sl{border-color:#ff3bc155}.bk2.tp{border-color:#b45cff55}.bk2.off{opacity:.5}
 .oline{margin:0 0 6px;font:600 14px Sora,sans-serif}.bk2{grid-template-columns:1fr}.ofs label[hidden]{display:none}#own .brk{grid-template-columns:1fr 1fr}#own .ofs label[hidden]{display:none}
 .prop .pl{margin:4px 0 8px;font:600 14px Sora,sans-serif}
-.shipwin{padding:10px 10px 6px}.shipwin svg{display:block;width:100%;height:auto;border-radius:12px;background:#050406}.shipwin .wh{margin-bottom:6px}.shipwin .note{margin:6px 2px 0;min-height:1.2em}
+.shipwin{padding:10px 10px 6px}.shipwin svg{display:block;width:100%;height:auto;border-radius:12px;background:#050406}.shipwin .wh{margin-bottom:6px}.shipwin .note{margin:6px 2px 0;min-height:1.2em}.shipscroll{overflow-x:auto;border-radius:12px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.shipscroll::-webkit-scrollbar{display:none}@media (max-width:899px){.shipwin svg#shipin{width:1080px;max-width:none}}
 .bk2 label{display:grid;gap:2px;font-size:12px;color:var(--mute)}.bk2 input[type=number]{min-height:40px;font:600 15px Sora,sans-serif;border-radius:8px;width:100%;box-sizing:border-box}.ck{display:flex;gap:6px;align-items:center;cursor:pointer}.ck input{all:revert;width:18px;height:18px;margin:0;accent-color:#b45cff}
 .oi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:10px;border-radius:10px;background:#ffffff08;margin:0 0 6px;font:600 14px Sora,sans-serif}.oi>b{grid-column:1/-1;font:600 13px Inter,sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
 .oi span{display:grid}.oi span:first-of-type{grid-column:1/-1}.oi small{font:500 11px Inter,sans-serif;color:var(--mute)}
@@ -304,9 +304,9 @@ dialog .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .ship[hidden]{display:none}
 .ship svg{width:100%;height:100%;max-height:100vh}
 .ship .x{position:absolute;top:12px;right:12px;width:44px;height:44px;border-radius:50%;border:1px solid #ffffff33;background:#0008;color:#fff;font-size:18px;cursor:pointer}
-.shipsay{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);max-width:min(92vw,560px);margin:0;padding:8px 14px;border-radius:10px;background:#000c;border:1px solid #ffffff22;color:#f2f2f2;font-size:14px;text-align:center}
+.shipsay{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);width:max-content;max-width:min(92vw,560px);margin:0;padding:8px 14px;border-radius:10px;background:#000c;border:1px solid #ffffff22;color:#f2f2f2;font-size:14px;text-align:center}
 .shipsay:empty{display:none}
-@media (orientation:portrait){.shipsay{top:14px;bottom:auto;left:14px;transform:none;max-width:calc(100vw - 84px);text-align:left}}
+.ship.tall{display:block;overflow-y:auto}.ship.tall[hidden]{display:none}.ship.tall svg{height:auto;max-height:none;display:block;padding-bottom:84px;box-sizing:content-box}.ship.tall :is(.x,.shipsay){position:fixed}
 .sa .flow{animation:shipflow 6s linear infinite}.sa .flow2{animation:shipflow 14s linear infinite}
 @keyframes shipflow{from{transform:translateX(0)}to{transform:translateX(-1620px)}}
 .sa .hand{animation:tap .32s ease-in-out infinite alternate}.sa .hand.b{animation-delay:.16s}
@@ -399,7 +399,7 @@ body{background:radial-gradient(1100px 600px at 90% -10%,#b45cff14,transparent 6
   <section class="win live" id="live" hidden aria-label="Your active trades" aria-live="polite"></section>
   <section class="win shipwin sa" aria-label="The crew at work on the ship">
     <div class="wh"><h2>The ship</h2><button class="tv" id="shipfull" type="button" aria-haspopup="dialog">Full screen</button></div>
-    <svg id="shipin" viewBox="0 0 960 600" preserveAspectRatio="xMidYMid meet"></svg>
+    <div class="shipscroll" tabindex="0" role="group" aria-label="The whole ship, swipe sideways"><svg id="shipin" viewBox="0 0 1620 540" preserveAspectRatio="xMidYMid meet"></svg></div>
     <p class="note" id="shipinsay" aria-live="polite">Tap an agent to see what it is doing.</p>
   </section>
   <section class="win bank" id="bank" aria-label="Your practice account"></section>
@@ -577,7 +577,7 @@ function star(i){
 }
 /* ---------- the ship: all twelve agents at their own little computers ---------- */
 const POD={A:170,L:490,N:810,W:1130,R:1450},SEATX=[-100,0,100];
-const working=(s,r)=>!goldIdle(s,r)&&r.phase!=='closed'&&r.phase!=='pre-open'&&!['closed','expired','no-data'].includes(r.status);
+const working=(s,r)=>goldIdle(s,r)?inSess(s):r.phase!=='closed'&&(r.phase!=='pre-open'||inSess(s))&&!['closed','expired','no-data'].includes(r.status);
 function shipBars(r){const b=r&&r._wk?(r.cfd||{}).candles||[]:LG&&LG.bars||(((RAW.watch||[])[0]||{}).cfd||{}).candles||[];return b.slice(-40);}
 function screenOf(a,r){ // what this agent has on its screen right now
   const o=r&&r.outcome,t=r&&r.trade,c=a.c,sx=-31,sy=-17,W=62,H=34,tx=(y,txt,col,sz)=>`<text x="0" y="${y}" text-anchor="middle" font-size="${sz||9}" font-weight="700" fill="${col||c}">${esc(txt)}</text>`;
@@ -593,43 +593,64 @@ function screenOf(a,r){ // what this agent has on its screen right now
   if(!o||o.p_target==null)return tx(4,'no odds','#9e84b0');
   const g=Math.round(o.p_target*(W-8)),bd=Math.round(o.p_stop*(W-8));
   return tx(-3,'TP '+P(o.p_target),'#b45cff',10)+`<rect x="${sx+4}" y="5" width="${W-8}" height="6" rx="2" fill="#35293d"/><rect x="${sx+4}" y="5" width="${g}" height="6" rx="2" fill="#b45cff"/><rect x="${sx+W-4-bd}" y="5" width="${bd}" height="6" rx="2" fill="#ff3bc1"/>`;}
-function seat(i){const a=AG[i],s=symOf(a.k),r=row(s)||{},x=SEATX[i%3],busy=a.team==="R"?resDay()&&!!RS():working(s,r),d=(i*.37).toFixed(2);
+function seat(i,n){const a=AG[i],s=symOf(a.k),r=row(s)||{},x=SEATX[i%3],busy=a.team==="R"?resDay()&&!!RS():working(s,r),d=(i*.37).toFixed(2);
   return `<g class="seat${busy?'':' idle'}" data-i="${i}" tabindex="0" role="button" aria-label="${a.k}, ${a.role}, ${esc(TEAMNAME[a.team])}: ${esc(sayText(a.k))}" transform="translate(${x} 0)">
+   <rect x="-49" y="268" width="98" height="246" fill="#000" opacity="0"/>
    <ellipse class="ring" cx="0" cy="452" rx="46" ry="8" fill="none" stroke="${a.c}" stroke-width="2" opacity="0"/>
-   <path d="M-30 330 L-26 445 L26 445 L30 330Z" fill="#19141c" stroke="#322633"/>
-   <g transform="translate(0 312) scale(1.05)" opacity="${busy?1:.75}">${alienBody(i)}</g>
+   <path d="M-34 326 Q-34 312 -20 312 L20 312 Q34 312 34 326 L28 440 L-28 440Z" fill="url(#${n}chair)" stroke="#5a4560" stroke-width="1"/>
+   <g transform="translate(0 312) scale(1.05)" opacity="${busy?1:.8}">${alienBody(i)}</g>
+   <ellipse cx="0" cy="318" rx="34" ry="24" fill="url(#${n}s${i})" opacity="${busy?.55:.25}"/>
    ${busy?'':`<text class="zz" x="26" y="292" font-size="14" fill="${a.c}" style="animation-delay:-${d}s">z</text><text class="zz" x="32" y="284" font-size="11" fill="${a.c}" style="animation-delay:-${(+d+1.5).toFixed(2)}s">z</text>`}
+   <ellipse cx="0" cy="374" rx="66" ry="50" fill="url(#${n}s${i})" opacity="${busy?.8:.35}"/>
    <g transform="translate(0 372)">
-    <rect x="-38" y="-24" width="76" height="48" rx="5" fill="#0f0d10" stroke="${a.c}" stroke-opacity=".7" stroke-width="1.5"/>
-    <g class="scr" style="animation-delay:-${d}s" opacity="${busy?1:.45}"><rect x="-33" y="-19" width="66" height="38" rx="3" fill="${shade(a.c,-.85)}"/>${screenOf(a,r)}</g>
-    <rect x="-6" y="24" width="12" height="10" fill="#231c28"/></g>
-   <path d="M-58 410 L58 410 L66 428 L-66 428Z" fill="#211b25" stroke="#3a2c3b"/>
-   <rect x="-26" y="413" width="52" height="8" rx="2" fill="#120f14" stroke="#423344"/>
-   <circle class="hand" cx="-14" cy="412" r="5" fill="url(#sk${i})"/><circle class="hand b" cx="14" cy="412" r="5" fill="url(#sk${i})"/>
-   <circle class="led" cx="50" cy="419" r="2.2" fill="${busy?a.c:'#584268'}" style="animation-delay:-${d}s"/>
-   <text x="0" y="478" text-anchor="middle" font-size="17" font-weight="700" fill="${a.c}">${a.k}</text>
-   <text x="0" y="494" text-anchor="middle" font-size="10" fill="#9e84b0" letter-spacing=".08em">${a.role.toUpperCase()}</text></g>`;}
-function drawShip(){const i=$('shipin');if(i)shipInto(i,false);const el=$('shipsvg');if(el&&!$('ship').hidden)shipInto(el,innerHeight>innerWidth*1.1);}
-function shipInto(el,tall){
-  let sd=7,st='',st2='';const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
-  for(let k=0;k<110;k++){const x=rnd()*1620,y=46+rnd()*150,r=.4+rnd()*1.1,o=(.3+rnd()*.7).toFixed(2);const c=`<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${r.toFixed(1)}" fill="#fff" opacity="${o}"/>`,c2=c.replace(/cx="(\d+)"/,(m,v)=>`cx="${+v+1620}"`);(k%3?st2+=c+c2:st+=c+c2);}
-  const VW=tall?420:1620,VH=tall?1436:600;el.setAttribute('viewBox',`0 0 ${VW} ${VH}`);
-  const pods=['A','L','N','W','R'].map((t,k)=>{const s=TEAMSYM[t],r=row(s)||{},c=DCOL[s],rs=t==='R',on=rs?resDay()&&!!RS():working(s,r);
-    return `<g transform="${tall?`translate(210 ${-66+k*258}) scale(.88)`:`translate(${POD[t]} 0)`}"><ellipse cx="0" cy="452" rx="150" ry="22" fill="${c}" opacity="${on?.14:.05}"/>
-     <text x="0" y="232" text-anchor="middle" font-size="16" font-weight="700" fill="${c}" letter-spacing=".12em">${esc(TEAMNAME[t].toUpperCase())}</text>
-     <text x="0" y="250" text-anchor="middle" font-size="11" fill="#9e84b0">${esc(rs?(on?`studying · ${((RS()||{}).teams||[]).filter(x=>x.adopted).length} method${((RS()||{}).teams||[]).filter(x=>x.adopted).length===1?'':'s'} handed over`:resRest()):on?(STAT[r.status]||r.status||'working'):'resting · next '+nextSession(s).at)}</text>
-     ${AG.map((a,i)=>a.team===t?seat(i):'').join('')}</g>`;}).join('');
-  const WX=tall?16:40,WY=tall?16:40,WW=VW-2*WX,WH=tall?110:160;
-  el.innerHTML=`<defs>${alienDefs()}<linearGradient id="shwall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b111c"/><stop offset="1" stop-color="#0a080b"/></linearGradient>
-   <linearGradient id="shfloor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1f1520"/><stop offset="1" stop-color="#070607"/></linearGradient><clipPath id="shwin"><rect x="${WX}" y="${WY}" width="${WW}" height="${WH}" rx="${WH*.44}"/></clipPath></defs>
-   <rect width="${VW}" height="${VH}" fill="url(#shwall)"/>
-   <g clip-path="url(#shwin)"><rect x="${WX}" y="${WY}" width="${WW}" height="${WH}" fill="#000"/><g class="flow2">${st2}</g><g class="flow">${st}</g>
-    <circle cx="${WX+WW*.82}" cy="${WY+WH*.68}" r="${WH*.44}" fill="#3a1633" opacity=".55"/><circle cx="${WX+WW*.8}" cy="${WY+WH*.58}" r="${WH*.44}" fill="#000" opacity=".35"/></g>
-   <rect x="${WX}" y="${WY}" width="${WW}" height="${WH}" rx="${WH*.44}" fill="none" stroke="#3e2c40" stroke-width="10"/>
-   <path d="${[1,2,3].map(q=>`M${WX+WW*q/4} ${WY} L${WX+WW*q/4} ${WY+WH}`).join(' ')}" stroke="#3e2c40" stroke-width="6"/>
-   ${tall?'':`<rect x="0" y="440" width="${VW}" height="160" fill="url(#shfloor)"/><path d="M0 440 L${VW} 440" stroke="#3e2c40" stroke-width="3"/>
-   ${[0,1,2,3,4,5,6,7,8,9,10,11,12].map(k=>`<path d="M${135*k} 600 L${VW/2+(135*k-VW/2)*.35} 440" stroke="#ffffff" stroke-opacity=".04"/>`).join('')}`}
-   <text x="${VW/2}" y="${VH-12}" text-anchor="middle" font-size="11" fill="#6c556f" letter-spacing=".2em">CREW COMMAND · PRACTICE ONLY</text>
+    <rect x="-7" y="24" width="14" height="14" fill="#2b2130"/>
+    <rect x="-40" y="-26" width="80" height="52" rx="6" fill="url(#${n}bez)" stroke="${a.c}" stroke-opacity="${busy?.95:.55}" stroke-width="1.4"/>
+    <g class="scr" style="animation-delay:-${d}s" opacity="${busy?1:.6}"><rect x="-35" y="-21" width="70" height="42" rx="3" fill="${shade(a.c,-.88)}"/><rect x="-35" y="-21" width="70" height="42" rx="3" fill="url(#${n}s${i})" opacity=".45"/>${screenOf(a,r)}</g>
+    <path d="M-35 -18 Q-35 -21 -32 -21 L12 -21 L-14 21 L-35 21Z" fill="#fff" opacity=".045"/><path d="M-36 -25.400 L36 -25.400" stroke="#fff" stroke-opacity=".5" stroke-width=".8"/></g>
+   <path d="M-52 408 L52 408 L52 434 L-52 434Z" fill="url(#${n}desk)"/><path d="M-52 408 L52 408" stroke="#fff" stroke-opacity=".45"/>
+   <rect x="-26" y="412" width="52" height="8" rx="2" fill="#0c0a0e" stroke="${a.c}" stroke-opacity=".5" stroke-width=".7"/>
+   <circle class="hand" cx="-14" cy="411" r="5" fill="url(#sk${i})"/><circle class="hand b" cx="14" cy="411" r="5" fill="url(#sk${i})"/>
+   <rect x="-44" y="427" width="88" height="2" rx="1" fill="${a.c}" opacity="${busy?.9:.35}"/>
+   <circle class="led" cx="44" cy="417" r="2.2" fill="${busy?a.c:'#584268'}" style="animation-delay:-${d}s"/>
+   <text x="0" y="484" text-anchor="middle" font-size="22" font-weight="700" fill="${a.c}">${a.k}</text>
+   <text x="0" y="502" text-anchor="middle" font-size="13" fill="#c0a8d0">${esc(a.role)}</text></g>`;}
+function drawShip(){const i=$('shipin');if(i){const w=i.parentElement,first=!i.firstChild,x=w.scrollLeft;shipInto(i,false);
+    if(first&&w.scrollWidth>w.clientWidth){const t=['A','L','N','W','R'].find(t=>t!=='R'&&working(TEAMSYM[t],row(TEAMSYM[t])||{}))||'A';w.scrollLeft=POD[t]/1620*i.clientWidth-w.clientWidth/2;}else w.scrollLeft=x;}
+  const el=$('shipsvg'),d=$('ship');if(el&&!d.hidden){const t=innerHeight>innerWidth*1.1;d.classList.toggle('tall',t);shipInto(el,t);}}
+function shipInto(el,tall){ // a lit bridge: window on space, a light over every team, a glossy floor
+  let sd=7,st='',st2='';const rnd=()=>(sd=sd*16807%2147483647)/2147483647,n=el.id;
+  for(let k=0;k<120;k++){const x=rnd()*1620,y=20+rnd()*180,r=.4+rnd()*1.2,o=(.3+rnd()*.7).toFixed(2);const c=`<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${r.toFixed(1)}" fill="#fff" opacity="${o}"/>`,c2=c.replace(/cx="(\d+)"/,(m,v)=>`cx="${+v+1620}"`);(k%3?st2+=c+c2:st+=c+c2);}
+  const VW=tall?420:1620,VH=tall?1580:540;el.setAttribute('viewBox',`0 0 ${VW} ${VH}`);
+  const T5=['A','L','N','W','R'],on=t=>t==='R'?!!(resDay()&&RS()):working(TEAMSYM[t],row(TEAMSYM[t])||{});
+  const pods=T5.map((t,k)=>{const s=TEAMSYM[t],r=row(s)||{},c=DCOL[s],rs=t==='R',up=on(t),got=((RS()||{}).teams||[]).filter(x=>x.adopted).length;
+    return `<g transform="${tall?`translate(210 ${-38+k*286}) scale(.92)`:`translate(${POD[t]} 0)`}">
+     <path class="cone" d="M-70 ${tall?216:206} L70 ${tall?216:206} L178 456 L-178 456Z" fill="url(#${n}c${t})" opacity="${up?.9:.22}"/>
+     <ellipse cx="0" cy="455" rx="172" ry="30" fill="url(#${n}g${t})" opacity="${up?1:.45}"/>
+     <ellipse cx="0" cy="455" rx="158" ry="22" fill="none" stroke="${c}" stroke-opacity="${up?.7:.25}" stroke-width="1.4"/><ellipse cx="0" cy="455" rx="166" ry="25" fill="none" stroke="${c}" stroke-opacity="${up?.3:.1}" stroke-dasharray="14 9"/>
+     <text x="0" y="232" text-anchor="middle" font-size="19" font-weight="700" fill="${shade(c,.35)}">${esc(TEAMNAME[t])}</text>
+     <text x="0" y="252" text-anchor="middle" font-size="13" fill="#c0a8d0">${esc(rs?(up?`studying · ${got} method${got===1?'':'s'} handed over`:resRest()):up?(goldIdle(s,r)||r.phase==='pre-open'&&inSess(s)?sessTxt(s):STAT[r.status]||r.status||'working'):'resting · next '+nextSession(s).at)}</text>
+     ${AG.map((a,i)=>a.team===t?seat(i,n):'').join('')}</g>`;}).join('');
+  const WX=tall?12:36,WY=tall?12:22,WW=VW-2*WX,WH=tall?124:168,R=tall?26:40,px=WX+WW*.8,py=WY+WH*.72,pr=WH*.52;
+  const frame=`M${WX+R} ${WY} L${WX+WW-R} ${WY} L${WX+WW} ${WY+R} L${WX+WW-R*.5} ${WY+WH} L${WX+R*.5} ${WY+WH} L${WX} ${WY+R}Z`,rg=(id,c,l)=>`<radialGradient id="${n}${id}">${l.map(([o,q])=>`<stop offset="${o}" stop-color="${c}" stop-opacity="${q}"/>`).join('')}</radialGradient>`;
+  const lg=(id,l,v)=>`<linearGradient id="${n}${id}" x1="0" y1="0" x2="${v?1:0}" y2="${v?0:1}">${l.map(([o,c,q])=>`<stop offset="${o}" stop-color="${c}"${q===undefined?'':` stop-opacity="${q}"`}/>`).join('')}</linearGradient>`;
+  el.innerHTML=`<defs>${alienDefs()}${lg('wall',[[0,'#0b080d'],[.36,'#2a1f30'],[.8,'#141018'],[1,'#0a080b']])}${lg('floor',[[0,'#2c2033'],[.25,'#120e16'],[1,'#040305']])}${lg('desk',[[0,'#6d5876'],[.3,'#3a2d41'],[1,'#17121b']])}${lg('chair',[[0,'#40334a'],[1,'#15111a']])}${lg('bez',[[0,'#4b3c54'],[.5,'#17131b'],[1,'#2a2131']])}${lg('met',[[0,'#d9c8e4'],[.12,'#75607f'],[.5,'#2c2233'],[.88,'#5a4863'],[1,'#120e15']])}${lg('beam',[[0,'#b45cff',0],[.5,'#f1dcff'],[1,'#b45cff',0]],1)}${lg('glass',[[0,'#ffffff',.13],[.4,'#ffffff',.02],[1,'#ffffff',0]])}
+    <radialGradient id="${n}planet" cx=".24" cy=".2" r=".95"><stop offset="0" stop-color="#f0d9ff"/><stop offset=".22" stop-color="#b98be0"/><stop offset=".5" stop-color="#5a2f86"/><stop offset=".78" stop-color="#160a24"/><stop offset="1" stop-color="#050208"/></radialGradient>
+    ${rg('atm','#b45cff',[[0,.0],[.78,.0],[.82,.75],[.9,.22],[1,0]])}${rg('neb1','#8a3cff',[[0,.55],[.5,.2],[1,0]])}${rg('neb2','#ff3bc1',[[0,.38],[.5,.12],[1,0]])}${rg('sun','#ffffff',[[0,1],[.08,.9],[.2,.25],[1,0]])}
+    ${T5.map(t=>{const c=DCOL[TEAMSYM[t]];return rg('g'+t,c,[[0,.5],[.6,.18],[1,0]])+lg('c'+t,[[0,c,.42],[.55,c,.10],[1,c,0]]);}).join('')}${AG.map((a,i)=>rg('s'+i,a.c,[[0,.6],[.55,.2],[1,0]])).join('')}
+    <clipPath id="${n}win"><path d="${frame}"/></clipPath></defs>
+   <rect width="${VW}" height="${VH}" fill="url(#${n}wall)"/>
+   ${tall?[1,2,3,4].map(k=>`<path d="M20 ${150+k*286} L400 ${150+k*286}" stroke="#b45cff" stroke-opacity=".16"/>`).join(''):[0,1,2,3,4,5].map(k=>`<path d="M${10+320*k} 204 L${10+320*k} 442" stroke="#000" stroke-opacity=".6" stroke-width="5"/><path d="M${14+320*k} 204 L${14+320*k} 442" stroke="#fff" stroke-opacity=".10"/><rect x="${7+320*k}" y="262" width="6" height="96" rx="3" fill="#b45cff" opacity=".55"/><ellipse cx="${10+320*k}" cy="310" rx="46" ry="92" fill="url(#${n}neb1)" opacity=".5"/>`).join('')}
+   <g clip-path="url(#${n}win)"><rect x="${WX}" y="${WY}" width="${WW}" height="${WH}" fill="#030106"/>
+    <ellipse cx="${WX+WW*.3}" cy="${WY+WH*.5}" rx="${WW*.3}" ry="${WH*.8}" fill="url(#${n}neb1)"/><ellipse cx="${WX+WW*.52}" cy="${WY+WH*.25}" rx="${WW*.24}" ry="${WH*.6}" fill="url(#${n}neb2)"/><ellipse cx="${WX+WW*.75}" cy="${WY+WH*.2}" rx="${WW*.26}" ry="${WH*.7}" fill="url(#${n}neb1)" opacity=".7"/>
+    <g class="flow2">${st2}</g><g class="flow">${st}</g><circle cx="${WX+WW*.13}" cy="${WY+WH*.32}" r="${WH*.42}" fill="url(#${n}sun)" opacity=".85"/>
+    <circle cx="${px}" cy="${py}" r="${pr*1.24}" fill="url(#${n}atm)"/><path d="M${px-pr*1.9} ${py+pr*.32} A${pr*1.95} ${pr*.34} -12 0 1 ${px+pr*1.9} ${py-pr*.42}" fill="none" stroke="#d9b8ff" stroke-opacity=".28" stroke-width="${pr*.12}"/>
+    <circle cx="${px}" cy="${py}" r="${pr}" fill="url(#${n}planet)"/><path d="M${px-pr*1.9} ${py+pr*.32} A${pr*1.95} ${pr*.34} -12 0 0 ${px+pr*1.9} ${py-pr*.42}" fill="none" stroke="#e6cfff" stroke-opacity=".6" stroke-width="${pr*.10}"/>
+    <path d="M${WX+WW*.36} ${WY} L${WX+WW*.5} ${WY} L${WX+WW*.4} ${WY+WH} L${WX+WW*.26} ${WY+WH}Z M${WX+WW*.53} ${WY} L${WX+WW*.55} ${WY} L${WX+WW*.45} ${WY+WH} L${WX+WW*.43} ${WY+WH}Z" fill="url(#${n}glass)"/></g>
+   ${(tall?[1,2]:[1,2,3,4]).map(q=>{const x=WX+WW*q/(tall?3:5);return `<path d="M${x} ${WY} L${x} ${WY+WH}" stroke="#0d0a10" stroke-width="${tall?7:12}"/><path d="M${x-(tall?2:4)} ${WY} L${x-(tall?2:4)} ${WY+WH}" stroke="#cbb3da" stroke-opacity=".45" stroke-width="1.2"/>`;}).join('')}
+   <path d="${frame}" fill="none" stroke="#08060a" stroke-width="${tall?14:20}"/><path d="${frame}" fill="none" stroke="url(#${n}met)" stroke-width="${tall?9:13}"/><path d="${frame}" fill="none" stroke="#e8d2ff" stroke-opacity=".5" stroke-width="1"/>
+   <rect x="${WX+WW*.06}" y="${WY+WH+(tall?8:12)}" width="${WW*.88}" height="2.500" fill="url(#${n}beam)"/>
+   ${tall?'':`<rect x="0" y="440" width="${VW}" height="100" fill="url(#${n}floor)"/><rect x="0" y="438.500" width="${VW}" height="2" fill="url(#${n}beam)" opacity=".7"/>
+   ${[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16].map(k=>`<path d="M${-540+168.75*k} 540 L${VW/2+(-540+168.75*k-VW/2)*.6} 440" stroke="#b45cff" stroke-opacity=".16"/>`).join('')}<path d="M0 456H1620M0 480H1620M0 512H1620" stroke="#b45cff" stroke-opacity=".10"/>`}
    ${pods}`;}
 function openShip(){$('ship').hidden=false;$('shipsay').textContent='Tap an agent to see what it is doing.';drawShip();$('shipx').focus();}
 addEventListener('resize',()=>{clearTimeout(drawShip.t);drawShip.t=setTimeout(drawShip,120);});
@@ -714,13 +735,15 @@ function nextSession(s){ // a team's next setup (Tokyo 09:00, London 08:00, New 
 function nextUp(s){ // who trades next, so no team ever just says it's done
   const n=nextSession('ALL');return n.s===s?`next range ${esc(n.at)}`:`next up: ${esc(SHORT[n.s])} team (${esc(agentsOn(n.s).map(a=>a.k).join(' '))}) at ${esc(n.at)}`;}
 function nextSetup(s){return nextSession(s).at;}
+const inSess=s=>{const S=SESS[s],t=Date.now()/1000;return !!S&&isGold(s)&&goldOpen()&&t>=zToday(S.zone,...S.open)-900&&t<zToday(S.zone,...S.until);}; // by the clock, also before the hour's first desk run
+const sessTxt=s=>`session running until ${hm(zToday(SESS[s].zone,...SESS[s].until))}`;
 function goldIdle(s,r){r=r||{};if(!isGold(s)||!goldOpen())return false; // gold trades, this team's session isn't running
   return s!=='XAU-N'?r.status==='idle':r.status==='idle'||!usOpen()&&!r.result&&!r.trade;}
-function stText(s,r){r=r||{};if(isGold(s)&&!goldOpen())return 'market closed';if(goldIdle(s,r))return 'between sessions';
+function stText(s,r){r=r||{};if(isGold(s)&&!goldOpen())return 'market closed';if(goldIdle(s,r))return inSess(s)?sessTxt(s):'between sessions';
   return r.last_close?'market closed':(STAT[r.status]||r.status||'no data');}
 function okTxt(s){const op=dayTrades(s).find(t=>t.status==='open');return op?`in the trade · ${money(pnlOpen(op))}`:AUTO==='off'?'waiting for your OK':'auto-taking it';} // the bots take trades by themselves unless Auto-take is Off
 function sayText(k){let t=(D.crew||{})[k]||'';const s=symOf(k),r=row(s)||{};
-  if(goldIdle(s,r)){const n=nextSession(s);t=`between sessions · gold ${usd(r.price)}${r.live?' live':''} · next setup ${n.zone} (${n.at})`;}
+  if(goldIdle(s,r)){const n=nextSession(s);t=inSess(s)?`${sessTxt(s)} · gold ${usd(r.price)}${r.live?' live':''}`:`between sessions · gold ${usd(r.price)}${r.live?' live':''} · next setup ${n.zone} (${n.at})`;}
   else if(isGold(s)&&!goldOpen()){const n=nextSession(s);t=`market closed · next setup ${n.zone} (${n.at})`;}
   else if(r._live)t=liveSay(k,r)||t;
   t=t.replace(/ · (waiting for your OK|in the trade)$/,()=>' · '+okTxt(s));
@@ -1241,7 +1264,7 @@ function teamFacts(s){const r=row(s)||{},S=SHORT[s]||s,team=agentsOn(s).map(a=>a
   else if(r.trade)t=`${ns?`signal ${ns+1} of ${MAXOF(r)}: `:''}a ${BS(res)} signal is live: entry ${usd(res.entry)}, stop ${usd(res.stop)}, target ${usd(res.target)}`;
   else if(res&&hi&&lo)t=`signal ${res.n||1} (${BS(res)}, entry ${usd(res.entry)}) ended: ${stw(res)} at ${usd(res.exit)} (${res.R>0?'+':''}${res.R}R); watching for signal ${ns+1} of ${MAXOF(r)}: after a close back inside the range (high ${usd(hi)}, low ${usd(lo)}), the next close above the high is a ${FADE(r)?'sell':'buy'}, below the low a ${FADE(r)?'buy':'sell'}`;
   else if(hi&&lo)t=`range set: high ${usd(hi)}, low ${usd(lo)}; no breakout yet (a 5-minute close above the high is a ${FADE(r)?'sell':'buy'}, below the low a ${FADE(r)?'buy':'sell'})`;
-  else if(goldIdle(s,r))t=`between sessions; next range ${n.zone} (${n.at} the user's time)`;
+  else if(goldIdle(s,r))t=inSess(s)?sessTxt(s)+' (the user\'s time)':`between sessions; next range ${n.zone} (${n.at} the user's time)`;
   else t=`waiting for the range ${n.zone} (${n.at} the user's time); no levels and no signal yet`;
   if(x)t+=x.blocked?`; a ${BS(x)} was blocked (${x.blocked})`:`; a ${BS(x)} at about ${usd(x.entry)} is waiting for the user's OK in the app`;
   const sgl=(r.signals||[]).map(v=>{const tk=sigTrade(s,+v.n||1);return `#${v.n||1} ${BS(v)} at ${sigAt(s,v)}${tk&&tk.status!=='skipped'?' (in the user\'s account)':''}: ${stw(v)} (${v.R>0?'+':''}${v.R}R)`;}).join('; ');
@@ -2063,7 +2086,7 @@ function briefTeam(s){const r=row(s)||{},res=r.trade||r.result,ns=(r.signals||[]
   else if(r.trade)t=`<b class="${res.side==='short'?'down':'up'}">${BS(res).toUpperCase()} signal${ns?' '+(ns+1):''} live</b> · entry ${usd(res.entry)} · stop ${usd(res.stop)} · target ${usd(res.target)}`;
   else if(res&&hi&&lo)t=`Signal ${res.n||1}: ${BS(res)} ${esc(stw(res))} at ${usd(res.exit)} (${res.R>0?'+':''}${res.R}R) · watching for signal ${ns+1} of ${MAXOF(r)} (range ${usd(lo)} – ${usd(hi)})`;
   else if(hi&&lo)t=`Range ${usd(lo)} – ${usd(hi)} · watching for a breakout`;
-  else if(goldIdle(s,r))t=`Between sessions · next range ${esc(n.at)}`;
+  else if(goldIdle(s,r))t=inSess(s)?`S${sessTxt(s).slice(1)}`:`Between sessions · next range ${esc(n.at)}`;
   else t=`Range sets at ${esc(n.at)} · no signal yet`;
   let hot='';
   if(x&&!x.blocked)hot=`<p><b class="${x.side==='short'?'down':'up'}">${BS(x).toUpperCase()} ${AUTO==='off'?'waiting for your OK':'being taken now'}</b> · ${LOTS(x.oz)} at about ${usd(x.entry)} · stop ${usd(x.stop)} · target ${usd(x.target)} · target first ${P(x.p_target)}, stop first ${P(x.p_stop)}</p>`;
