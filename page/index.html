@@ -50,6 +50,7 @@ h1{font:700 clamp(22px,3.6vw,34px)/1 Sora,system-ui,sans-serif;margin:0;color:va
 .brk{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 8px}.bk2{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px;border:1px solid #ffffff1a;border-radius:10px}
 .bk2 .bh{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;font-size:14px}.bk2 .bh small{color:var(--mute);font-size:11px}.bk2.sl{border-color:#ff3bc155}.bk2.tp{border-color:#b45cff55}.bk2.off{opacity:.5}
 .oline{margin:0 0 6px;font:600 14px Sora,sans-serif}.bk2{grid-template-columns:1fr}.ofs label[hidden]{display:none}#own .brk{grid-template-columns:1fr 1fr}#own .ofs label[hidden]{display:none}
+.srs{display:grid;margin:2px 0 8px}.sr{display:grid;grid-template-columns:26px 44px 46px 1fr auto;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid #ffffff14;font-variant-numeric:tabular-nums}.sr i{font-style:normal}.sr b{white-space:nowrap}.sr .sd{font-size:12px;font-weight:700;text-transform:uppercase;text-align:center;border:1px solid;border-radius:3px;padding:2px 0;color:#b45cff}.sr .sd.sell{color:#ff3bc1}.srn{display:block;padding:4px 0 6px}
 .prop .pl{margin:4px 0 8px;font:600 14px Sora,sans-serif}
 .shipwin{padding:10px 10px 6px}.shipwin svg{display:block;width:100%;height:auto;border-radius:12px;background:#050406}.shipwin .wh{margin-bottom:6px}.shipwin .note{margin:6px 2px 0;min-height:1.2em}.shipscroll{overflow-x:auto;border-radius:12px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.shipscroll::-webkit-scrollbar{display:none}@media (max-width:899px){.shipwin svg#shipin{width:1080px;max-width:none}}
 .bk2 label{display:grid;gap:2px;font-size:12px;color:var(--mute)}.bk2 input[type=number]{min-height:40px;font:600 15px Sora,sans-serif;border-radius:8px;width:100%;box-sizing:border-box}.ck{display:flex;gap:6px;align-items:center;cursor:pointer}.ck input{all:revert;width:18px;height:18px;margin:0;accent-color:#b45cff}
@@ -931,24 +932,23 @@ function myHM(s,txt){const S=SESS[s],m=/(\d{1,2}):(\d{2})/.exec(String(txt||''))
 function sigAt(s,x){if(!x)return '';const t=sigTrade(s,+x.n||1);return t&&+t.taken_at>0&&!t.own?hm(+t.taken_at):myHM(s,x.time);}
 function sigStatus(s,r){ // short: what happened today (and whether it is in your account), then what comes next
   const S=SESS[s],mine=dayTrades(s),op=mine.find(t=>t.status==='open'),now=Date.now()/1000,n=nextSession(s);
-  if(op)return `In your account now: ${BS(op)} at ${usd(op.entry)} · <b class="${pnlOpen(op)>0?'up':pnlOpen(op)<0?'down':''}">${money(pnlOpen(op))}</b>`;
-  if(s!==WK&&!goldOpen())return `Market closed · next range ${n.zone} (${n.at} your time)`;
   const sg=(r&&r.signals)||[];
-  const one=x=>{const t=sigTrade(s,+x.n||1),k=t&&['stop','target','flat','closed'].includes(t.status);
-    if(k){const w=tst(t),d=stw(x);return `#${x.n||1} ${BS(t)} taken ${sigAt(s,x)} · ${esc(w)} → <b class="${+t.pnl>0?'up':+t.pnl<0?'down':''}">${money(+t.pnl||0)}</b> in your account${w!==d?` (filled at ${usd(t.entry)}; the team's signal: ${esc(d)})`:''}`;}
-    return `#${x.n||1} ${BS(x)} at ${sigAt(s,x)} · ${esc(stw(x))} → ${k?`<b class="${+t.pnl>0?'up':+t.pnl<0?'down':''}">${money(+t.pnl||0)}</b> in your account`:t&&t.status==='skipped'?'you skipped it':`${x.R>0?'+':''}${x.R}R, not your trade`}`;};
-  const today=sg.length?sg.map(one).join('<br>'):'';
+  const one=x=>{const t=sigTrade(s,+x.n||1),k=t&&['stop','target','flat','closed'].includes(t.status),b=k?t:x,w=k?tst(t):stw(x),d=stw(x),v=k?+t.pnl||0:+x.R||0; // one line a signal: number, side, time, how it ended, result
+    return `<span class="sr"><i>#${x.n||1}</i><i class="sd ${BS(b)}">${BS(b)}</i><i>${sigAt(s,x)}</i><i class="sw">${esc(w)}${k?'':t&&t.status==='skipped'?' · you skipped it':' · not your trade'}</i><b class="${v>0?'up':v<0?'down':''}">${k?money(v):`${v>0?'+':''}${x.R}R`}</b></span>${k&&w!==d?`<small class="srn">Filled at ${usd(t.entry)}. The team's signal: ${esc(d)}.</small>`:''}`;};
+  const seen=op?sg.filter(x=>(sigTrade(s,+x.n||1)||{}).status!=='open'):sg,today=seen.length?`<span class="srs">${seen.map(one).join('')}</span>`:'';
+  if(op)return `${today}In your account now: ${BS(op)} at ${usd(op.entry)} · <b class="${pnlOpen(op)>0?'up':pnlOpen(op)<0?'down':''}">${money(pnlOpen(op))}</b>`;
+  if(s!==WK&&!goldOpen())return `Market closed · next range ${n.zone} (${n.at} your time)`;
   if(!S)return today;
   if(s===WK&&!wkOn())return today||`Trades Saturdays and Sundays · next range ${esc(nextSession(s).at)} (your time)`; // the Weekend team rests on weekdays
   const o=zToday(S.zone,...S.open),u=zToday(S.zone,...S.until),hi=r&&r.range&&r.range.high,lo=r&&r.range&&r.range.low;
   if(now<o-900)return `Range forms ${hm(o-900)}–${hm(o)} · signals until ${hm(u)} (your time)`;
   if(now<o)return `Range forming until ${hm(o)} · a signal can come right after`;
   const more=r&&r.status==='waiting'&&sg.length<MAXOF(r)&&now<u;
-  if(!more)return `${today?today+'<br>':''}Session over · ${nextUp(s)}`;
+  if(!more)return `${today}Session over · ${nextUp(s)}`;
   const f=FADE(r),back=sg.length&&r.setups&&r.setups.armed===false?' (after a close back inside)':'';
   const sm=SMCK[MTH(r).mode];
   const lv=sm?`watching for a ${sm}${hi&&lo?` around ${usd(lo)}–${usd(hi)}`:''}`:hi&&lo?`${f?'Sell':'Buy'} over <b class="${f?'down':'up'}">${usd(hi)}</b> · ${f?'Buy':'Sell'} under <b class="${f?'up':'down'}">${usd(lo)}</b>`:'watching';
-  return `${today?today+'<br>':''}Next${sg.length?` #${sg.length+1}`:''}: ${lv}${back} · until ${hm(u)}`;}
+  return `${today}Next${sg.length?` #${sg.length+1}`:''}: ${lv}${back} · until ${hm(u)}`;}
 function teamNote(r){ // one small line for the card; the details are in the Oracle's panel
   const L=r&&r.lessons,M=r&&r.lab,bits=[];
   if(L&&L.test&&L.test.helps)bits.push('skips its weak setups');
