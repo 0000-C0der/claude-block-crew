@@ -352,7 +352,7 @@ body{background:radial-gradient(1100px 600px at 90% -10%,#b45cff14,transparent 6
 .lbar{position:relative;height:8px;border-radius:8px;background:linear-gradient(90deg,#ff3bc188,#ffffff22 50%,#b45cff88)}
 .lbar i{position:absolute;top:-4px;bottom:-4px;width:2px;background:#ffffffaa;transform:translateX(-1px)}
 .lbar b{position:absolute;top:50%;width:16px;height:16px;border-radius:50%;background:#fff;transform:translate(-50%,-50%);box-shadow:0 0 12px #fff,0 0 0 3px #000}
-.lx{display:flex;justify-content:space-between;gap:8px;font:600 12.5px Sora,sans-serif;color:var(--mute)}.lx.l4{display:grid;grid-template-columns:repeat(4,1fr);font-size:14px}.lx.l4 small{display:block;font-weight:400;font-size:12px;color:var(--mute)}.lx.l4 .nw{color:#fff}.live.idle{animation:none;border-color:#b45cff44}@media(max-width:480px){.lx.l4{grid-template-columns:1fr 1fr}}.lx i{display:block;font-style:normal;font-weight:500;font-size:13px}.bsum :is(.up,.down){white-space:nowrap}.lx .up{color:var(--ok)}.lx .down{color:var(--bad)}
+.lx{display:flex;justify-content:space-between;gap:8px;font:600 12.5px Sora,sans-serif;color:var(--mute)}.lx.l4{display:grid;grid-template-columns:repeat(4,1fr);font-size:14px}.lx.l4 small{display:block;font-weight:400;font-size:12px;color:var(--mute)}.lx.l4 .nw{color:#fff}.live.idle{animation:none;border-color:#b45cff44}@media(max-width:480px){.lx.l4{grid-template-columns:1fr 1fr}}.lx i{display:block;font-style:normal;font-weight:500;font-size:13px}.bsum :is(.up,.down),.bday b{white-space:nowrap}.lx .up{color:var(--ok)}.lx .down{color:var(--bad)}
 .tl .o{border:2px solid var(--ok);background:#b45cff14;box-shadow:0 0 18px #b45cff40}.tl .o em{color:var(--ok)}
 .sgl.hot{border-color:var(--ok);background:#b45cff10;box-shadow:0 0 18px #b45cff30}.sgl.hot span{color:var(--ink)}
 @media (prefers-reduced-motion:reduce){.live{animation:none}}
@@ -1448,11 +1448,15 @@ function candles(){
   const Wd=svg.clientWidth,H=svg.clientHeight,L=6,R=Wd<420?58:70,T=10,B=20,o=r.outcome;
   const n=Wd<420?Math.min(c.length,54):Math.min(c.length,150),bars=c.slice(-n);
   let lo=Math.min(...bars.map(b=>b[3])),hi=Math.max(...bars.map(b=>b[2]));
-  const q=r.outcome_short,lv=(o?[['T',o.target,'#b45cff'],['E',o.entry,'#f2f2f2'],['S',o.stop,'#ff3bc1']]:[]).concat(q&&!r.trade?[['E↓',q.entry,'#ff3bc1']]:[]).filter(x=>x[1]!=null);
+  const mine=trades.filter(t=>t.team===sel()),live=mine.find(t=>t.status==='open'),Lv=live||o; // an open trade of this team shows its own levels
+  const q=r.outcome_short,lv=(Lv?[['TP',Lv.target,'#b45cff'],['In',Lv.entry,'#f2f2f2'],['SL',Lv.stop,'#ff3bc1']]:[]).concat(q&&!r.trade?[['E↓',q.entry,'#ff3bc1']]:[]).filter(x=>x[1]!=null);
   lv.forEach(x=>{lo=Math.min(lo,x[1]);hi=Math.max(hi,x[1]);});
   const pad=(hi-lo)*.06||1;lo-=pad;hi+=pad;
-  const y=v=>T+(hi-v)/(hi-lo)*(H-T-B),step=(Wd-L-R)/bars.length,bw=Math.max(1,step*.62);
+  const y=v=>T+(hi-v)/(hi-lo)*(H-T-B),step=(Wd-L-R)/(bars.length+(live?Math.ceil(n/8):0)),bw=Math.max(1,step*.62); // an open trade gets room ahead
   let g='';
+  {const sp=hi-lo,st=[1,2,5,10,20,25,50,100,200,250,500,1000,2000].find(k=>sp/k<=5)||5000;for(let v=Math.ceil(lo/st)*st;v<hi;v+=st)g+=`<line x1="${L}" x2="${Wd-R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="#ffffff" stroke-opacity=".07"/>`;} // round prices
+  const at=ts=>{let k=-1;bars.forEach((b,i)=>{if(b[0]<=ts)k=i;});return k<0?L:Math.min(Wd-R,L+(k+.5)*step);};
+  if(live&&+live.taken_at){const x0=at(+live.taken_at),box=(v,col)=>{const a=y(Math.max(live.entry,v)),b=y(Math.min(live.entry,v));return `<rect x="${x0.toFixed(1)}" y="${a.toFixed(1)}" width="${Math.max(10,Wd-R-x0).toFixed(1)}" height="${Math.max(0,b-a).toFixed(1)}" fill="${col}" fill-opacity=".2"/>`;};g+=box(+live.stop,'#ff3bc1')+(+live.target>0?box(+live.target,'#b45cff'):'');}
   const zs=isGold(sel())?((r.cfd||{}).zones||[]):[]; // the FVG/iFVG zones on 15m/1h/4h/D (desk/zones.py), like the user's TradingView indicator
   const px=bars[bars.length-1][4],ly0=[];
   zs.filter(z=>z.top>lo&&z.bottom<hi).sort((a,b)=>Math.min(Math.abs(a.top-px),Math.abs(a.bottom-px))-Math.min(Math.abs(b.top-px),Math.abs(b.bottom-px))).slice(0,Wd<420?6:10).forEach(z=>{const y1=y(Math.min(hi,z.top)),y2=y(Math.max(lo,z.bottom)),col=z.dir==='up'?'#b45cff':'#ff3bc1';
@@ -1461,11 +1465,14 @@ function candles(){
       +(lab?`<text x="${Wd-R-4}" y="${(y1+9).toFixed(1)}" fill="${col}" fill-opacity=".8" text-anchor="end" font-size="9">${esc(z.tf)} ${z.kind==='ifvg'?'iFVG':'FVG'}</text>`:'');});
   bars.forEach((b,i)=>{const x=L+i*step+step/2,up=b[4]>=b[1],col=up?'#b45cff':'#ff3bc1',y1=y(Math.max(b[1],b[4])),y2=y(Math.min(b[1],b[4]));
     g+=`<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="${y(b[2]).toFixed(1)}" y2="${y(b[3]).toFixed(1)}" stroke="${col}" stroke-width="1"/><rect x="${(x-bw/2).toFixed(1)}" y="${y1.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1,y2-y1).toFixed(1)}" fill="${col}" fill-opacity="${up?.85:.9}"/>`;});
-  const lines=lv.map(([k,v,col])=>`<line x1="${L}" x2="${Wd-R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="${col}" stroke-dasharray="5 5" stroke-width="1.2"/><text x="${Wd-R+5}" y="${(y(v)+4).toFixed(1)}" fill="${col}">${k} ${Number(v).toFixed(1)}</text>`).join('');
+  const lines=lv.map(([k,v,col])=>`<line x1="${L}" x2="${Wd-R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="${col}" stroke-dasharray="5 5" stroke-width="1.2"/>`).join('');
   const last=bars[bars.length-1][4],ly=y(last);
-  const tags=`<rect x="${Wd-R+2}" y="${(ly-9).toFixed(1)}" width="${R-4}" height="18" rx="2" fill="#f2f2f2"/><text x="${Wd-R+6}" y="${(ly+4).toFixed(1)}" fill="#000000" style="stroke:none">${last.toFixed(1)}</text>`;
+  const mark=(t,x)=>{const sh=t.side==='short',yy=y(+t.entry),d=sh?-1:1,c=t.status==='open'?'#f2f2f2':t.status==='target'?'#b45cff':'#ff3bc1';if(yy<T||yy>H-B)return '';return `<path d="M${x.toFixed(1)} ${(yy+d*3).toFixed(1)}l-5 ${d*9}h10z" fill="${c}" stroke="#000" stroke-width=".8"><title>${BS(t)} ${usd(t.entry)} · ${esc(tst(t))}</title></path>`;}; // up arrow: bought here, down arrow: sold here
+  const marks=mine.filter(t=>+t.taken_at>=bars[0][0]&&t.status!=='pending').map(t=>mark(t,at(+t.taken_at))).join('');
+  const lb=lv.map(([k,v,col])=>({k,v,col,y:y(v)})).concat({k:'',v:last,col:'#000000',y:ly,now:1}).sort((a,b)=>a.y-b.y);for(let n=0;n<8;n++)for(let i=1;i<lb.length;i++){const gap=16-(lb[i].y-lb[i-1].y);if(gap>0){lb[i-1].y-=gap/2;lb[i].y+=gap/2;}} // labels never cover each other
+  const tags=lb.map(l=>{const yy=Math.min(H-B,Math.max(T,l.y));return (l.now?`<rect x="${Wd-R+2}" y="${(yy-8).toFixed(1)}" width="${R-4}" height="16" rx="2" fill="#f2f2f2"/>`:'')+`<text x="${Wd-R+5}" y="${(yy+4).toFixed(1)}" fill="${l.col}"${l.now?' style="stroke:none"':''}>${l.k?l.k+' ':''}${Number(l.v).toFixed(1)}</text>`;}).join('');
   const ticks=[0,.25,.5,.75].map(f=>{const i=Math.floor(f*(bars.length-1)),b=bars[i];return `<text x="${(L+i*step+step/2).toFixed(1)}" y="${H-5}" fill="#9e84b0" text-anchor="${f?'middle':'start'}">${new Date(b[0]*1000).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'})}</text>`;}).join('');
-  svg.innerHTML=g+lines+(lv.some(x=>Math.abs(y(x[1])-ly)<12)?'':tags)+ticks;
+  svg.innerHTML=g+lines+marks+tags+ticks;
 }
 function sel_(){return row(sel());}
 function choose(i){who=i;drawStars();drawDesks();drawProps();drawAgent();drawOut();drawChart();}

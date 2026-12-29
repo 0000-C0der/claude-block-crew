@@ -27,3 +27,4 @@ html.in .lnk{min-height:40px}
 /* an open trade in one line on the phone; the price now already stands above */
 @media(max-width:560px){html.in .lx.l4{grid-template-columns:repeat(3,1fr);gap:6px;font-size:16px;font-variant-numeric:tabular-nums}html.in .lx.l4 .nw{display:none}html.in .lx.l4 span:nth-child(2){text-align:center}html.in .lx.l4 span:last-child{text-align:right}}
 html.in :is(.lx,.lp,.lt,.sgl,.bk,.tgh) :is(span,i,em,b),html.in .lx{font-family:"Saira Semi Condensed","Segoe UI",system-ui,sans-serif}
+@media(max-width:560px){html.in .bk>div:last-child:nth-child(even){grid-column:1/-1}html.in .chart{height:290px;aspect-ratio:auto}}
