@@ -50,6 +50,7 @@ h1{font:700 clamp(22px,3.6vw,34px)/1 Sora,system-ui,sans-serif;margin:0;color:va
 .brk{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 8px}.bk2{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px;border:1px solid #ffffff1a;border-radius:10px}
 .bk2 .bh{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;font-size:14px}.bk2 .bh small{color:var(--mute);font-size:11px}.bk2.sl{border-color:#ff3bc155}.bk2.tp{border-color:#b45cff55}.bk2.off{opacity:.5}
 .oline{margin:0 0 6px;font:600 14px Sora,sans-serif}.bk2{grid-template-columns:1fr}.ofs label[hidden]{display:none}#own .brk{grid-template-columns:1fr 1fr}#own .ofs label[hidden]{display:none}
+.nt{display:grid;grid-template-columns:auto 1fr auto;gap:0;margin:4px 0 0;font-size:16px}.nt>*{margin:0;padding:8px 14px 8px 0;border-bottom:1px solid #ffffff14}.nt>:nth-last-child(-n+3){border:0;padding-bottom:0}.nt dt{color:var(--mute)}.nt dd+dd{padding-right:0;text-align:right;white-space:nowrap}
 .srs{display:grid;margin:2px 0 8px}.sr{display:grid;grid-template-columns:26px 44px 46px 1fr auto;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid #ffffff14;font-variant-numeric:tabular-nums}.sr i{font-style:normal}.sr b{white-space:nowrap}.sr .sd{font-size:12px;font-weight:700;text-transform:uppercase;text-align:center;border:1px solid;border-radius:3px;padding:2px 0;color:#b45cff}.sr .sd.sell{color:#ff3bc1}.srn{display:block;padding:4px 0 6px}
 .prop .pl{margin:4px 0 8px;font:600 14px Sora,sans-serif}
 .shipwin{padding:10px 10px 6px}.shipwin svg{display:block;width:100%;height:auto;border-radius:12px;background:#050406}.shipwin .wh{margin-bottom:6px}.shipwin .note{margin:6px 2px 0;min-height:1.2em}.shipscroll{overflow-x:auto;border-radius:12px;scrollbar-width:none;-webkit-overflow-scrolling:touch}.shipscroll::-webkit-scrollbar{display:none}@media (max-width:899px){.shipwin svg#shipin{width:1080px;max-width:none}}
@@ -1043,7 +1044,7 @@ function drawBank(){ // the practice account: balance, today, open trades, and e
   if(FOLD.bt)drawTrade();drawLive();}
 function drawLive(){const el=$('live');if(!el)return;const op=trades.filter(t=>t.status==='open');el.hidden=!tradesIn;el.classList.toggle('idle',!op.length);
   if(!op.length){const l=trades.find(t=>['stop','target','flat','closed'].includes(t.status)),n=nextSession('ALL'),w=wkOn()?nextSession(WK):null,x=w&&w.t<n.t?w:n;
-    el.innerHTML=`<div class="wh"><h2>Active trade</h2><span>none right now</span></div><p class="note" style="margin:6px 0 0">Entry, stop loss, take profit and the price now show here as soon as a team trades.${l?` Last trade: ${esc(l.own?'my own':SHORT[l.team]||'')} ${BS(l)}, ${esc(tst(l))}, <b class="${+l.pnl>0?'up':+l.pnl<0?'down':''}">${money(+l.pnl||0)}</b>.`:''} Next team: ${esc(x.name)}, ${esc(x.at)}.</p>`;return;}
+    el.innerHTML=`<div class="wh"><h2>Active trade</h2><span>none right now</span></div><dl class="nt">${l?`<dt>Last trade</dt><dd>${esc(l.own?'My own':SHORT[l.team]||'')} ${BS(l)} · ${esc(tst(l))}</dd><dd><b class="${+l.pnl>0?'up':+l.pnl<0?'down':''}">${money(+l.pnl||0)}</b></dd>`:''}<dt>Next team</dt><dd>${esc(x.name)}</dd><dd>${esc(x.at)}</dd></dl>`;return;}
   const tot=op.reduce((a,t)=>a+(pnlOpen(t)||0),0);
   el.innerHTML=`<div class="wh"><h2><i class="tglv"></i>${op.length} active trade${op.length>1?'s':''}</h2><b class="${tot>0?'up':tot<0?'down':''}">${money(tot)}</b></div>`+op.map(t=>{
     const v=pnlOpen(t)||0,px=pxOf(t),sh=t.side==='short',tg=+t.target>0?+t.target:null,cl=v>0?'up':v<0?'down':'';
@@ -1765,7 +1766,7 @@ function nyClock(){
   const fa=futAge(),fut=fa!=null?` · using the desk's gold price (${fa} min old)`:'';
   const live=LG?(lf.ok?`<span class="age lv">● gold live ${tm(LG.at)}</span>`:`<span class="age old">gold feed ${lf.min} min behind</span>`)
     :mcp&&LGerr?`<span class="age old">live gold off: ${esc(LGerr)}</span>`:'';
-  $('mkt').innerHTML=`<span>Gold ${gold?'<span class="up">● open</span>':'○ closed'} · US stocks ${open?'<span class="up">● open</span>':'○ closed'} · German time <b>${tm(d)}</b></span>${live}${ago?`<span class="age${!LG&&age>75&&gold?' old':''}">signals checked ${ago}</span>`:''}${mcp?`<button class="rf" id="rf" type="button" aria-label="Fetch live gold now and start a desk run"${busy?' disabled':''}>${busy?'fetching…':'⟳ live'}</button>`:''}`;
+  $('mkt').innerHTML=`<span>Gold ${gold?'<span class="up">● open</span>':'○ closed'} · US stocks ${open?'<span class="up">● open</span>':'○ closed'} · German time <b>${tm(d)}</b></span>${live}${ago?`<span class="age ckd${!LG&&age>75&&gold?' old':''}">signals checked ${ago}</span>`:''}${mcp?`<button class="rf" id="rf" type="button" aria-label="Fetch live gold now and start a desk run"${busy?' disabled':''}>${busy?'fetching…':'⟳ live'}</button>`:''}`;
 }
 
 /* ---------- strategy tests: rules tried on past prices with the Text to Quant connector (practice only, never places a trade) ----------
