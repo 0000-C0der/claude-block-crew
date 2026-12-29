@@ -42,7 +42,7 @@ function page(m){if(window.top!==window)return;
   pc?await p.mouse.click(700,300):await p.touchscreen.tap(195,300);
   if(mode==='brief'){
    const seen=[];for(let k=0;k<330;k++){const s=await p.evaluate(()=>{const c=document.querySelector('#sc .ch:last-child');return document.getElementById('scene').hidden&&!document.body.classList.contains('booting')?'END':c?c.innerText.split('\n')[0]:''});if(s==='END'&&seen.length)break;if(s&&s!=='END'&&!seen.includes(s))seen.push(s);await p.waitForTimeout(250)}
-   for(const w of ['Calendar','To-dos','Active trade','News'])ok('briefing shows '+w,seen.includes(w),seen.join(', '));
+   for(const w of ['Calendar','To-dos','Active trade','News'])ok('briefing shows '+w,seen.some(x=>x===w||w==='Active trade'&&/^\d+ active trades$/.test(x)),seen.join(', '));
    ok('briefing greets and ends by itself',/^Good/.test(seen[0]||'')&&await p.evaluate(()=>document.getElementById('scene').hidden),seen.join(', '));
    const n=await p.evaluate(()=>CLIPS);ok("George's recordings play",n>8,n+' clips')}
   else{await p.waitForTimeout(1500);await p.click('#skip').catch(()=>{});ok('briefing can be skipped',await at(()=>document.getElementById('scene').hidden));

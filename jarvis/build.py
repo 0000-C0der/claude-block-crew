@@ -76,6 +76,7 @@ window.JVS=()=>{const B=bankStats(),K=bankStats('tokyo'),op=trades.filter(t=>t.s
   return {updated:D.updated,ready:!!D.watch,mine:!!BR.loaded,gold:pxNow(),live:!!(LG&&liveFresh().ok),goldOpen:goldOpen(),
     bal:B.start+B.net,day:B.day,start:B.start,done:B.done.length,won:B.win.length,tokyo:K.start+K.net,tokyoDay:K.day,
     curve:[...B.done].sort((a,b)=>(+a.exit_at||+a.taken_at||0)-(+b.exit_at||+b.taken_at||0)).map(t=>B.pnl(t)),
+    today:B.done.filter(t=>t.day===lonParts(Date.now()).date).sort((a,b)=>(+a.taken_at||0)-(+b.taken_at||0)).map(t=>({team:t.own?'My own':(SHORT[t.team]||''),side:t.side,pnl:B.pnl(t),at:+t.taken_at||0})),
     open:op.map(slot),weekend:wd,btc:(btcLive()||{p:W2.price}).p,
     chart:wd?{name:'Bitcoin',bars:(W2.candles||[]).slice(-96)}:{name:'Gold',bars:c.slice(-96)},
     last:trades.filter(t=>['stop','target','flat','closed'].includes(t.status)).slice(0,3).map(t=>({team:t.own?'My own':(SHORT[t.team]||''),pnl:B.pnl(t),side:t.side,size:QT(t),entry:+t.entry,exit:+t.exit||null,how:tst(t),at:+t.exit_at||0,day:t.day})),
