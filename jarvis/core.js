@@ -325,10 +325,10 @@ const BF=`precision highp float;varying float b,a;uniform float DM;uniform vec3 
 function plants(){NB=0;const x=gl2?null:gl.getExtension('ANGLE_instanced_arrays');div=gl2?{d:(a,b)=>gl2.vertexAttribDivisor(a,b),n:(...a)=>gl2.drawArraysInstanced(...a)}:x?{d:(a,b)=>x.vertexAttribDivisorANGLE(a,b),n:(...a)=>x.drawArraysInstancedANGLE(...a)}:null;if(!div)return;
  let q=5;const rn=()=>(q=(q*16807)%2147483647)/2147483647,l=[];
  for(let k=0;k<620;k++){const z=Math.pow(rn(),.8),side=rn()<.5?0:1,e=Math.pow(rn(),1.5)*(.20+.20*(1-z)),kind=rn()<.68?0:rn()<.62?1:2,x=side?1.02-e:e-.02;l.push([rn()<.5?-.35-rn()*.4:.35+rn()*.4,0,kind,rn(),x,z,(kind===2?.12+rn()*.13:kind?.10+rn()*.10:.06+rn()*.17),0]);const m=l[k];m[1]=m[0]*(kind===1?.95:kind?.42:.62);m[0]=(.0030+rn()*.0034)*(kind===1?1.5:1);}
- l.sort((a,b)=>a[5]-b[5]);NB=l.length;const st=[],S=9;for(let k=0;k<S;k++){const a=k/S,b=(k+1)/S;st.push(-1,a,1,a,1,b,-1,a,1,b,-1,b);}
- L=G.prog(LV,LF);BD=G.prog(BV(),BF);bufs.st=G.buf(st);bufs.li=G.buf(l.flat());bufs.sn=st.length/2;}
-function grow(un,f){const u=G.use(L,bufs.st,2);un(u);gl.uniform1f(u.FP,f);gl.bindBuffer(gl.ARRAY_BUFFER,bufs.li);for(const a of [1,2]){gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,4,gl.FLOAT,false,32,(a-1)*16);div.d(a,1);}
- div.n(gl.TRIANGLES,0,bufs.sn,NB);for(const a of [1,2]){div.d(a,0);gl.disableVertexAttribArray(a);}}
+ l.sort((a,b)=>a[5]-b[5]);NB=l.length;const strip=S=>{const o=[];for(let k=0;k<S;k++){const a=k/S,b=(k+1)/S;o.push(-1,a,1,a,1,b,-1,a,1,b,-1,b);}return o;},st=strip(8),lo=strip(4);
+ L=G.prog(LV,LF);BD=G.prog(BV(),BF);bufs.st=G.buf(st);bufs.li=G.buf(l.flat());bufs.sn=st.length/2;bufs.lo=G.buf(lo);bufs.ln=lo.length/2;}
+function grow(un,f){const u=G.use(L,f?bufs.lo:bufs.st,2),near=f?Math.floor(NB*.45):NB;un(u);gl.uniform1f(u.FP,f);gl.bindBuffer(gl.ARRAY_BUFFER,bufs.li);for(const a of [1,2]){gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,4,gl.FLOAT,false,32,(a-1)*16);div.d(a,1);}
+ div.n(gl.TRIANGLES,0,f?bufs.ln:bufs.sn,near);for(const a of [1,2]){div.d(a,0);gl.disableVertexAttribArray(a);}}
 /* dust: far specks and a few large out-of-focus ones close to the eye */
 const PV=`attribute vec4 p;uniform vec2 R,M;uniform float T,CY,D,E,DM;varying float v,z;
 void main(){z=p.z;float sp=.006+.02*z;vec2 q=vec2(fract(p.x+T*sp*(.4+.6*p.w)+.02*sin(T*.3+p.w*40.)),fract(p.y+T*sp*.7))*1.3-.15;q+=M*(.01+.06*z)*vec2(1,1);
