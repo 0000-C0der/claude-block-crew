@@ -9,7 +9,7 @@ const TABS = [['home', 'Lagoon'], ['sol', 'Sol'], ['fern', 'Fern'], ['notes', 'N
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, narrow = () => innerWidth <= 820;
 
 const S = { me: null, people: {}, chat: { sol: [], fern: [] }, limit: { sol: 60, fern: 60 }, full: {}, notes: [], sketches: [], builds: new Map(), live: {}, view: 'home', open: null, seen: mem.get('seen', {}), ready: {} };
-let db = null, room = null, downloads = null, sample, world = null, kit = null;
+let db = null, room = null, downloads = null, sample, world = null, kit = null; const kitReady = import('./kit.js').then(k => kit = k).catch(e => console.error(e));
 const nameOf = id => AGENTS[id]?.name || S.people[id]?.name || (id === S.me ? 'You' : 'Someone'), colorOf = id => S.people[id]?.color || '#d9efe0';
 let toastT; function toast(text, label, act) { const t = $('toast'); t.textContent = text; if (label) t.append(el('button', { textContent: label, onclick: () => { t.className = ''; act(); } })); t.className = 'on'; clearTimeout(toastT); toastT = setTimeout(() => t.className = '', label ? 7000 : 4200); }
 const ago = t => { const m = (Date.now() - t) / 6e4; return m < 1 ? 'just now' : m < 60 ? `${m | 0} min ago` : m < 1440 ? `${m / 60 | 0} h ago` : new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }); };
@@ -50,7 +50,7 @@ function go(v, push = true) {
   if (v === 'sketches') drawGallery(); if (v === 'you') drawMe();
   mark(); insets(); room?.presence({ at: v }).catch(() => {});
 }
-function insets() { if (!world) return; const on = S.view !== 'home', p = $('panel'); world.inset = on ? narrow() ? { r: 0, b: p.offsetHeight } : { r: 440, b: 0 } : { r: 0, b: narrow() ? 60 : 0 }; world.lazy = on && !S.live.fern; world.dirty = 1; }
+function insets() { if (!world) return; const on = S.view !== 'home', p = $('panel'); world.inset = on ? narrow() ? { r: 0, b: p.offsetHeight } : { r: 440, b: 0 } : { r: 0, b: narrow() ? -40 : 0 }; world.lazy = on && !S.live.fern; world.dirty = 1; }
 const newest = { sol: () => S.chat.sol, fern: () => S.chat.fern, notes: () => S.notes, sketches: () => S.sketches };
 function mark() { const f = newest[S.view]; if (!f) return dots(); const t = Math.max(0, ...f().map(x => x.t || 0)); if (t > (S.seen[S.view] || 0)) { S.seen[S.view] = t; mem.set('seen', S.seen); } dots(); }
 function dots() { for (const b of $('dock').children) { const k = b.dataset.go, f = newest[k]; b.classList.toggle('dot', !!f && k !== S.view && f().some(x => x.by !== S.me && x.t > (S.seen[k] || 0))); } if (newest[S.view] && !document.hidden) { const t = Math.max(0, ...newest[S.view]().map(x => x.t || 0)); if (t > (S.seen[S.view] || 0)) { S.seen[S.view] = t; mem.set('seen', S.seen); } } }
@@ -92,9 +92,9 @@ async function send(id, text) {
 }
 const WHY = { not_granted: 'Claude is not allowed for this page yet. Reload it and choose Allow when asked.', sampling_disabled: 'Claude is not available on this account.', session_expired: 'Please sign in to Claude again.', refused: 'That one was turned down. Try asking in another way.', rate_limited: 'Too many questions for now, or your Claude limit is used up. Try again later.', empty_completion: 'No answer came back.' };
 async function answer(id, again) {
-  if (S.live[id]) return; const live = S.live[id] = { id: again || uid(), ctl: new AbortController(), text: '', parts: 0 }, path = `chat-${id}/${live.id}`; let old = S.chat[id].find(m => m.id === again);
+  if (S.live[id]) return; const live = S.live[id] = { id: again || uid(), ctl: new AbortController(), text: '', parts: 0, sk: null }, path = `chat-${id}/${live.id}`; let old = S.chat[id].find(m => m.id === again);
   const log = again ? S.chat[id].filter(m => m.t < old.t) : S.chat[id].slice(), doc = { r: 'a', by: S.me, t: old?.t || Date.now() + 1, x: '', s: 'think' };
-  world?.mood(id, 'think'); room?.presence({ think: id }).catch(() => {}); let sk = { scene: null, parts: [] }, seen = 0, building = false;
+  world?.mood(id, 'think'); room?.presence({ think: id }).catch(() => {}); let sk = live.sk = { scene: null, parts: [] }, seen = 0, building = false;
   const eat = (full, done) => { // text first, then the sketch, one part per line as it is written
     const at = full.search(/```(?:sketch|json)?\s*\n?\s*\{/); live.text = (at < 0 ? full.replace(/```s?k?e?t?c?h?$/, '') : full.slice(0, at)).trim(); if (at < 0 || id !== 'fern') { if (id !== 'fern') live.text = full; return; }
     const lines = full.slice(full.indexOf('{', at)).split('\n'), n = done ? lines.length : lines.length - 1; for (; seen < n; seen++) { const r = kit?.readLine(lines[seen]); if (!r) continue; if (r.scene) { if (sk.scene) continue; sk.scene = r.scene; building = true; S.open = null; bar(); world?.begin(r.scene); document.body.classList.add('build'); insets(); } else if (sk.parts.length < 260) { if (!sk.scene) { sk.scene = kit.cleanScene({}); world?.begin(sk.scene); building = true; } sk.parts.push(r.part); world?.addPart(r.part); } live.parts = sk.parts.length; }
@@ -102,7 +102,7 @@ async function answer(id, again) {
   const draw = () => { if (S.view === id) drawChat(); };
   try {
     if (!await put(path, doc)) throw { code: 'nosave' }; draw();
-    const ask = await sample; if (!ask) throw { code: 'none' };
+    const ask = await sample; await kitReady; if (!ask) throw { code: 'none' };
     const turns = prompt(id, { log, other: S.chat[id === 'sol' ? 'fern' : 'sol'], notes: S.notes, sketches: S.sketches, open: await current(log), nameOf });
     const { text, truncated } = await ask(turns, { cache: false, modelTier: AGENTS[id].tier, signal: live.ctl.signal, onText: u => { world?.mood(id, 'talk'); eat(u.text); draw(); } });
     eat(text, true); const end = { x: live.text || (sk.parts.length ? 'Here it is.' : ''), s: 'ok' }; if (truncated) end.x += '\n\n(I ran out of room there. Ask me to go on.)';
@@ -123,7 +123,7 @@ async function keep(sk) { // finish, take its picture, save it for both
   S.open = { id, name, ...b }; bar(); if (!await put('builds/' + id, b)) return null; if (!await put('sketches/' + id, { name, by: S.me, t: Date.now(), n: sk.parts.length, stage: sk.scene.stage, pic })) return null; return id;
 }
 function card(s) { const pic = /^data:image\/(jpeg|png|webp);base64,/.test(s.pic || '') ? el('img', { src: s.pic, alt: '', loading: 'lazy' }) : el('div', { className: 'none' }); return el('button', { type: 'button', className: 'card', onclick: () => openSketch(s.id) }, pic, el('div', {}, s.name || 'Sketch', el('small', { textContent: `${nameOf(s.by)}, ${ago(s.t)}` }))); }
-async function openSketch(id) { const s = S.sketches.find(x => x.id === id); try { const b = await build(id); if (!b) return toast('That sketch is gone.'); if (!world) return toast('This device cannot show 3D.'); S.open = { id, name: s?.name || b.scene.name, ...b }; world.showSketch(b); bar(); if (narrow()) go('home'); } catch { toast('Could not open that sketch. Try again.'); } }
+async function openSketch(id) { const s = S.sketches.find(x => x.id === id); try { const b = await build(id); if (!b) return toast('That sketch is gone.'); S.open = { id, name: s?.name || b.scene.name, ...b }; if (world) world.showSketch(b); else if (waking) toast('The 3D is still getting ready. Your sketch opens as soon as it is.'); else { wake(); } bar(); if (narrow()) go('home'); } catch { toast('Could not open that sketch. Try again.'); } }
 function bar() { const o = S.open; $('sketchbar').hidden = !o; if (!o) return; $('sk-name').textContent = o.name; $('sk-info').textContent = `${o.parts.length} pieces. Drag to look around.`; }
 function home() { S.open = null; bar(); world?.showHome(lightNow()); moods(); } const closeSketch = home;
 let miniId; async function showMini() { const s = S.sketches[0]; if (!world || !s || s.id === miniId) return; miniId = s.id; try { const b = await build(s.id); if (b && miniId === s.id) world.setMini(b.parts); } catch { miniId = null; } }
@@ -160,11 +160,11 @@ $('older').onclick = () => { S.limit[S.view] += 80; listenChat(S.view); };
 $('note-new').value = drafts.note || ''; $('note-new').addEventListener('input', () => { drafts.note = $('note-new').value; mem.set('drafts', drafts); });
 $('note-form').addEventListener('submit', async e => { e.preventDefault(); const x = $('note-new').value.trim(); if (!x || !await whoFirst()) return; if (await put('notes/' + uid(), { x, by: S.me, t: Date.now() })) { $('note-new').value = ''; delete drafts.note; mem.set('drafts', drafts); } });
 $('me-form').addEventListener('submit', async e => { e.preventDefault(); const name = $('me-name').value.trim(); if (!name || !S.me) return; if (await put('people/' + S.me, { name, color: myColor })) { S.people[S.me] = { id: S.me, name, color: myColor }; toast(`Hi ${name}`); if (after) { go(after); after = null; } } });
-$('set-light').value = mem.get('light', 'auto'); $('set-light').onchange = e => { mem.set('light', e.target.value); if (!S.open && !S.live.fern) world?.showHome(lightNow()); };
-$('set-look').value = mem.get('look', 'auto'); $('set-look').onchange = e => { mem.set('look', e.target.value); if (world) world.scale = e.target.value === 'low' ? .55 : 1; };
+$('set-light').value = mem.get('light', 'auto'); $('set-light').onchange = e => { mem.set('light', e.target.value); poster(); if (!S.open && !S.live.fern) world?.showHome(lightNow()); };
+$('set-look').value = mem.get('look', 'auto'); $('set-look').onchange = e => { mem.set('look', e.target.value); mem.set('tier', null); mem.set('boot', 0); if (e.target.value === 'off') { if (world) world.paused = true; $('view').classList.remove('on'); status(null); poster(); } else if (!world) wake(); else { world.scale = world.top = e.target.value === 'low' ? .55 : 1; world.paused = false; $('view').classList.add('on'); } };
 $('sk-close').onclick = home; $('sk-change').onclick = () => { drafts.fern = `Change "${S.open.name}": `; go('fern'); $('say').focus(); };
 $('sk-copy').onclick = async e => { const code = kit.luau(S.open.name, S.open.parts); await copy(code, e.target, 'Copied'); toast('In Roblox Studio open View, Command Bar, paste, then press Enter.'); };
-$('sk-save').onclick = async e => { const b = e.target; b.disabled = true; try { const { glbZip } = await import('./export.js'), parts = S.open.parts, r = kit.buildParts([...parts, ...world.extras(parts)], world.mats); await downloads.save({ filename: (S.open.name.replace(/[^\w \-]/g, '').trim() || 'sketch') + '.zip', data: await glbZip(S.open.name, r.root) }); } catch (x) { if (x?.code !== 'declined') toast('The file could not be saved here.'); } b.disabled = false; };
+$('sk-save').onclick = async e => { const b = e.target; if (!world) return toast('Saving a 3D file needs the 3D view switched on.'); b.disabled = true; try { const { glbZip } = await import('./export.js'), parts = S.open.parts, r = kit.buildParts([...parts, ...world.extras(parts)], world.mats); await downloads.save({ filename: (S.open.name.replace(/[^\w \-]/g, '').trim() || 'sketch') + '.zip', data: await glbZip(S.open.name, r.root) }); } catch (x) { if (x?.code !== 'declined') toast('The file could not be saved here.'); } b.disabled = false; };
 addEventListener('hashchange', () => go(location.hash.slice(1), false)); addEventListener('resize', () => { insets(); drawHere(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) dots(); }); setInterval(() => { if (!document.hidden && AGENTS[S.view]) drawChat(); }, 20000);
 
@@ -177,14 +177,23 @@ async function connect() {
   c.use('downloads').then(x => { downloads = x; $('sk-save').hidden = !x; }).catch(() => {});
   c.use('room').then(r => { room = r; if (!r) return; r.presence({ at: S.view }).catch(() => {}); r.onPeers(x => { peers = x.peers; drawHere(); }, () => { peers = []; drawHere(); }); }).catch(() => {});
 }
+/* ---------- waking the 3D world: always behind the app, never in front of it ---------- */
+function poster() { $('poster').src = `scene/${lightNow()}-${innerWidth < innerHeight ? 'tall' : 'wide'}.jpg`; }
+function status(text, part, label, act) { const s = $('load'); s.hidden = !text; if (!text) return; $('load-text').textContent = text; $('load-bar').hidden = part == null; $('load-bar').style.setProperty('--p', part || 0); const b = $('load-go'); b.hidden = !label; b.textContent = label || ''; b.onclick = act || null; }
+function show() { const f = S.live.fern?.sk; if (f?.scene) { world.begin(f.scene); f.parts.forEach(p => world.addPart(p)); } else if (S.open) world.showSketch(S.open); else return false; return true; }
+let waking = false;
 async function wake() {
+  if (world || waking) return; const look = mem.get('look', 'auto'), tries = mem.get('boot', 0); // tries: earlier starts that never finished, so this device needs something lighter
+  if (look === 'off') return; if (tries > 1) return status('The 3D view was too much for this device last time.', null, 'Try again', () => { mem.set('boot', 1); wake(); });
+  waking = true; mem.set('boot', tries + 1); const back = () => mem.set('boot', tries), lite = tries > 0 || mem.get('tier') === 'lite'; addEventListener('pagehide', back);
   try {
-    const t = $('load-text'); t.textContent = 'Watering the plants'; const [{ World }, k] = await Promise.all([import('./world.js'), import('./kit.js')]); kit = k; t.textContent = 'Waking up Sol and Fern'; await new Promise(r => setTimeout(r, 30));
-    world = new World($('view'), { phone: matchMedia('(pointer:coarse)').matches || innerWidth < 700, still: calm }); if (mem.get('look') === 'low') world.scale = .55; world.showHome(lightNow());
-    world.onBot = id => go(id); world.onMini = () => S.sketches[0] && openSketch(S.sketches[0].id); insets(); world.insetNow = { ...world.inset };
-    const draw = world.render.bind(world), tags = { sol: $('tag-sol'), fern: $('tag-fern') }; world.render = dt => { draw(dt); if (S.view === 'home') for (const id in tags) { const p = world.mode === 'home' && world.spot(id), g = tags[id]; g.classList.toggle('on', !!p); if (p) g.style.transform = `translate(${Math.max(8, Math.min(innerWidth - g.offsetWidth - 8, p[0] - g.offsetWidth / 2))}px,${p[1] - g.offsetHeight}px)`; } };
-    world.render(0); world.start(); showMini(); moods(); window.lagoon = { world, S };
-  } catch (e) { console.error(e); $('view').hidden = true; try { kit ||= await import('./kit.js'); } catch {} toast('This device cannot show the 3D world. Chats and notes still work.'); }
-  $('load').classList.add('off');
+    status('Filling the lagoon', 0); const [{ World }] = await Promise.all([import('./world.js'), kitReady]); status('Waking up Sol and Fern', .1);
+    const w = new World($('view'), { phone: matchMedia('(pointer:coarse)').matches || innerWidth < 700, still: calm, lite }); if (look === 'low') w.scale = .55; await w.open(lightNow(), p => status('Waking up Sol and Fern', .1 + p * .9)); if (w.lost) throw Error('graphics lost');
+    world = w; world.onBot = id => go(id); world.onMini = () => S.sketches[0] && openSketch(S.sketches[0].id); insets(); world.insetNow = { ...world.inset };
+    world.onLost = () => { $('view').classList.remove('on'); mem.set('tier', 'lite'); }; world.onBack = () => { world.scale = world.top = .6; world.saver = 1; if (!show()) world.showHome(lightNow()); $('view').classList.add('on'); };
+    const draw = world.render.bind(world), tags = { sol: $('tag-sol'), fern: $('tag-fern') }; let drawn = 0; world.render = dt => { draw(dt); if (++drawn === 12) { removeEventListener('pagehide', back); mem.set('boot', 0); if (lite) mem.set('tier', 'lite'); } if (S.view === 'home') for (const id in tags) { const p = world.mode === 'home' && world.spot(id), g = tags[id]; g.classList.toggle('on', !!p); if (p) g.style.transform = `translate(${Math.max(8, Math.min(innerWidth - g.offsetWidth - 8, p[0] - g.offsetWidth / 2))}px,${p[1] - g.offsetHeight}px)`; } };
+    world.render(0); world.start(); $('view').classList.add('on'); status(null); show(); showMini(); moods(); window.lagoon = { world, S };
+  } catch (e) { console.error(e); removeEventListener('pagehide', back); status('This device cannot show the 3D view. Chats, notes and sketches still work.', null, 'OK', () => status(null)); }
+  waking = false;
 }
-go(location.hash.slice(1), false); connect(); wake();
+poster(); go(location.hash.slice(1), false); connect(); setTimeout(wake, 120); // the app paints and answers taps first

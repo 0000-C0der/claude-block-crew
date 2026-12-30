@@ -3,7 +3,7 @@
 import * as THREE from './lib/three.module.min.js';
 import { RoundedBoxGeometry } from './lib/RoundedBoxGeometry.js';
 import { mergeGeometries } from './lib/BufferGeometryUtils.js';
-import { COMMON, SURF } from './glsl.js';
+import { COMMON, SURF, defs } from './glsl.js';
 
 const V = THREE.Vector3, M4 = THREE.Matrix4, D = Math.PI / 180;
 export const SHAPES = ['box', 'cyl', 'ball', 'wedge', 'cone', 'ring', 'capsule', 'tube', 'lathe', 'plate'];
@@ -31,6 +31,7 @@ const MATS = {
 export const MAT_NAMES = Object.keys(MATS);
 
 export function dress(mat, U, o = {}) {
+  Object.assign(mat.defines ||= {}, defs());
   mat.onBeforeCompile = s => {
     Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader

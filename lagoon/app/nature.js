@@ -38,14 +38,16 @@ const PAL = {
   island: ['#7fb84f', '#5b9a45', '#efdcb0', '#a9a69a'], deck: ['#7fb84f', '#5b9a45', '#efdfb8', '#a9a69a'], avatar: ['#7fb84f', '#5b9a45', '#efdfb8', '#a9a69a'], sea: ['#7fb84f', '#5b9a45', '#e8d9ae', '#9c9a90'],
   meadow: ['#86bb52', '#5f9c45', '#cdbf8c', '#a3a196'], canyon: ['#d9895a', '#c46f49', '#e7b283', '#b05f42'], snow: ['#f4f8fc', '#dfe9f3', '#ffffff', '#8d97a3'],
 };
+const lands = new Map(), leaves = new Map(); // looks are kept between scenes, so the graphics chip prepares each one once
+export const forget = () => { lands.clear(); leaves.clear(); };
 export function ground(stage, h, U, detail) {
-  const rad = detail > .8 ? 190 : 140, ang = detail > .8 ? 288 : 208, pos = [], idx = [];
+  const rad = detail > .8 ? 190 : detail > .4 ? 130 : 96, ang = detail > .8 ? 288 : detail > .4 ? 192 : 144, pos = [], idx = [];
   for (let i = 0; i <= rad; i++) { const r = i === 0 ? 0 : .35 * i + Math.pow(i / rad, 3.4) * 330; for (let j = 0; j < ang; j++) { const a = j / ang * TAU + (i % 2) * .5 / ang * TAU, x = Math.cos(a) * r, z = Math.sin(a) * r; pos.push(x, h(x, z), z); } }
   for (let i = 0; i < rad; i++) for (let j = 0; j < ang; j++) { const a = i * ang + j, b = i * ang + (j + 1) % ang, c = a + ang, d = b + ang; i % 2 ? idx.push(a, b, d, a, d, c) : idx.push(a, b, c, b, d, c); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
   const p = PAL[stage] || PAL.island, c = i => '#' + new THREE.Color(p[i]).getHexString(), v = i => { const q = new THREE.Color(p[i]); return `vec3(${q.r.toFixed(3)},${q.g.toFixed(3)},${q.b.toFixed(3)})`; };
   const strata = stage === 'canyon';
-  const mat = dress(new THREE.MeshStandardMaterial({ roughness: .95, color: '#fff' }), U, { color: `{
+  const mat = lands.get(stage) || dress(new THREE.MeshStandardMaterial({ roughness: .95, color: '#fff' }), U, { color: `{
  vec3 gn=inverseTransformDirection(normalize(vNormal),viewMatrix); float up=abs(gn.y), a=warp(vW.xz*.08,0.), b=fbm(vW.xz*1.3), f=vnoise(vW.xz*7.), sh=vW.y-uWater;
  vec3 grass=mix(${v(0)},${v(1)},smoothstep(.3,.62,a))*(.72+.4*b+.12*f), sand=${v(2)}*(.86+.14*b+.08*vnoise(vW.xz*23.)), rock=${v(3)}*(.5+.6*fbm(vW.xz*.5+vW.y*.8)+.1*f);
  ${strata ? 'rock*=.78+.34*sin(vW.y*1.7+a*6.)*.5+.17; sand=grass;' : ''}
@@ -54,7 +56,7 @@ export function ground(stage, h, U, detail) {
  float wet=1.-smoothstep(.0,.3,sh+f*.06); c*=mix(1.,.62,wet*step(0.,sh+.02)); roughnessFactor=mix(.96,.35,wet*step(0.,sh));
  float rip=sin((vW.x*.8+vW.z*.5+a*7.)*5.)*smoothstep(0.,-1.,sh);
  diffuseColor.rgb=c; bumpH=b*.05+f*.012+rip*.02; }` });
-  const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.userData.ground = 1; return m;
+  lands.set(stage, mat); const m = new THREE.Mesh(g, mat); m.receiveShadow = true; m.userData.ground = 1; return m;
 }
 
 /* ---------- leaf shapes ---------- */
@@ -125,7 +127,7 @@ export class Garden {
     tryPut(38, R * .9, 50, (x, y, z) => this.add('rock', x, y - .1, z, .5 + G() * 1.3, stage === 'canyon' ? '#c07a55' : stage === 'snow' ? '#a3adb8' : null, G), .8, -1.6);
   }
   finish() {
-    for (const [k, list] of Object.entries(this.bins)) { const [geo, mat, shadow] = this.kinds[k]; const m = new THREE.InstancedMesh(geo(), mat(), list.length); list.forEach(([mx, c], i) => { m.setMatrixAt(i, mx); m.setColorAt(i, c || new THREE.Color('#fff')); }); m.castShadow = !!shadow; m.receiveShadow = true; m.frustumCulled = false; if (k === 'grass' || k === 'bloom') m.layers.set(1); this.root.add(m); }
+    for (const [k, list] of Object.entries(this.bins)) { const [geo, mat, shadow] = this.kinds[k]; const m = new THREE.InstancedMesh(geo(), leaves.get(k) || (leaves.set(k, mat()), leaves.get(k)), list.length); list.forEach(([mx, c], i) => { m.setMatrixAt(i, mx); m.setColorAt(i, c || new THREE.Color('#fff')); }); m.castShadow = !!shadow; m.receiveShadow = true; m.frustumCulled = false; if (k === 'grass' || k === 'bloom') m.layers.set(1); this.root.add(m); }
     this.bins = {}; return this.root;
   }
 }

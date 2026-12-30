@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body data-view="home">
+<img id="poster" alt="">
 <canvas id="view" aria-label="3D lagoon with a studio deck and two robots, Sol and Fern"></canvas>
 <div id="tags"><button class="tag" id="tag-sol" data-go="sol"><b>Sol</b><span>Plans the game</span></button><button class="tag" id="tag-fern" data-go="fern"><b>Fern</b><span>Builds in 3D</span></button></div>
 <header>
@@ -32,14 +33,14 @@
   <div id="p-you" class="pane">
     <form id="me-form"><label for="me-name">What should everyone call you?</label><div class="row"><input id="me-name" maxlength="24" autocomplete="off" placeholder="Your nickname"><button class="main" id="me-save">Save</button></div><fieldset id="me-colors"><legend>Your colour</legend></fieldset></form>
     <label for="set-light">Light at the lagoon</label><select id="set-light"><option value="auto">Follows your clock</option><option value="morning">Morning</option><option value="noon">Noon</option><option value="sunset">Sunset</option><option value="night">Night</option></select>
-    <label for="set-look">Graphics</label><select id="set-look"><option value="auto">Best this device can do</option><option value="low">Save battery</option></select>
+    <label for="set-look">Graphics</label><select id="set-look"><option value="auto">Best this device can do</option><option value="low">Save battery</option><option value="off">Picture only, no 3D</option></select>
     <h3>Bring your brother in</h3><p>Tap Share at the top, invite their email address and choose Editor. They open the link signed in to their own Claude account. Editors can write in the chats and notes.</p>
     <h3>Put it on your home screen</h3><p>iPhone or iPad: open the link in Safari, tap Share, then Add to Home Screen. Android: open it in Chrome, tap the three dots, then Add to Home screen.</p>
   </div>
 </main>
 <nav id="dock" aria-label="Rooms"></nav>
 <div id="toast" role="status"></div>
-<div id="load"><b>Lagoon Studio</b><span id="load-text">Filling the lagoon</span></div>
+<div id="load" role="status"><span id="load-text">Filling the lagoon</span><i id="load-bar"></i><button id="load-go" hidden></button></div>
 <script type="module" src="app.js"></script>
 </body>
 </html>

@@ -1,8 +1,8 @@
 /* The 3D world: light, water, camera, the two robots and the picture finishing. */
 import * as THREE from './lib/three.module.min.js';
-import { COMMON, GERSTNER } from './glsl.js';
+import { COMMON, GERSTNER, tier, defs } from './glsl.js';
 import { makeMats, buildParts, move, clean, cleanScene, dress, places } from './kit.js';
-import { heightOf, ground, Garden, rng } from './nature.js';
+import { heightOf, ground, Garden, rng, forget } from './nature.js';
 import { HOME, robotParts, avatarParts } from './home.js';
 const V = THREE.Vector3, C = h => new THREE.Color(h), D = Math.PI / 180;
 
@@ -16,19 +16,45 @@ const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)), flatCam = new THREE.
 const pass = (frag, uniforms) => new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms, vertexShader: 'varying vec2 uv0; void main(){ uv0=uv; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: 'varying vec2 uv0;\n' + frag });
 
 export class World {
-  constructor(canvas, { phone = false, still = false } = {}) {
-    this.canvas = canvas; this.phone = phone; this.still = still; this.detail = phone ? .62 : 1; this.t = 8; this.scale = 1;
+  constructor(canvas, { phone = false, still = false, lite = false } = {}) { // lite: for phones that choked on the phone version
+    tier.phone = phone ||= lite; forget(); this.lite = lite; this.saver = 0; this.held = false; this.ready = new WeakSet();
+    this.canvas = canvas; this.phone = phone; this.still = still; this.detail = lite ? .3 : phone ? .5 : 1; this.t = 8; this.scale = 1;
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
     r.shadowMap.enabled = true; r.shadowMap.autoUpdate = false; r.shadowMap.type = THREE.PCFSoftShadowMap; r.toneMapping = THREE.NoToneMapping; r.info.autoReset = true;
     this.U = { uTime: { value: 0 }, uFog: { value: .004 }, uWater: { value: -.9 }, uCaust: { value: 1 }, uNight: { value: 0 }, uCloud: { value: .5 }, uWave: { value: .35 }, uWind: { value: 1 }, uSun: { value: new V(0, 1, 0) }, uSunCol: { value: C('#fff') }, uZenith: { value: C('#38f') }, uHorizon: { value: C('#cef') }, uAbsorb: { value: new V() }, uScatter: { value: C('#088') }, uFloor: { value: C('#088') } };
     this.mats = makeMats(this.U); this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(38, 1, .35, 900); this.cam.layers.enable(1);
-    this.sun = new THREE.DirectionalLight('#fff', 4); this.sun.castShadow = true; const s = this.sun.shadow; s.mapSize.setScalar(phone ? 1536 : 3072); s.radius = 3.5; s.bias = -.0004; s.normalBias = .035; this.scene.add(this.sun, this.sun.target);
-    this.sky = new THREE.Mesh(new THREE.SphereGeometry(700, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { ...this.U, uDisc: { value: 1 } }, vertexShader: 'varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: COMMON + 'varying vec3 d; uniform float uDisc; void main(){ vec3 n=normalize(d); vec3 c=skyColor(n); float s=dot(n,uSun); c+=uSunCol*uDisc*(smoothstep(.9994,.9997,s)*mix(9.,3.,uNight)+pow(max(s,0.),900.)*1.2); if(n.y<0.) c=mix(c,uFloor,smoothstep(0.,-.12,n.y)); gl_FragColor=vec4(c,1.); }' }));
+    this.sun = new THREE.DirectionalLight('#fff', 4); this.sun.castShadow = true; const s = this.sun.shadow; s.mapSize.setScalar(lite ? 1024 : phone ? 1536 : 3072); s.radius = 3.5; s.bias = -.0004; s.normalBias = .035; this.scene.add(this.sun, this.sun.target);
+    this.sky = new THREE.Mesh(new THREE.SphereGeometry(700, 32, 20), new THREE.ShaderMaterial({ defines: defs(), side: THREE.BackSide, depthWrite: false, uniforms: { ...this.U, uDisc: { value: 1 } }, vertexShader: 'varying vec3 d; void main(){ d=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: COMMON + 'varying vec3 d; uniform float uDisc; void main(){ vec3 n=normalize(d); vec3 c=skyColor(n); float s=dot(n,uSun); c+=uSunCol*uDisc*(smoothstep(.9994,.9997,s)*mix(9.,3.,uNight)+pow(max(s,0.),900.)*1.2); if(n.y<0.) c=mix(c,uFloor,smoothstep(0.,-.12,n.y)); gl_FragColor=vec4(c,1.); }' }));
     this.sky.renderOrder = -1; this.scene.add(this.sky);
+    this.lamp = new THREE.PointLight('#ffd9a0', 0, 16, 1.8); this.lamp.position.set(0, 4.6, 0); this.scene.add(this.lamp); // always there, so home and sketches share the same shaders
     this.pm = new THREE.PMREMGenerator(r); this.stage = new THREE.Group(); this.scene.add(this.stage);
     this.view = { yaw: .5, pitch: .2, dist: 15, at: new V(0, 1.6, 0) }; this.goal = { yaw: .5, pitch: .2, dist: 15, at: new V(0, 1.6, 0) }; this.inset = { r: 0, b: 0 }; this.insetNow = { r: 0, b: 0 };
     this.moving = []; this.bots = {}; this.pops = []; this.lastTouch = 0; this.setupPost(); this.input();
+    canvas.addEventListener('webglcontextlost', () => { this.lost = true; this.onLost?.(); });
+    canvas.addEventListener('webglcontextrestored', () => { this.lost = false; this.ready = new WeakSet(); this.pm = new THREE.PMREMGenerator(r); this.envRT = null; this.onBack?.(); });
   }
+  /* ---------- getting ready without freezing the page ---------- */
+  async open(time, step) { // the home scene, a slice at a time
+    const rest = () => new Promise(r => setTimeout(r, 0)); await rest(); for (const _ of this.homeSteps(time)) await rest();
+    await this.warm(p => step?.(p * .6)); await this.prime(p => step?.(.6 + p * .4)); this.resize(); await this.done(); this.render(0); await this.done(); this.held = false;
+  }
+  async done() { // wait for the graphics chip to finish what it has, without blocking the page
+    const gl = this.r.getContext(), f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); const end = performance.now() + 5000;
+    do await new Promise(q => setTimeout(q, 4)); while (f && !this.lost && performance.now() < end && gl.clientWaitSync(f, 0, 0) === gl.TIMEOUT_EXPIRED); if (f) gl.deleteSync(f);
+  }
+  async prime(step) { // chips finish their homework at the first real draw, so draw each look once, alone, into a 4 pixel picture
+    const r = this.r, all = [], looks = new Map(); this.scene.traverse(o => { if (o.isMesh && o.visible) { all.push(o); const k = o.material.uuid + !!o.isInstancedMesh; looks.has(k) || looks.set(k, o); } });
+    const auto = r.shadowMap.needsUpdate; r.shadowMap.needsUpdate = false; let i = 0; for (const o of all) o.visible = false;
+    try { for (const o of looks.values()) { if (this.lost) break; o.visible = true; const cull = o.frustumCulled; o.frustumCulled = false; r.setRenderTarget(this.main); r.render(this.scene, this.cam); o.frustumCulled = cull; o.visible = false; step?.(++i / looks.size); await this.done(); } }
+    finally { for (const o of all) o.visible = true; r.shadowMap.needsUpdate = auto; r.setRenderTarget(null); }
+  }
+  async warm(step) { // hand every shader to the graphics chip, then wait for each instead of blocking on it
+    const r = this.r; if (this.lost) return; r.setRenderTarget(this.main); r.compile(this.scene, this.cam);
+    if (!this.postReady) { this.postReady = 1; for (const m of [this.pAO, this.pDown, this.pUp, this.pShaft, this.pEnd]) { quad.material = m; r.setRenderTarget(m === this.pEnd ? null : m === this.pAO ? this.ao : this.shaft); r.compile(quad, flatCam); } }
+    r.setRenderTarget(null); let left = r.info.programs.filter(p => !this.ready.has(p)), all = left.length;
+    while (left.length && !this.lost) { let hit = 0; for (const p of left.slice()) if (p.isReady()) { p.getUniforms(); this.ready.add(p); left.splice(left.indexOf(p), 1); step?.(1 - left.length / all); hit = 1; break; } await new Promise(q => setTimeout(q, hit ? 0 : 30)); }
+  }
+  hold() { const id = this.holdId = (this.holdId || 0) + 1; this.held = true; this.warm().catch(e => console.warn('warm', e)).finally(() => { if (id === this.holdId) { this.held = false; this.dirty = 1; } }); } // keep the last picture up until the new scene can be drawn
   /* ---------- scenes ---------- */
   light(name, stage = 'deck') {
     const L = LIGHT[name] || LIGHT.morning, U = this.U, a = L.az * D, e = L.el * D; this.L = L;
@@ -38,7 +64,7 @@ export class World {
     this.sun.color.set(L.sun); this.sun.intensity = L.pow; this.scene.environmentIntensity = L.env;
     const tmp = new THREE.Scene(), dome = this.sky.clone(); dome.material.uniforms.uDisc.value = 0; tmp.add(dome); this.envRT?.dispose(); this.envRT = this.pm.fromScene(tmp, .02, .1, 1000); this.scene.environment = this.envRT.texture; dome.material.uniforms.uDisc.value = 1;
   }
-  clear() { this.n = 0; this.stage.traverse(o => { if (o.isInstancedMesh) { o.dispose(); o.material.dispose(); } if (o.geometry) o.geometry.dispose(); if (o.userData.ground || o.userData.water) o.material.dispose(); }); this.stage.clear(); this.moving = []; this.pops = []; this.bots = {}; this.mini = null; }
+  clear() { this.n = 0; this.lamp.intensity = 0; this.stage.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry) o.geometry.dispose(); }); this.stage.clear(); this.moving = []; this.pops = []; this.bots = {}; this.mini = null; }
   base(scene, feet) {
     const { stage, size: R } = scene, wet = !['meadow', 'canyon', 'snow'].includes(stage), h = heightOf(stage, R); this.h = h; this.R = R; this.sceneInfo = scene;
     const lvl = !wet ? -999 : stage === 'sea' ? 0 : -.9; this.U.uWater.value = lvl; this.U.uCaust.value = wet ? this.causticPower : 0; this.U.uWave.value = .12 + scene.waves * 1.25;
@@ -50,30 +76,32 @@ export class World {
   extras(parts) { const out = []; for (const o of parts) { const s = o.s || 1; if (o.p === 'crystal') { for (const [x, z, h, t] of [[0, 0, 1.9, 4], [.35, .2, 1.2, 16], [-.32, .15, 1.35, -14], [.05, -.35, 1, 9]]) out.push({ p: 'cone', size: [.42 * s, h * s, .42 * s], r: .03, at: [x * s, h * s * .42, z * s], rot: [t, 40, -t * 1.2], mat: 'ice', color: o.color || '#8fe8dc' }); }
       else if (o.p === 'lamp') out.push({ p: 'cyl', size: [.5 * s, .12 * s, .5 * s], at: [0, .06 * s, 0], mat: 'metal', color: '#e6ebe8' }, { p: 'cyl', size: [.1 * s, 2.5 * s, .1 * s], at: [0, 1.3 * s, 0], mat: 'metal', color: '#e6ebe8' }, { p: 'ball', size: [.56 * s, .56 * s, .56 * s], at: [0, 2.75 * s, 0], mat: 'neon', color: o.color || '#ffdfa6' });
       else continue; const n = o.p === 'crystal' ? 4 : 3, own = out.splice(out.length - n); for (const m of places(o)) { const at = new V().setFromMatrixPosition(m); for (const q of own) out.push(clean({ ...q, at: [q.at[0] + at.x, q.at[1] + at.y, q.at[2] + at.z] })); } } return out.filter(Boolean); }
-  full(sc, parts) { // one finished scene from a sketch
+  full(sc, parts) { for (const b of this.fullSteps(sc, parts)) if (b) return b; }
+  *fullSteps(sc, parts) { // one finished scene from a sketch
     const all = [...parts, ...this.extras(parts)]; if (sc.stage === 'avatar') all.push(...avatarParts().map(clean));
-    const b = buildParts(all, this.mats); this.base(sc, b.feet); this.props(parts); this.stage.add(this.garden.finish(), b.root); this.moving = b.moving; return b;
+    const b = buildParts(all, this.mats); yield; this.base(sc, b.feet); yield; this.props(parts); this.stage.add(this.garden.finish(), b.root); this.moving = b.moving; yield b;
   }
-  showHome(time = 'morning') {
-    this.mode = 'home'; this.clear(); this.light(time); const sc = cleanScene({ ...HOME.scene, time }), parts = HOME.parts.map(clean).filter(Boolean); this.full(sc, parts);
+  showHome(time = 'morning') { for (const _ of this.homeSteps(time)); this.hold(); }
+  *homeSteps(time) {
+    this.mode = 'home'; this.clear(); this.light(time); yield; const sc = cleanScene({ ...HOME.scene, time }), parts = HOME.parts.map(clean).filter(Boolean); yield* this.fullSteps(sc, parts);
     for (const id of ['sol', 'fern']) { const bot = this.robot(id); this.bots[id] = bot; this.stage.add(bot.g); }
-    const c = new THREE.PointLight('#ffd9a0', this.L.night || time === 'sunset' ? 26 : 0, 16, 1.8); c.position.set(0, 4.6, 0); this.stage.add(c);
+    this.lamp.intensity = this.L.night || time === 'sunset' ? 26 : 0;
     if (this.miniParts) this.setMini(this.miniParts); this.frame([0, 1.75, 0], HOME.view.dist, HOME.view.yaw, HOME.view.pitch, true);
   }
   showSketch(sk) {
-    this.mode = 'sketch'; this.clear(); const sc = cleanScene(sk.scene), parts = (sk.parts || []).map(clean).filter(Boolean); this.light(sc.time, sc.stage); const b = this.full(sc, parts); this.fit(b.box, sc, true);
+    this.mode = 'sketch'; this.clear(); const sc = cleanScene(sk.scene), parts = (sk.parts || []).map(clean).filter(Boolean); this.light(sc.time, sc.stage); const b = this.full(sc, parts); this.fit(b.box, sc, true); this.hold();
   }
-  begin(scene) { this.mode = 'live'; this.clear(); const sc = cleanScene(scene); this.light(sc.time, sc.stage); this.base(sc); if (sc.stage === 'avatar') this.stage.add(buildParts(avatarParts().map(clean), this.mats).root); this.liveBox = new THREE.Box3(); this.liveScene = sc; this.frame([0, 1.5, 0], sc.stage === 'avatar' ? 13 : sc.size * 1.9, .6, .3, true); }
+  begin(scene) { this.mode = 'live'; this.clear(); const sc = cleanScene(scene); this.light(sc.time, sc.stage); this.base(sc); if (sc.stage === 'avatar') this.stage.add(buildParts(avatarParts().map(clean), this.mats).root); this.liveBox = new THREE.Box3(); this.liveScene = sc; this.frame([0, 1.5, 0], sc.stage === 'avatar' ? 13 : sc.size * 1.9, .6, .3, true); this.hold(); }
   addPart(o) { // a part drops in while Fern is still talking
     if (this.mode !== 'live') return; const list = [o, ...this.extras([o])], b = buildParts(list, this.mats, { merge: false });
     if (!b.root.children.length) { const g = new Garden(this.U, this.detail * .6), keep = this.garden; this.garden = g; this.props([o]); b.root.add(g.finish()); this.garden = keep; }
-    this.stage.add(b.root); this.pops.push({ g: b.root, t: 0 }); this.moving.push(...b.moving); if (!b.box.isEmpty()) { this.liveBox.union(b.box); this.fit(this.liveBox, this.liveScene); }
+    this.stage.add(b.root); this.moving.push(...b.moving); b.root.visible = false; this.warm().then(() => { b.root.visible = true; if (b.root.parent === this.stage && this.mode === 'live') this.pops.push({ g: b.root, t: 0 }); }); if (!b.box.isEmpty()) { this.liveBox.union(b.box); this.fit(this.liveBox, this.liveScene); }
   }
   fit(box, sc, snap) { let c = new V(0, 1.5, 0), rad = 5; if (box && !box.isEmpty()) { box.getCenter(c); rad = Math.max(2, box.getSize(new V()).length() / 2); } if (sc.stage === 'avatar') { c.set(0, 2.9, 0); rad = Math.max(3.1, Math.min(rad * .72, 9)); } this.frame([c.x, c.y, c.z], Math.min(120, rad / Math.sin(this.cam.fov / 2 * D) * .95 * Math.max(1, .8 / Math.min(1.3, this.cam.aspect))), snap ? .62 : this.goal.yaw, snap ? .24 : this.goal.pitch, snap); }
   setMini(parts) { // the newest sketch stands on the home table as a model
     this.miniParts = parts; if (this.mode !== 'home') return; if (this.mini) { this.mini.traverse(o => o.geometry?.dispose()); this.stage.remove(this.mini); }
     const list = parts.map(clean).filter(Boolean), b = buildParts([...list, ...this.extras(list)], this.mats); if (b.box.isEmpty()) return; const s = b.box.getSize(new V()), k = Math.min(1.75 / Math.max(s.x, s.z), 1.5 / s.y), c = b.box.getCenter(new V());
-    b.root.position.set(-c.x * k, 1.36 - b.box.min.y * k, -c.z * k); b.root.scale.setScalar(k); const g = new THREE.Group(); g.add(b.root); this.mini = g; this.stage.add(g);
+    b.root.position.set(-c.x * k, 1.36 - b.box.min.y * k, -c.z * k); b.root.scale.setScalar(k); const g = new THREE.Group(); g.add(b.root); this.mini = g; this.stage.add(g); if (!this.held) { g.visible = false; this.warm().then(() => { g.visible = true; }); }
   }
   robot(id) {
     const { still, head, eyes, at, face } = robotParts(id), g = new THREE.Group(), body = new THREE.Group(), hd = new THREE.Group(); const mk = l => buildParts(l.map(clean).filter(Boolean), this.mats).root;
@@ -87,10 +115,10 @@ export class World {
     const n = 192, R = this.sceneInfo.stage === 'sea' ? 150 : 96, data = new Uint16Array(n * n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) data[j * n + i] = THREE.DataUtils.toHalfFloat(h((i + .5) / n * 2 * R - R, (j + .5) / n * 2 * R - R));
     this.bed?.dispose(); const bed = this.bed = new THREE.DataTexture(data, n, n, THREE.RedFormat, THREE.HalfFloatType); bed.minFilter = bed.magFilter = THREE.LinearFilter; bed.needsUpdate = true;
     if (!this.water) {
-      const rad = this.phone ? 110 : 170, ang = this.phone ? 160 : 256, pos = [], ix = []; for (let i = 0; i <= rad; i++) { const r = .3 * i + Math.pow(i / rad, 4) * 620; for (let j = 0; j < ang; j++) { const a = j / ang * Math.PI * 2; pos.push(Math.cos(a) * r, 0, Math.sin(a) * r); } } for (let i = 0; i < rad; i++) for (let j = 0; j < ang; j++) { const a = i * ang + j, b = i * ang + (j + 1) % ang; ix.push(a, b, a + ang, b, b + ang, a + ang); }
+      const rad = this.lite ? 80 : this.phone ? 110 : 170, ang = this.lite ? 120 : this.phone ? 160 : 256, pos = [], ix = []; for (let i = 0; i <= rad; i++) { const r = .3 * i + Math.pow(i / rad, 4) * 620; for (let j = 0; j < ang; j++) { const a = j / ang * Math.PI * 2; pos.push(Math.cos(a) * r, 0, Math.sin(a) * r); } } for (let i = 0; i < rad; i++) for (let j = 0; j < ang; j++) { const a = i * ang + j, b = i * ang + (j + 1) % ang; ix.push(a, b, a + ang, b, b + ang, a + ang); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ix);
       this.mirror = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: this.phone ? 0 : 2 }); this.mirrorCam = new THREE.PerspectiveCamera(); this.mirrorM = new THREE.Matrix4();
-      this.water = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { ...this.U, uBed: { value: null }, uBedR: { value: 1 }, uMir: { value: this.mirror.texture }, uMirM: { value: this.mirrorM } },
+      this.water = new THREE.Mesh(g, new THREE.ShaderMaterial({ defines: defs(), transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { ...this.U, uBed: { value: null }, uBedR: { value: 1 }, uMir: { value: this.mirror.texture }, uMirM: { value: this.mirrorM } },
         vertexShader: `uniform float uTime,uWave,uWater,uBedR; uniform sampler2D uBed; uniform mat4 uMirM; varying vec3 vW; varying vec2 vP; varying float vC; varying vec4 vM;\n${GERSTNER}
 void main(){ vec3 p=(modelMatrix*vec4(position,1.)).xyz; vP=p.xz; vec2 b=p.xz/uBedR*.5+.5; float d=uWater-texture2D(uBed,b).r; float r=length(p.xz);
  float amp=uWave*smoothstep(-.1,3.2,d)*exp(-r*.006); vec3 N; vec3 o=sea(p.xz,amp,N); vC=o.y; p+=o; vW=p; vM=uMirM*vec4(p.x,uWater+o.y*.25,p.z,1.); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`,
@@ -100,7 +128,14 @@ void main(){ vec3 view=cameraPosition-vW; float dist=length(view); view/=dist; v
  vec3 N; float amp=uWave*smoothstep(-.1,3.2,d)*exp(-length(vP)*.006); sea(vP,amp,N);
  float e=.05+dist*.0025, r0=rip(vP), k=(.075+uWave*.12)/(1.+dist*.018)/e; N=normalize(N+vec3(-(rip(vP+vec2(e,0.))-r0)*k,0.,-(rip(vP+vec2(0.,e))-r0)*k));
  float nv=max(dot(N,view),.02), F=.02+.98*pow(1.-nv,5.); /* Fresnel: see in from above, mirror at a glance */
- vec3 R=reflect(-view,N); R.y=abs(R.y)+.01; R=normalize(R); vec3 refl=skyBase(R); refl=mix(refl,skyColor(R),step(dist,240.));
+ vec3 R=reflect(-view,N); R.y=abs(R.y)+.01; R=normalize(R); vec3 refl=skyBase(R); 
+#ifdef PHONE
+ if(dist<90.)
+#else
+ if(dist<240.)
+#endif
+ refl=skyColor(R);
+
  vec2 m=vM.xy/vM.w+N.xz*vec2(.55,.35)/(1.+dist*.02); vec4 mi=texture2D(uMir,clamp(m,.002,.998)); refl=mix(refl,mi.rgb/max(mi.a,.01),smoothstep(.1,.9,mi.a));
  float s=max(dot(R,uSun),0.); vec3 spec=uSunCol*(pow(s,900.)*34.+pow(s,140.)*1.3);
  float shore=smoothstep(.5,.0,d+sin(uTime*.9+rip(vP*.6)*7.)*.09), lace=vnoise(vP*5.+uTime*.25)*.6+vnoise(vP*11.-uTime*.3)*.4;
@@ -127,17 +162,17 @@ void main(){ vec3 view=cameraPosition-vW; float dist=length(view); view/=dist; v
   /* ---------- finishing: contact shade, glow, sun shafts, film tone ---------- */
   setupPost() {
     const HF = { type: THREE.HalfFloatType, depthBuffer: false }, t = v => ({ value: v ?? null }); const rt = o => new THREE.WebGLRenderTarget(4, 4, o);
-    this.main = rt({ type: THREE.HalfFloatType, samples: 4 }); this.main.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType); this.ao = rt({ depthBuffer: false }); this.shaft = rt(HF); this.mips = [0, 1, 2, 3, 4].map(() => rt(HF)); this.ups = [0, 1, 2, 3].map(() => rt(HF));
+    this.main = rt({ type: THREE.HalfFloatType, samples: this.phone ? 2 : 4 }); this.main.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType); this.ao = rt({ depthBuffer: false }); this.shaft = rt(HF); this.mips = [0, 1, 2, 3, 4].map(() => rt(HF)); this.ups = [0, 1, 2, 3].map(() => rt(HF));
     const lin = 'uniform float uN,uF; float lin(float z){ return uN*uF/(uF-z*(uF-uN)); }';
     this.pAO = pass(`uniform sampler2D tD; uniform vec2 px; uniform mat4 iP; uniform float uR; ${lin}
-vec3 at(vec2 u){ float z=texture2D(tD,u).r; vec4 p=iP*vec4(vec3(u,z)*2.-1.,1.); return p.xyz/p.w; }
+vec3 at(vec2 u){ float z=textureLod(tD,u,0.).r; vec4 p=iP*vec4(vec3(u,z)*2.-1.,1.); return p.xyz/p.w; }
 void main(){ float z=texture2D(tD,uv0).r; if(z>.99999){ gl_FragColor=vec4(1.); return; } vec3 P=at(uv0); vec3 dx1=at(uv0+vec2(px.x,0.))-P,dx2=P-at(uv0-vec2(px.x,0.)),dy1=at(uv0+vec2(0.,px.y))-P,dy2=P-at(uv0-vec2(0.,px.y));
  vec3 N=normalize(cross(abs(dx1.z)<abs(dx2.z)?dx1:dx2,abs(dy1.z)<abs(dy2.z)?dy1:dy2)); float rad=clamp(uR/-P.z,4.*px.y,.16), o=0., ph=6.2831*fract(52.9829*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
  const int S=12; for(int i=0;i<S;i++){ float f=(float(i)+.5)/float(S),a=ph+f*15.08; vec2 u=uv0+vec2(cos(a)*px.x/px.y,sin(a))*rad*f; vec3 v=at(u)-P; float d=length(v); o+=max(dot(N,v/d)-.09,0.)*smoothstep(1.7,.25,d/max(-P.z*.055,.55)); }
  gl_FragColor=vec4(mix(clamp(1.-o/float(S)*2.1,0.,1.),1.,smoothstep(22.,55.,-P.z))); }`, { tD: t(this.main.depthTexture), px: t(new THREE.Vector2()), iP: t(this.cam.projectionMatrixInverse), uR: t(.9), uN: t(.35), uF: t(900) });
     this.pDown = pass('uniform sampler2D tC; uniform vec2 px; uniform float cut; vec3 s(vec2 o){ return min(texture2D(tC,uv0+o*px).rgb,vec3(14.)); } void main(){ vec3 c=s(vec2(0.))*.25+(s(vec2(1.,1.))+s(vec2(-1.,1.))+s(vec2(1.,-1.))+s(vec2(-1.,-1.)))*.125+(s(vec2(2.,0.))+s(vec2(-2.,0.))+s(vec2(0.,2.))+s(vec2(0.,-2.)))*.0625; float l=max(c.r,max(c.g,c.b)); c*=mix(1.,smoothstep(1.15,3.,l),cut); gl_FragColor=vec4(c,1.); }', { tC: t(), px: t(new THREE.Vector2()), cut: t(0) });
     this.pUp = pass('uniform sampler2D tC,tB; uniform vec2 px; void main(){ vec3 c=vec3(0.); for(int i=-1;i<2;i++) for(int j=-1;j<2;j++){ float w=(2.-abs(float(i)))*(2.-abs(float(j)))/16.; c+=texture2D(tC,uv0+vec2(i,j)*px).rgb*w; } gl_FragColor=vec4(texture2D(tB,uv0).rgb+c*.92,1.); }', { tC: t(), tB: t(), px: t(new THREE.Vector2()) });
-    this.pShaft = pass('uniform sampler2D tC,tD; uniform vec2 sun; uniform float on; void main(){ vec2 st=(sun-uv0)/30.,u=uv0; float j=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.067,.0058)))); u+=st*j; vec3 s=vec3(0.); float w=1.; for(int i=0;i<30;i++){ float sky=step(.99999,texture2D(tD,u).r); float g=exp(-dot(u-sun,u-sun)*9.); s+=min(texture2D(tC,u).rgb,vec3(4.))*sky*g*w; w*=.955; u+=st; } gl_FragColor=vec4(s/30.*on,1.); }', { tC: t(this.main.texture), tD: t(this.main.depthTexture), sun: t(new THREE.Vector2()), on: t(0) });
+    this.pShaft = pass('uniform sampler2D tC,tD; uniform vec2 sun; uniform float on; void main(){ vec2 st=(sun-uv0)/30.,u=uv0; float j=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.067,.0058)))); u+=st*j; vec3 s=vec3(0.); float w=1.; for(int i=0;i<30;i++){ float sky=step(.99999,textureLod(tD,u,0.).r); float g=exp(-dot(u-sun,u-sun)*9.); s+=min(textureLod(tC,u,0.).rgb,vec3(4.))*sky*g*w; w*=.955; u+=st; } gl_FragColor=vec4(s/30.*on,1.); }', { tC: t(this.main.texture), tD: t(this.main.depthTexture), sun: t(new THREE.Vector2()), on: t(0) });
     this.pEnd = pass(`uniform sampler2D tC,tA,tB,tS; uniform vec2 px; uniform float uExp,uT,uNi; vec3 aces(vec3 v){ mat3 a=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777),b=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602); v=a*v; v=(v*(v+.0245786)-.000090537)/(v*(.983729*v+.432951)+.238081); return clamp(b*v,0.,1.); }
 void main(){ vec3 c=texture2D(tC,uv0).rgb; float ao=0.; for(int i=0;i<2;i++) for(int j=0;j<2;j++) ao+=texture2D(tA,uv0+(vec2(i,j)*2.-1.)*px*1.5).r; ao*=.25; float l=dot(c,vec3(.3,.6,.1)); c*=mix(vec3(ao)*mix(vec3(.92,.96,1.06),vec3(1.),ao),vec3(1.),smoothstep(.9,3.,l));
  c+=texture2D(tB,uv0).rgb*mix(.075,.11,uNi)+texture2D(tS,uv0).rgb*.55; c*=uExp*1.7; c=aces(c); float g=dot(c,vec3(.2126,.7152,.0722)); c=mix(vec3(g),c,1.1); c=mix(c,c*c*(3.-2.*c),.16);
@@ -149,7 +184,7 @@ void main(){ vec3 c=texture2D(tC,uv0).rgb; float ao=0.; for(int i=0;i<2;i++) for
     this.r.setPixelRatio(dpr); this.r.setSize(w, h, false); const W = Math.round(w * dpr), H = Math.round(h * dpr); this.main.setSize(W, H); this.ao.setSize(W >> 1, H >> 1); this.shaft.setSize(W >> 2, H >> 2); this.mips.forEach((m, i) => m.setSize(Math.max(2, W >> i + 1), Math.max(2, H >> i + 1))); this.ups.forEach((m, i) => m.setSize(Math.max(2, W >> i + 1), Math.max(2, H >> i + 1))); this.mirror?.setSize(W * (this.phone ? .4 : .5) | 0, H * (this.phone ? .4 : .5) | 0); this.size = [W, H];
   }
   /* ---------- camera ---------- */
-  frame(at, dist, yaw, pitch, snap) { Object.assign(this.goal, { dist, yaw, pitch }); this.goal.at.set(...at); if (snap) { Object.assign(this.view, { dist: dist * 1.12, yaw: yaw - .16, pitch }); this.view.at.copy(this.goal.at); } this.lastTouch = 0; }
+  frame(at, dist, yaw, pitch, snap) { Object.assign(this.goal, { dist, yaw, pitch }); this.goal.at.set(...at); if (snap) { Object.assign(this.view, { dist: dist * 1.12, yaw: yaw + .14, pitch }); this.view.at.copy(this.goal.at); } this.lastTouch = 0; }
   input() {
     const c = this.canvas, on = new Map(); let gap = 0, moved = 0, start = 0; c.style.touchAction = 'none';
     c.addEventListener('pointerdown', e => { on.set(e.pointerId, [e.clientX, e.clientY]); try { c.setPointerCapture(e.pointerId); } catch {} moved = 0; start = performance.now(); gap = 0; });
@@ -166,20 +201,33 @@ void main(){ vec3 c=texture2D(tC,uv0).rgb; float ao=0.; for(int i=0;i<2;i++) for
     this.resize(); if (!this.still) this.t += dt; const t = this.t, U = this.U, v = this.view, g = this.goal, k = this.still ? 1 : 1 - Math.exp(-dt * 5); U.uTime.value = t;
     if (!this.still && performance.now() - this.lastTouch > 4000) { if (this.mode === 'home') g.yaw += Math.sin(t * .12) * dt * .012; else g.yaw += dt * .05; }
     v.yaw += (g.yaw - v.yaw) * k; v.pitch += (g.pitch - v.pitch) * k; v.dist += (g.dist - v.dist) * k; v.at.lerp(g.at, k); for (const q of ['r', 'b']) this.insetNow[q] += (this.inset[q] - this.insetNow[q]) * k;
-    const c = this.cam, asp = this.w / this.h0, fw = this.w - this.insetNow.r, fh = this.h0 - this.insetNow.b, tall = Math.max(1, .92 / (fw / fh)); let d = v.dist * (this.mode === 'home' ? Math.min(1.75, tall) : tall ** .5) * Math.min(1.7, Math.sqrt(this.h0 / Math.max(fh, 1)));
+    const c = this.cam, asp = this.w / this.h0, fw = this.w - this.insetNow.r, fh = this.h0 - this.insetNow.b, tall = Math.max(1, .92 / (fw / fh)); let d = v.dist * (this.mode === 'home' ? Math.min(1.95, tall) : tall ** .5) * Math.min(1.7, Math.sqrt(this.h0 / Math.max(fh, 1)));
     c.aspect = asp; c.position.set(v.at.x + Math.sin(v.yaw) * Math.cos(v.pitch) * d, v.at.y + Math.sin(v.pitch) * d, v.at.z + Math.cos(v.yaw) * Math.cos(v.pitch) * d); const floor = Math.max(this.h ? this.h(c.position.x, c.position.z) : -99, U.uWater.value) + .5; c.position.y = Math.max(c.position.y, floor); c.lookAt(v.at);
     c.setViewOffset(this.w, this.h0, this.insetNow.r / 2, this.insetNow.b / 2, this.w, this.h0); c.updateProjectionMatrix(); c.updateMatrixWorld(); this.sky.position.copy(c.position);
     move(this.moving, t); if (this.mini) this.mini.rotation.y = t * .35; for (const p of this.pops) { p.t = Math.min(1, p.t + dt * 2.4); const e = 1 - Math.pow(1 - p.t, 3) * Math.cos(p.t * 7); p.g.position.y = (1 - Math.min(1, p.t * 1.6)) * 1.6; p.g.scale.setScalar(Math.max(.01, Math.min(1.06, e))); } this.pops = this.pops.filter(p => p.t < 1 || (p.g.position.y = 0, p.g.scale.setScalar(1), 0));
     for (const b of Object.values(this.bots)) { const s = t + b.ph, busy = b.mood === 'think', talk = b.mood === 'talk'; b.body.position.y = .32 + Math.sin(s * (busy ? 3.2 : 1.5)) * .07; b.hd.rotation.z = Math.sin(s * .7) * .05 + (busy ? Math.sin(s * 2.2) * .1 : 0); const want = Math.atan2(c.position.x - b.g.position.x, c.position.z - b.g.position.z) - b.face, y = Math.max(-.9, Math.min(.9, Math.atan2(Math.sin(want), Math.cos(want)))); b.yaw += (y - b.yaw) * Math.min(1, dt * 2.5); b.hd.rotation.y = b.yaw * .85; b.body.rotation.y = b.yaw * .35; b.hd.rotation.x = talk ? Math.sin(s * 9) * .04 : 0; const bl = s * .31 % 1; b.ey.scale.y = bl > .965 ? .12 : talk ? .85 + .15 * Math.sin(s * 14) : 1; }
-    const r = this.r; this.n = (this.n || 0) + 1; r.shadowMap.needsUpdate = false; if (this.water?.visible && !(this.phone && this.n % 2 && this.n > 4)) this.drawMirror(); r.shadowMap.needsUpdate = this.n < 4 || this.still || this.n % (this.phone ? 3 : 2) === 0; // shadows and mirror may lag a frame, eyes don't notice
+    const r = this.r; this.n = (this.n || 0) + 1; r.shadowMap.needsUpdate = false; const rare = this.n < 5 || this.still; if (this.water?.visible && (rare || this.n % (this.saver > 1 ? 4 : this.phone ? 2 : 1) === 0)) this.drawMirror(); r.shadowMap.needsUpdate = rare || this.n % (this.saver > 1 ? 12 : this.phone ? 4 : 2) === 0; // shadows and mirror may lag a frame, eyes don't notice
     r.setRenderTarget(this.main); r.setClearColor(0, 1); r.clear(); r.render(this.scene, c);
-    const [W, H] = this.size, u = this.pAO.uniforms; u.px.value.set(2 / W, 2 / H); this.run(this.pAO, this.ao);
+    const [W, H] = this.size, u = this.pAO.uniforms; u.px.value.set(2 / W, 2 / H); if (!this.saver) this.run(this.pAO, this.ao); else if (this.aoOff !== this.saver + this.dpr) { this.aoOff = this.saver + this.dpr; r.setRenderTarget(this.ao); r.setClearColor('#fff', 1); r.clear(); }
     let src = this.main.texture, w = W, h = H; this.pDown.uniforms.cut.value = 1; for (const m of this.mips) { this.pDown.uniforms.tC.value = src; this.pDown.uniforms.px.value.set(1 / w, 1 / h); this.run(this.pDown, m); this.pDown.uniforms.cut.value = 0; src = m.texture; w = m.width; h = m.height; }
     for (let i = 3; i >= 0; i--) { const q = this.pUp.uniforms; q.tC.value = i === 3 ? this.mips[4].texture : this.ups[i + 1].texture; q.tB.value = this.mips[i].texture; q.px.value.set(1 / this.mips[i + 1].width, 1 / this.mips[i + 1].height); this.run(this.pUp, this.ups[i]); }
-    const sp = U.uSun.value.clone().multiplyScalar(500).add(c.position).project(c), facing = U.uSun.value.dot(c.getWorldDirection(new V())); this.pShaft.uniforms.sun.value.set(sp.x * .5 + .5, sp.y * .5 + .5); this.pShaft.uniforms.on.value = facing > .2 ? Math.min(1, (facing - .2) * 3) * (1 - U.uNight.value * .7) : 0; this.run(this.pShaft, this.shaft);
+    const sp = U.uSun.value.clone().multiplyScalar(500).add(c.position).project(c), facing = U.uSun.value.dot(c.getWorldDirection(new V())); this.pShaft.uniforms.sun.value.set(sp.x * .5 + .5, sp.y * .5 + .5); const glow = this.pShaft.uniforms.on.value = facing > .2 && !this.saver ? Math.min(1, (facing - .2) * 3) * (1 - U.uNight.value * .7) : 0; if (glow || this.glow || rare) this.run(this.pShaft, this.shaft); this.glow = glow;
     const e = this.pEnd.uniforms; e.tB.value = this.ups[0].texture; e.px.value.set(1 / W, 1 / H); e.uExp.value = this.L.exp; e.uT.value = this.still ? 0 : t % 7; e.uNi.value = U.uNight.value; this.run(this.pEnd, null);
   }
-  start() { let last = performance.now(), slow = 0, fast = 0, prev = 0; const loop = now => { this.raf = requestAnimationFrame(loop); if (document.hidden || this.paused) { last = now; return; } if (this.lazy && now - prev < 30) return; const dt = Math.min(.1, (now - last) / 1000); if (this.still && !this.dirty && this.w === this.canvas.clientWidth && now - prev < 400) return; prev = now; last = now; this.render(dt); this.dirty = 0;
-      if (!this.lazy && !this.still) { if (dt > .026) { fast = 0; if (++slow > 24 && this.scale > .5) { this.scale = Math.max(.5, this.scale * .87); slow = 0; } } else { slow = Math.max(0, slow - 1); if (dt < .0175 && ++fast > 600 && this.scale < 1) { this.scale = Math.min(1, this.scale * 1.08); fast = 0; } } } }; this.raf = requestAnimationFrame(loop); }
+  start() {
+    let last = performance.now(), avg = 16, n = 0, good = 0, tried = null; const born = last, floor = this.lite ? .4 : .5; // watches the real frame rate and gives up detail before smoothness
+    const tune = ms => {
+      avg += (ms - avg) * .08; if (++n < 40) return; if (this.capped) { if (avg < 42) return; this.capped = false; }
+      if (avg > 23) {
+        if (tried && avg > tried.avg * .93 && avg < 36 && ++tried.miss > 1) { this.scale = tried.scale; this.saver = tried.saver; this.capped = true; n = 0; return; } // battery saver holds the screen at 30: less detail would not help
+        tried ||= { avg, scale: this.scale, saver: this.saver, miss: 0 }; if (this.scale > floor) this.scale = Math.max(floor, this.scale * (avg > 45 ? .7 : .85)); else if (this.saver < 2) this.saver++; n = 0; good = 0;
+      } else { tried = null; if (avg < 17.6 && ++good > 900 && this.scale < this.top) { this.scale = Math.min(this.top, this.scale * 1.08); good = n = 0; } }
+    };
+    this.top = this.scale; const loop = now => {
+      this.raf = requestAnimationFrame(loop); if (document.hidden || this.paused || this.held || this.lost) { last = now; n = 0; return; }
+      const slow = this.lazy || (this.phone && this.mode !== 'live' && now - Math.max(this.lastTouch, born) > 20000); if (slow && now - last < 30) return; // nobody is touching it: spare the battery
+      if (this.still && !this.dirty && this.w === this.canvas.clientWidth && now - last < 400) return; const ms = now - last; last = now; this.render(Math.min(.1, ms / 1000)); this.dirty = 0; if (!slow && !this.still) tune(Math.min(ms, 200)); else n = 0;
+    }; this.raf = requestAnimationFrame(loop);
+  }
   shot(w = 480, h = 300, type = 'image/jpeg', q = .72) { const keep = this.insetNow, goal = this.inset; this.insetNow = { r: 0, b: 0 }; this.inset = { r: 0, b: 0 }; this.render(0); this.insetNow = keep; this.inset = goal; const c = document.createElement('canvas'); c.width = w; c.height = h; const W = this.canvas.width, H = this.canvas.height, k = Math.max(w / W, h / H), sw = w / k, sh = h / k; c.getContext('2d').drawImage(this.canvas, (W - sw) / 2, (H - sh) / 2, sw, sh, 0, 0, w, h); return c.toDataURL(type, q); }
 }

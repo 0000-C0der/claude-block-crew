@@ -1,4 +1,6 @@
 /* Shared shader code: noise, domain warping, sky, Gerstner waves, water light. */
+/* Phones get the PHONE versions below: the same look from far fewer sums per pixel. */
+export const tier = { phone: false }, defs = () => tier.phone ? { PHONE: '' } : {};
 export const COMMON = /* glsl */`
 uniform float uTime, uFog, uWater, uCaust, uNight, uCloud, uWave;
 uniform vec3 uSun, uSunCol, uZenith, uHorizon, uAbsorb, uScatter, uFloor;
@@ -7,7 +9,11 @@ float vnoise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*f*(f*(f*6.-15.)+10.);
   return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y); }
 float fbm(vec2 p){ float a=.5,s=0.; mat2 m=mat2(1.6,1.2,-1.2,1.6); for(int i=0;i<4;i++){ s+=a*vnoise(p); p=m*p; a*=.5; } return s; }
 /* domain warping: noise that is bent by more noise */
+#ifdef PHONE
+float warp(vec2 p,float t){ vec2 q=vec2(vnoise(p*1.7+t*.05),vnoise(p*1.7+vec2(5.2,1.3)-t*.04)); p+=1.9*q; float s=.5*vnoise(p); p=mat2(1.6,1.2,-1.2,1.6)*p; s+=.27*vnoise(p); p=mat2(1.6,1.2,-1.2,1.6)*p; return s+.17*vnoise(p); }
+#else
 float warp(vec2 p,float t){ vec2 q=vec2(fbm(p+t*.05),fbm(p+vec2(5.2,1.3)-t*.04)); return fbm(p+2.2*q); }
+#endif
 vec3 skyBase(vec3 d){
   float h=max(d.y,0.); float s=max(dot(d,uSun),0.);
   vec3 c=mix(uHorizon,uZenith,1.-exp(-h*3.4));
@@ -17,7 +23,11 @@ vec3 skyColor(vec3 d){
   vec3 c=skyBase(d); float s=max(dot(d,uSun),0.);
   if(d.y>.015){
     vec2 p=d.xz/(d.y+.16)*.75+uTime*.0035;
-    float n=warp(p,uTime*.25), dens=smoothstep(1.-uCloud,1.22-uCloud*.6,n);
+    float n=warp(p,uTime*.25);
+#ifdef PHONE
+ n=(n-.47)*1.55+.56;
+#endif
+ float dens=smoothstep(1.-uCloud,1.22-uCloud*.6,n);
     float lit=clamp((n-warp(p+uSun.xz*.16,uTime*.25))*3.+.6,0.,1.);
     vec3 cl=mix(mix(uHorizon,uZenith,.35)*.95,uSunCol*.30+uHorizon*.62,lit)+uSunCol*pow(s,12.)*.16;
     c=mix(c,cl,dens*smoothstep(.015,.2,d.y)*.9);
@@ -29,7 +39,11 @@ vec3 skyColor(vec3 d){
 float caustic(vec2 p){ float t=uTime*.55+20.; vec2 q=mod(p*1.25,6.28318)-250.,i=q; float c=1.;
   for(int n=0;n<4;n++){ float k=t*(1.-3.5/float(n+1)); i=q+vec2(cos(k-i.x)+sin(k+i.y),sin(k-i.y)+cos(k+i.x)); c+=1./length(vec2(q.x/(sin(i.x+k)/.005),q.y/(cos(i.y+k)/.005))); }
   c=1.17-pow(c/4.,1.4); return min(pow(abs(c),8.),3.); }
-vec3 causticRGB(vec2 p){ p+=.35*vec2(vnoise(p*.6+uTime*.1),vnoise(p*.6-uTime*.12)); return vec3(caustic(p),caustic(p+.035),caustic(p+.07)); }
+vec3 causticRGB(vec2 p){ p+=.35*vec2(vnoise(p*.6+uTime*.1),vnoise(p*.6-uTime*.12));
+#ifdef PHONE
+ return vec3(caustic(p));
+#endif
+ return vec3(caustic(p),caustic(p+.035),caustic(p+.07)); }
 vec3 atmos(vec3 c,vec3 w){
   vec3 v=w-cameraPosition; float dist=length(v); vec3 d=v/dist;
   if(w.y<uWater&&cameraPosition.y>uWater){ /* depth absorption: red dies first, blue last */
