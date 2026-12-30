@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lagoon Studio</title>
+<meta name="claude:search" content="A shared studio for two people making a Roblox game or avatar add-ons. Chat with two robot agents, one that plans and one that builds 3D sketches live, leave notes for each other, and copy sketches into Roblox Studio. It looks like a bright white deck on a tropical lagoon with plants, waves and reflections. Also: game design workspace, 3D builder, team chat, notice board.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b8c9e">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-view="home">
+<canvas id="view" aria-label="3D lagoon with a studio deck and two robots, Sol and Fern"></canvas>
+<div id="tags"><button class="tag" id="tag-sol" data-go="sol"><b>Sol</b><span>Plans the game</span></button><button class="tag" id="tag-fern" data-go="fern"><b>Fern</b><span>Builds in 3D</span></button></div>
+<header>
+  <h1><button id="brand" data-go="home">Lagoon Studio</button></h1>
+  <div id="here" aria-live="polite"></div>
+  <claude-share></claude-share>
+  <button class="round" id="open-me" data-go="you" aria-label="Your name and settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.7"/><path d="M4.8 19.5c1-3.7 3.8-5.4 7.2-5.4s6.2 1.7 7.2 5.4"/></svg></button>
+</header>
+<section id="sketchbar" hidden>
+  <div><h2 id="sk-name"></h2><p id="sk-info"></p></div>
+  <button id="sk-change">Change it</button><button id="sk-copy" class="main">Copy for Roblox</button><button id="sk-save" hidden>Save 3D file</button><button id="sk-close" class="round" aria-label="Close sketch"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</section>
+<main id="panel" aria-live="off">
+  <div class="top"><i id="face"></i><div><h2 id="title"></h2><p id="sub"></p></div><button class="round" id="shut" data-go="home" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div id="p-chat" class="pane"><button id="older" hidden>Show older messages</button><div id="log" role="log"></div></div>
+  <form id="ask"><div id="chips"></div><div class="row"><textarea id="say" rows="1" maxlength="4000" aria-label="Message"></textarea><button class="send" id="send" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/></svg></button></div></form>
+  <div id="p-notes" class="pane"><form id="note-form"><textarea id="note-new" rows="2" maxlength="2000" placeholder="Leave a note for your brother" aria-label="New note"></textarea><button class="main" id="note-add">Leave note</button></form><div id="board"></div></div>
+  <div id="p-sketches" class="pane"><div id="gallery"></div></div>
+  <div id="p-you" class="pane">
+    <form id="me-form"><label for="me-name">What should everyone call you?</label><div class="row"><input id="me-name" maxlength="24" autocomplete="off" placeholder="Your nickname"><button class="main" id="me-save">Save</button></div><fieldset id="me-colors"><legend>Your colour</legend></fieldset></form>
+    <label for="set-light">Light at the lagoon</label><select id="set-light"><option value="auto">Follows your clock</option><option value="morning">Morning</option><option value="noon">Noon</option><option value="sunset">Sunset</option><option value="night">Night</option></select>
+    <label for="set-look">Graphics</label><select id="set-look"><option value="auto">Best this device can do</option><option value="low">Save battery</option></select>
+    <h3>Bring your brother in</h3><p>Tap Share at the top, invite their email address and choose Editor. They open the link signed in to their own Claude account. Editors can write in the chats and notes.</p>
+    <h3>Put it on your home screen</h3><p>iPhone or iPad: open the link in Safari, tap Share, then Add to Home Screen. Android: open it in Chrome, tap the three dots, then Add to Home screen.</p>
+  </div>
+</main>
+<nav id="dock" aria-label="Rooms"></nav>
+<div id="toast" role="status"></div>
+<div id="load"><b>Lagoon Studio</b><span id="load-text">Filling the lagoon</span></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
