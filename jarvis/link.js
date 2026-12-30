@@ -42,3 +42,32 @@ if(window.IN)(()=>{
   const all=n=>{if(n.nodeType===3)return one(n);if(n.nodeType!==1||/^(SCRIPT|STYLE)$/.test(n.nodeName))return;const w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT),l=[];while(w.nextNode())l.push(w.currentNode);l.forEach(one);};
   addEventListener('DOMContentLoaded',()=>{all(document.body);new MutationObserver(ms=>{for(const m of ms)m.type==='characterData'?one(m.target):m.addedNodes.forEach(all);}).observe(document.body,{childList:true,subtree:true,characterData:true});});
 })();
+
+/* minimal pages: every window that is not needed at a glance is one line with its key fact; a tap opens it, and what was opened stays open */
+if(window.IN)addEventListener('DOMContentLoaded',()=>{
+  const home=/home\.html$/.test(location.pathname),K='jarvis-rows-'+(home?'home':'crew'),q=s=>document.querySelector(s);
+  const usd=v=>'$'+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}),mon=v=>(v>=.005?'+':v<=-.005?'−':'')+usd(v),nx=s=>(s.teams||[]).filter(t=>t.t>Date.now()).sort((a,b)=>a.t-b.t)[0];
+  const ROWS=home?[['#crew','Agents',s=>s.jobs.length?[s.jobs.length+' need'+(s.jobs.length>1?'':'s')+' your OK',1]:s.running?s.running+' working':'ready'],
+    ['#cal','Calendar',s=>{const e=(s.events||[]).find(e=>e.d||e.all||e.b>Date.now());return e?`${e.d?'Tomorrow':e.all?'Today':e.time.split(' ')[0]} · ${e.title}`:s.events?'nothing soon':''}],
+    ['#home','Household',s=>s.house.length?[s.house.length+' to look at',1]:''],['.shipwin','Factory line',,1],['.bank','Day in numbers',,1],
+    ['#todos','To-dos',s=>{const l=s.todos.filter(t=>t.late||t.now).length;return l?[l+' due now',1]:s.todos.length?s.todos.length+' open':s.ready?'all done':''}],
+    ['#mail','Mail',s=>s.mails?s.mails.length?s.mails.length+' for you':'nothing new':''],['#newsw','News',s=>s.news?s.news.items.length+' stories':''],['#briefw','Morning brief',s=>s.brief?'ready':'',1],['.hole','Agents\' pool',,1],['#agent','Chat with one agent',,1]]
+   :[['.shipwin','The ship',,1],['#bank','Account',s=>s.mine?`${usd(s.bal)} · ${mon(s.day)} today`:''],
+    ['#props','Signals',s=>s.ask.length?[s.ask.length+' waiting for your OK',1]:s.teams.some(t=>t.on)?s.teams.filter(t=>t.on).map(t=>t.name).join(', ')+' in a trade':nx(s)?`${nx(s).name} next, ${nx(s).next}`:''],
+    ['#wkd','Bitcoin team',s=>s.btc?usd(s.btc):'',1],['#lab','Strategy tests',,1],['#alltr','All trades',s=>{const a=bankStats(),b=bankStats('tokyo'),d=a.done.length+b.done.length;return d?`${a.win.length+b.win.length} of ${d} won`:'';}],
+    ['#desks','Teams',s=>s.teams.length+' teams'],['.chartwin','Gold chart',s=>s.gold?usd(s.gold):''],['#out','Likely outcome',,1],['.hole','Agents',,1],['#agent','Chat with one agent',,1]];
+  let open={};try{open=JSON.parse(localStorage.getItem(K)||'{}')||{};}catch(_){}
+  const L=[];
+  for(const [sel,name,say,rare] of ROWS){const e=q('.wrap '+sel);if(!e)continue;const b=document.createElement('button');b.type='button';b.className='mx';b.innerHTML='<span></span><small></small><i aria-hidden="true"></i>';b.firstChild.textContent=name;
+    const o={e,b,sel,say,set(v,keep){open[sel]=v?1:0;b.setAttribute('aria-expanded',!!v);e.toggleAttribute('data-shut',!v);if(keep)try{localStorage.setItem(K,JSON.stringify(open));}catch(_){}if(v&&keep)dispatchEvent(new Event('resize'));}};
+    e.dataset.mx='';if(rare)e.dataset.rare=b.dataset.rare='';e.before(b);b.onclick=()=>o.set(e.hasAttribute('data-shut'),true);o.set(!!open[sel]);L.push(o);}
+  /* the rarely used rows sit behind one last row */
+  const all=document.createElement('button');all.type='button';all.className='mx mxall';all.innerHTML='<span></span><small></small><i aria-hidden="true"></i>';
+  const more=(v,keep)=>{open.more=v?1:0;document.body.classList.toggle('mx-all',!!v);all.setAttribute('aria-expanded',!!v);all.firstChild.textContent=v?'Less':'More';if(keep)try{localStorage.setItem(K,JSON.stringify(open));}catch(_){}};
+  all.onclick=()=>more(!open.more,true);q('.wrap').append(all);more(open.more);
+  const line=()=>L.forEach(o=>{o.b.style.order=getComputedStyle(o.e).order;o.b.hidden=o.e.hidden;}); // on the phone the sheet reorders some windows
+  /* a link or button that leads into a closed window opens it first */
+  const go=Element.prototype.scrollIntoView;Element.prototype.scrollIntoView=function(a){const o=L.find(o=>o.e.contains(this));if(o){if('rare' in o.e.dataset&&!open.more)more(1,true);if(o.e.hasAttribute('data-shut'))o.set(true,true);if(o.e===this)return go.call(o.b,a);}return go.call(this,a);};
+  const tell=()=>{if(window.RESTING||document.hidden)return;line();let s;try{s=window.JVS();}catch(_){return;}for(const o of L){if(!o.say)continue;let t='';try{t=o.say(s)||'';}catch(_){}const w=Array.isArray(t),m=o.b.children[1],x=w?t[0]:t;if(m.textContent!==x)m.textContent=x;m.className=w?'w':'';}};
+  line();addEventListener('resize',line);setInterval(tell,1500);setTimeout(tell,300);
+});

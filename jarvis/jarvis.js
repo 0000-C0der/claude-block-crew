@@ -59,7 +59,7 @@ function frame(d,side){const w=d.clientWidth,h=d.clientHeight,k=14,o=.5,s=d.quer
  else{a.setAttribute('d',`M${k} ${o}H${w-o}V${h-k}L${w-k} ${h-o}H${o}V${k}Z`);b.setAttribute('d',`M${w-1} 34V${o+1}H${w-52}M70 ${o+1}H${k}L1 ${k}V${k+20}`);}}
 const put=(k,h,hide)=>{const p=el[k];p.d.hidden=!!hide;if(h!==p.x){p.x=h;p.b.innerHTML=h;}};
 const none=t=>`<p class="none">${esc(t)}</p>`;
-const lim=()=>innerWidth<1000?6:innerHeight<760?3:innerHeight<900?4:5;
+const lim=()=>innerWidth<1000?5:3;
 let gone=new Set();
 function drawL(){const n=lim();
  if(!H){for(const k of ['today','todos','mail','news'])put(k,none('Connecting…'));return;}
@@ -89,19 +89,22 @@ const lev=t=>{const w=worth(t),l=w&&risk(t,w);return `<div class="lv4"><span><sm
 const G=t=>{const p=x=>Math.max(0,Math.min(1,(x-t.stop)/(t.target-t.stop)));return t.target&&t.px!=null?{e:p(t.entry),x:p(t.px)}:null;};
 const gx=(g,at)=>{const x=at==null?g.x:at;return [`translateX(${Math.min(g.e,x)*100}%) scaleX(${Math.abs(x-g.e)})`,`translateX(${g.e*100}%)`,`translateX(${x*100}%)`];};
 const feed=t=>t.feed&&t.feed.live?'Price live, updates every minute':t.feed&&t.feed.at?`Price from ${clock(t.feed.at)}`:'';
-const card=(t,start)=>{const g=G(t),m=g&&gx(g,start?g.e:null);return `<div class="ph"><em class="${t.side==='short'?'sell':''}">${t.side==='short'?'SELL':'BUY'}</em><span>${asset(t)} ${esc(t.size)} · ${esc(t.team)}${t.at?' · since '+clock(t.at*1000):''}</span></div>
+const graph=t=>'<div class="tgr"></div>';
+const card=(t,start,g2)=>{const g=G(t),m=g&&gx(g,start?g.e:null);return `<div class="ph"><em class="${t.side==='short'?'sell':''}">${t.side==='short'?'SELL':'BUY'}</em><span>${asset(t)} ${esc(t.size)} · ${esc(t.team)}${t.at?' · since '+clock(t.at*1000):''}</span></div>
  <div class="fig"><strong class="pl ${cl(t.pnl)}">${money(t.pnl)}</strong><div class="nowp"><small>Price now</small><b>${t.px!=null?usd(t.px):'–'}</b></div></div>
- ${g?`<div class="gauge"><i class="${g.x<g.e?'n':''}" style="transform:${m[0]}"></i><u style="transform:${m[1]}"></u><b style="transform:${m[2]}"></b></div>`:''}
+ ${g2?graph(t):g?`<div class="gauge"><i class="${g.x<g.e?'n':''}" style="transform:${m[0]}"></i><u style="transform:${m[1]}"></u><b style="transform:${m[2]}"></b></div>`:''}
  ${lev(t)}<div class="src">${feed(t)}</div>`;};
 function slide(e,t){const g=G(t),q=e.querySelector('.gauge');if(!g||!q)return;const m=gx(g),[i,u,b]=q.children;i.className=g.x<g.e?'n':'';i.style.transform=m[0];u.style.transform=m[1];b.style.transform=m[2];}
 const nextTeam=()=>[...C.teams].filter(t=>isFinite(t.t)&&t.t>Date.now()).sort((a,b)=>a.t-b.t)[0];
 function lastLine(){const l=C.last[0];return l?`${l.team} ${l.side==='short'?'sell':'buy'}, ${l.how}${l.at?' at '+clock(l.at*1000):''}`:'';}
 let posKey='';
+/* the open trade as a graph, drawn by the trading app: candles, entry, take profit, stop loss and the price now */
+function plot(e,t){const b=e.querySelector('.tgr'),w=b&&b.clientWidth;if(!w)return;const h=slim.matches?190:innerHeight<900?140:170;let s='';try{s=win('crew').JVSVG(t.id,w,h);}catch(_){}if(s&&b.dataset.k!==s){b.dataset.k=s;b.innerHTML=s;}}
 function drawPos(op,tot){document.body.toggleAttribute('data-open',!!op.length);el.pos.t.innerHTML=op.length>1?`${op.length} active trades <b class="${cl(tot)}">${money(tot)}</b>`:'Active trade';
  if(!op.length){posKey='';const l=C.last[0],n=nextTeam();return put('pos',C.mine?`<p class="none">No trade is open right now.</p>${l?`<div class="row"><span class="t">Last</span><span class="m">${esc(lastLine())}</span><small class="${cl(l.pnl)}">${money(l.pnl)}</small></div>`:''}${n?`<div class="row"><span class="t">Next</span><span class="m">${esc(n.name)} team</span><small>${esc(n.next)}</small></div>`:''}`:none('Loading your trades…'));}
  const l=op.slice(0,3),k=l.map(t=>[t.id,t.stop,t.target,t.entry,!!G(t),!!worth(t)].join()).join('|');
- if(k!==posKey){posKey=k;put('pos',l.map(t=>`<button type="button" class="pos" data-go="crew" data-id="live">${card(t)}</button>`).join(''));el.pos.b.querySelectorAll('.pos').forEach((e,i)=>{rolling.set(e.querySelector('.pl'),l[i].pnl);rolling.set(e.querySelector('.nowp b'),l[i].px);});return;}
- el.pos.b.querySelectorAll('.pos').forEach((e,i)=>{const t=l[i],p=e.querySelector('.pl');p.className='pl '+cl(t.pnl);roll(p,t.pnl,money);roll(e.querySelector('.nowp b'),t.px,usd);slide(e,t);const s=e.querySelector('.src'),f=feed(t);if(s.textContent!==f)s.textContent=f;});}
+ if(k!==posKey){posKey=k;put('pos',l.map(t=>`<button type="button" class="pos" data-go="crew" data-id="live">${card(t,false,true)}</button>`).join(''));el.pos.b.querySelectorAll('.pos').forEach((e,i)=>{rolling.set(e.querySelector('.pl'),l[i].pnl);rolling.set(e.querySelector('.nowp b'),l[i].px);plot(e,l[i]);});return;}
+ el.pos.b.querySelectorAll('.pos').forEach((e,i)=>{const t=l[i],p=e.querySelector('.pl');p.className='pl '+cl(t.pnl);roll(p,t.pnl,money);roll(e.querySelector('.nowp b'),t.px,usd);plot(e,t);const s=e.querySelector('.src'),f=feed(t);if(s.textContent!==f)s.textContent=f;});}
 function drawR(){if(!C){for(const k of ['bank','teams','chart'])put(k,none('Connecting…'));return put('pos',none('Connecting…'));}
  const op=C.open,tot=op.reduce((a,t)=>a+t.pnl,0);
  put('bank',C.mine?`<div class="fig"><strong>${usd(C.bal)}</strong><span class="${cl(C.day)}">${money(C.day)} today</span></div><svg id="curve" aria-hidden="true"></svg><div class="ends"><span>${C.done} trades, ${C.done?Math.round(C.won/C.done*100):0}% won</span><span>Tokyo ${usd(C.tokyo)}</span></div>${(C.today||[]).length&&(slim.matches||innerHeight>=950)?`<div class="dayt" aria-label="Finished today">${C.today.slice(-4).map(t=>`<span><small>${t.at?clock(t.at*1000):''} ${esc(t.team)} ${t.side==='short'?'sell':'buy'}</small><b class="${cl(t.pnl)}">${money(t.pnl)}</b></span>`).join('')}</div>`:''}`:none('Loading your trades…'));
@@ -110,7 +113,14 @@ function drawR(){if(!C){for(const k of ['bank','teams','chart'])put(k,none('Conn
  const T=[...C.teams].sort((a,b)=>(b.on-a.on)||(a.t-b.t));
  put('teams',`<div class="rows">${T.map(t=>`<button type="button" class="row" data-go="crew" data-id="desks" title="${esc(t.say)}"><span class="led${t.on?' on':''}"></span><span class="m">${esc(t.name)} <small>${esc(t.ag)}</small></span><small class="${t.on?cl(t.pnl):C.ask.includes(t.name)?'w':''}">${t.on?money(t.pnl):C.ask.includes(t.name)?'signal: your OK?':running(t)?'watching':'next '+esc(t.next)}</small></button>`).join('')}${op.length&&!slim.matches&&innerHeight<900?'':`<button type="button" class="row" data-go="crew" data-id="desks"><span class="led${C.research.day?' on':''}"></span><span class="m">Research <small>P H D</small></span><small>${esc(C.research.say)}</small></button>`}</div>`);
  el.chart.t.innerHTML=`${esc(C.chart.name)} <b>${C.chart.bars.length?usd(C.chart.name==='Bitcoin'?C.btc:C.gold):''}</b>${C.chart.name==='Gold'&&!C.goldOpen?' · closed':''}`;
- if(C.chart.bars.length>4){if(!$('chart'))put('chart','<svg id="chart" role="img" aria-label="Price over the last hours"></svg>');candles();}else put('chart',none('No candles right now.'));}
+ if(C.chart.bars.length>4){if(!$('chart'))put('chart','<svg id="chart" role="img" aria-label="Price over the last hours"></svg>');candles();}else put('chart',none('No candles right now.'));
+ el.chart.d.hidden=!!op.length;} // an open trade shows its own graph
+/* phone: each panel is one line with its key fact, a tap opens it */
+let unfold={};try{unfold=JSON.parse(localStorage.getItem('jarvis-panels')||'{}')||{};}catch(_){}
+function sums(){const s={};if(H){const e=(H.events||[]).find(e=>e.d||e.all||e.b>Date.now());s.today=e?`${e.d?'Tomorrow':e.all?'All day':e.time.split(' ')[0]} · ${e.title}`:H.events?'Free':'';const d=H.todos.filter(t=>!gone.has(t.id)),u=d.filter(t=>t.late||t.now).length;s.todos=u?u+' due now':d.length?d.length+' open':H.ready?'All clear':'';const n=H.jobs.length+(H.mails||[]).length+H.house.length;s.mail=n?n+' waiting':H.mailReady?'Nothing':'';s.news=H.news?H.news.items.length+' stories':'';}
+ if(C){s.bank=C.mine?usd(C.bal):'';const o=C.teams.filter(t=>t.on),n=nextTeam();s.teams=o.length?o.map(t=>t.name).join(', ')+' in a trade':n?`${n.name} next, ${n.next}`:'';}
+ for(const k in el){const m=el[k].sm;if(m&&m.textContent!==(s[k]||''))m.textContent=s[k]||'';}}
+for(const k in el)if(k!=='pos'){const {d}=el[k],h=d.querySelector('h2'),m=el[k].sm=document.createElement('small');m.className='sm';h.insertBefore(m,h.lastChild);d.classList.toggle('min',!unfold[k]);h.onclick=e=>{if(!slim.matches||e.target.closest('[data-go]'))return;const v=d.classList.toggle('min');unfold[k]=v?0:1;try{localStorage.setItem('jarvis-panels',JSON.stringify(unfold));}catch(_){}if($('curve'))$('curve').dataset.k='';if($('chart'))$('chart').dataset.k='';tickNow();};}
 const SES={'XAU-A':['Tokyo','Asia/Tokyo',540,900],'XAU-L':['London','Europe/London',480,855],'XAU-N':['New York','America/New_York',570,955],'BTC-W':['Weekend','UTC',480,1260]};
 const zoff=z=>{const d=new Date();d.setSeconds(0,0);const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:z,hourCycle:'h23',hour:'2-digit',minute:'2-digit'}).formatToParts(d).map(x=>[x.type,+x.value]));return ((bz(+d).min-(p.hour*60+p.minute))%1440+1440)%1440;};
 function sessions(){const we=/Sat|Sun/.test(bz(Date.now()).wd);return Object.entries(SES).filter(([k])=>(k==='BTC-W')===we).map(([k,[n,z,a,b]])=>{const o=zoff(z);return {k,n,a:(a+o)%1440,b:(b+o)%1440};});}
@@ -366,7 +376,7 @@ let loudSet=false;
 function tickNow(){if(performance.now()<quiet)return;rest();C=pull('crew')||C;H=pull('home')||H;if(H&&!loudSet){const A=act();if(A&&A.loud){loudSet=true;if(H.loud!==voice)A.loud(voice);}}
  if(C&&C.mine){const m=new Map(C.open.map(t=>[t.id,t]));if(hadOpen&&!document.hidden){if([...m.keys()].some(k=>!hadOpen.has(k)))SND.trade();else if([...hadOpen.keys()].some(k=>!m.has(k))){const l=C.last[0];l&&+l.pnl>0?SND.win():SND.loss();}}hadOpen=m;}
  if(H)for(const id of [...gone])if(!H.todos.some(t=>t.id===id))gone.delete(id);
- try{dial();}catch(e){console.error(e);}if(view==='deck'){drawL();drawR();talkDraw();}TALK.watch();energy();}
+ try{dial();}catch(e){console.error(e);}if(view==='deck'){drawL();drawR();sums();talkDraw();}TALK.watch();energy();}
 setInterval(tickNow,1000);addEventListener('resize',()=>{pill();for(const s of ['curve','chart'])if($(s))$(s).dataset.k='';tickNow();});pill();if(document.fonts)document.fonts.ready.then(pill);
 
 /* ---------- Claude: sound button, desktop app ---------- */

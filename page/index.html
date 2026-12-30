@@ -345,8 +345,10 @@ body{background:radial-gradient(1100px 600px at 90% -10%,#b45cff14,transparent 6
 .live{border-color:var(--ok);animation:livepulse 2.4s ease-in-out infinite;margin-bottom:16px}
 @keyframes livepulse{0%,100%{box-shadow:0 0 0 1px #b45cff99,0 0 44px #b45cff45,0 24px 70px #000d}50%{box-shadow:0 0 0 1px #b45cff55,0 0 16px #b45cff22,0 24px 70px #000d}}
 .live .wh h2{color:var(--ok)}
-.lv1{display:grid;gap:8px;padding:12px 14px;margin:8px 0 0;border-radius:16px;border:1px solid #b45cff66;border-left:4px solid var(--ok);background:#b45cff10;cursor:pointer}
-.lv1.down{border-color:#ff3bc177;border-left-color:var(--bad);background:#ff3bc110}
+.lhd{display:flex;justify-content:space-between;align-items:center;gap:10px}.lpn{font:700 24px Sora,sans-serif}.lpn.up{color:var(--ok)}.lpn.down{color:var(--bad)}
+.lgr svg{display:block;height:auto}.lgr text{font:600 11.5px Inter,sans-serif;paint-order:stroke;stroke:#0a090b;stroke-width:3px}
+.lx.l3x{display:grid;grid-template-columns:repeat(3,1fr);font-size:15px}.lx.l3x small{display:block;font-weight:400;font-size:12px}.lx.l3x span:nth-child(2){text-align:center}.lx.l3x span:last-child{text-align:right}.lx i{font-size:13px}
+.lv1{display:grid;gap:8px;margin:0}.lv1+.lv1{margin-top:14px;padding-top:14px;border-top:1px solid #ffffff1f}
 .lt{font-size:14px;color:var(--mute)}.lt .sd{display:inline-block;font:700 12px Sora,sans-serif;padding:2px 9px;border-radius:99px;margin-right:4px;color:#000}
 .lt .sd.up{background:var(--ok);color:#000}.lt .sd.down{background:var(--bad);color:#000}
 .lp{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.lp b{font:700 clamp(26px,5vw,34px) Sora,sans-serif;letter-spacing:-.02em}.lp small{color:var(--mute);font-size:14px}
@@ -801,7 +803,9 @@ async function btcNow(){if(!mcp||document.hidden||Date.now()-BLcall<55000||!trad
 setInterval(btcNow,1500);
 const pxInfo=t=>{if(t.src==='btc'){const l=btcLive(),c=wkC();return l?{live:true,at:l.at}:{live:false,at:(+c.price_time||0)*1000};}if(LG){const b=LG.bars[LG.bars.length-1];return {live:liveFresh().ok&&goldOpen(),at:Math.min(LG.at,(b[0]+300)*1000)};}return {live:false,at:(+futRow().price_time||0)*1000};};
 const pxOf=t=>{let p=null;if(t&&t.src==='btc')p=btcLive()?btcLive().p:wkC().price!=null?+wkC().price:null;else if(t&&t.src==='fut'){const c=futRow();p=c.price!=null?+c.price:null;}else if(LG)p=LG.bars[LG.bars.length-1][4];return p==null?null:Math.round(p*100)/100;};
-const pnlOpen=t=>{const p=pxOf(t);return p!=null?(p-t.entry)*t.oz*sgn(t):0;};
+const deskSpot=()=>{const c=futRow();return /^spot/.test(c.source||'')?c:null;};
+const pxSee=t=>{const p=pxOf(t);if(p!=null||!t||t.src==='btc')return p;const c=deskSpot();return c&&c.price!=null?+c.price:null;}; // for showing only: without the live feed, the desk's last spot price
+const pnlOpen=t=>{const p=pxSee(t);return p!=null?(p-t.entry)*t.oz*sgn(t):0;};
 var ARM={k:'',t:0}; // tap twice to confirm (pop-up dialogs can be blocked inside the Claude app)
 const armed=k=>ARM.k===k&&Date.now()<ARM.t;
 function arm(k,redraw){if(armed(k)){ARM={k:'',t:0};return true;}ARM={k,t:Date.now()+5000};redraw();setTimeout(()=>{if(ARM.k===k){ARM={k:'',t:0};redraw();}},5100);return false;}
@@ -1046,21 +1050,21 @@ function drawLive(){const el=$('live');if(!el)return;const op=trades.filter(t=>t
   if(!op.length){const l=trades.find(t=>['stop','target','flat','closed'].includes(t.status)),n=nextSession('ALL'),w=wkOn()?nextSession(WK):null,x=w&&w.t<n.t?w:n;
     el.innerHTML=`<div class="wh"><h2>Active trade</h2><span>none right now</span></div><dl class="nt">${l?`<dt>Last trade</dt><dd>${esc(l.own?'My own':SHORT[l.team]||'')} ${BS(l)} · ${esc(tst(l))}</dd><dd><b class="${+l.pnl>0?'up':+l.pnl<0?'down':''}">${money(+l.pnl||0)}</b></dd>`:''}<dt>Next team</dt><dd>${esc(x.name)}</dd><dd>${esc(x.at)}</dd></dl>`;return;}
   const tot=op.reduce((a,t)=>a+(pnlOpen(t)||0),0);
-  el.innerHTML=`<div class="wh"><h2><i class="tglv"></i>${op.length} active trade${op.length>1?'s':''}</h2><b class="${tot>0?'up':tot<0?'down':''}">${money(tot)}</b></div>`+op.map(t=>{
-    const v=pnlOpen(t)||0,px=pxOf(t),sh=t.side==='short',tg=+t.target>0?+t.target:null,cl=v>0?'up':v<0?'down':'';
-    const pc=x=>Math.max(0,Math.min(100,(x-t.stop)/(tg-t.stop)*100)).toFixed(1);
-    return `<div class="lv1 ${cl}" data-tg="${esc(t.id)}" tabindex="0" role="button" aria-label="Show the chart of this trade">
-     <div class="lt"><b class="sd ${sh?'down':'up'}">${sh?'SELL':'BUY'}</b>${QT(t)} · ${t.own?'my own':esc(SHORT[t.team]||t.session||'')+(t.sig>1?' #'+t.sig:'')+(t.auto&&!t.copy?' · auto':'')}${crewTag(t)} · since ${+t.taken_at>0?hm(+t.taken_at):'–'}</div>
-     <div class="lp"><b class="${cl}">${money(v)}</b><small>${/BTC/.test(QT(t))?'Bitcoin':'gold'} now ${px!=null?usd(px):'–'}</small></div>
-     ${tg&&px!=null?`<div class="lbar" aria-hidden="true"><i style="left:${pc(t.entry)}%"></i><b style="left:${pc(px)}%"></b></div>`:''}
-     <div class="lx l4"><span class="down"><small>Stop loss</small>${usd(t.stop)}${+t.oz>0?`<i>${money((t.stop-t.entry)*t.oz*sgn(t))}</i>`:''}</span><span><small>Entry</small>${usd(t.entry)}</span><span class="nw"><small>Now</small>${px!=null?usd(px):'–'}</span><span class="up"><small>Take profit</small>${tg?usd(tg)+(+t.oz>0?`<i>${money((tg-t.entry)*t.oz*sgn(t))}</i>`:''):'none'}</span></div><small class="note">${(i=>i.live?'Price live, every minute':i.at?'Price from '+hm(i.at/1000):'')(pxInfo(t))}</small></div>`;}).join('');}
+  const W=Math.max(260,Math.min(1500,Math.round((el.clientWidth||360)-(innerWidth<560?28:44)))),H=W<480?230:260;
+  el.innerHTML=`<div class="wh"><h2><i class="tglv"></i>${op.length>1?op.length+' open trades':'Open trade'}</h2>${op.length>1?`<b class="${tot>0?'up':tot<0?'down':''}">${money(tot)}</b>`:''}</div>`+op.map(t=>{
+    const v=pnlOpen(t)||0,sh=t.side==='short',tg=+t.target>0?+t.target:null,cl=v>0?'up':v<0?'down':'',w=x=>+t.oz>0?`<i>${money((x-t.entry)*t.oz*sgn(t))}</i>`:'';
+    return `<div class="lv1 ${cl}">
+     <div class="lhd"><div class="lt"><b class="sd ${sh?'down':'up'}">${sh?'SELL':'BUY'}</b>${t.own?'my own':esc(SHORT[t.team]||t.session||'')+(t.sig>1?' #'+t.sig:'')} · ${QT(t)}${crewTag(t)}</div><b class="lpn ${cl}">${money(v)}</b></div>
+     <div class="lgr">${tradeSvg(t,W,H)}</div>
+     <div class="lx l3x"><span class="down"><small>Stop loss</small>${usd(t.stop)}${w(t.stop)}</span><span><small>Entry</small>${usd(t.entry)}<i>${+t.taken_at>0?hm(+t.taken_at):''}</i></span><span class="up"><small>Take profit</small>${tg?usd(tg)+w(tg):'none'}</span></div>${(i=>i.live||!i.at?'':`<small class="note">Price from ${hm(i.at/1000)}</small>`)(pxInfo(t))}</div>`;}).join('');}
 var FOLD=(()=>{try{return JSON.parse(localStorage.getItem('crew-fold')||'{}')||{};}catch(_){return {};}})(); // what the user opened: bank trades, settings, all-trades log (closed by default)
+if(window.IN)FOLD.all=1; // inside Jarvis the row opens and closes the log
 document.addEventListener('click',e=>{const b=e.target.closest('[data-fold]');if(!b)return;const k=b.dataset.fold;FOLD[k]=!FOLD[k];try{localStorage.setItem('crew-fold',JSON.stringify(FOLD));}catch(_){}drawBank();});
 var BTAB='positions'; // the account tab: positions, orders or history
 var TG=null; // the trade shown in the trade chart (null: the open one, else the newest)
 function tradePick(){const ok=trades.filter(t=>!['skipped','pending','cancelled'].includes(t.status)&&+t.entry>0);return ok.find(t=>t.id===TG)||ok.find(t=>t.status==='open')||ok[0]||null;}
 function tradeBars(t,maxN){ // live 5-minute gold candles around the trade, merged into bigger candles when the trade ran long
-  const all=barsFor(t);if(!all||!t.taken_at)return null;
+  const all=barsFor(t)||(t.src==='btc'?null:(deskSpot()||{}).candles);if(!all||!t.taken_at)return null;
   const t1=t.status==='open'?Date.now()/1000:(+t.exit_at||t.taken_at);
   let b=all.filter(x=>x[0]>=t.taken_at-3600&&x[0]<=t1+1800);
   if(!b.length||b[0][0]>t.taken_at)return null; // the feed no longer reaches back to this trade
@@ -1068,25 +1072,28 @@ function tradeBars(t,maxN){ // live 5-minute gold candles around the trade, merg
   const m=[];for(let i=0;i<b.length;i+=k){const g=b.slice(i,i+k);m.push([g[0][0],g[0][1],Math.max(...g.map(x=>x[2])),Math.min(...g.map(x=>x[3])),g[g.length-1][4]]);}
   return {b:m,k};}
 function tradeSvg(t,W,H,maxN){ // one taken trade: candles, entry / stop / target, the way out and the result
-  const op=t.status==='open',px=pxOf(t),ex=op?px:+t.exit,sh=t.side==='short',tb=tradeBars(t,maxN||Math.max(30,Math.floor(W/7)));
+  const op=t.status==='open',px=pxSee(t),ex=op?px:+t.exit,sh=t.side==='short',tb=tradeBars(t,maxN||Math.max(30,Math.floor(W/7)));
   const bars=tb?tb.b:[],sec=300*(tb?tb.k:1),L=6,R=W<420?84:96,T=12,B=20;
   const lv=[+t.entry,+t.stop].concat(t.target>0?[+t.target]:[],ex!=null&&isFinite(ex)?[+ex]:[]);
   let lo=Math.min(...lv,...bars.map(b=>b[3])),hi=Math.max(...lv,...bars.map(b=>b[2]));const pad=(hi-lo)*.08||1;lo-=pad;hi+=pad;
   const y=v=>(T+(hi-v)/(hi-lo)*(H-T-B)).toFixed(1),n=Math.max(bars.length,1),step=(W-L-R)/(bars.length||12),bw=Math.max(1,step*.62);
   const xt=ts=>{if(!bars.length)return ts===t.taken_at?L+step:W-R-step;let i=0;while(i+1<bars.length&&bars[i+1][0]<=ts)i++;return L+Math.min(n,i+Math.min(1,Math.max(0,(ts-bars[i][0])/sec)))*step;};
   const xe=xt(t.taken_at),xx=op?W-R:xt(+t.exit_at||t.taken_at),v=op?pnlOpen(t):+t.pnl||0,col=v>0?'#b45cff':v<0?'#ff3bc1':'#f2f2f2';
-  let g=(t.target>0?`<rect x="${xe.toFixed(1)}" y="${y(Math.max(t.entry,t.target))}" width="${Math.max(2,xx-xe).toFixed(1)}" height="${Math.abs(y(t.target)-y(t.entry)).toFixed(1)}" fill="#b45cff" fill-opacity=".09"/>`:'')+`
-    <rect x="${xe.toFixed(1)}" y="${y(Math.max(t.entry,t.stop))}" width="${Math.max(2,xx-xe).toFixed(1)}" height="${Math.abs(y(t.stop)-y(t.entry)).toFixed(1)}" fill="#ff3bc1" fill-opacity=".09"/>`;
+  let g=(t.target>0?`<rect x="${xe.toFixed(1)}" y="${y(Math.max(t.entry,t.target))}" width="${Math.max(2,xx-xe).toFixed(1)}" height="${Math.abs(y(t.target)-y(t.entry)).toFixed(1)}" fill="#b45cff" fill-opacity=".17"/>`:'')+`
+    <rect x="${xe.toFixed(1)}" y="${y(Math.max(t.entry,t.stop))}" width="${Math.max(2,xx-xe).toFixed(1)}" height="${Math.abs(y(t.stop)-y(t.entry)).toFixed(1)}" fill="#ff3bc1" fill-opacity=".17"/>`;
   bars.forEach((b,i)=>{const x=(L+i*step+step/2).toFixed(1),up=b[4]>=b[1],c=up?'#b45cff':'#ff3bc1',y1=y(Math.max(b[1],b[4])),y2=y(Math.min(b[1],b[4])),dim=b[0]+sec<=t.taken_at||(!op&&b[0]>=(+t.exit_at||0));
     g+=`<g opacity="${dim?.35:1}"><line x1="${x}" x2="${x}" y1="${y(b[2])}" y2="${y(b[3])}" stroke="${c}"/><rect x="${(+x-bw/2).toFixed(1)}" y="${y1}" width="${bw.toFixed(1)}" height="${Math.max(1,y2-y1).toFixed(1)}" fill="${c}"/></g>`;});
-  const ln=(k,val,c,d)=>`<line x1="${L}" x2="${W-R}" y1="${y(val)}" y2="${y(val)}" stroke="${c}" stroke-width="1.2" stroke-dasharray="${d}"/><text x="${W-R+5}" y="${(+y(val)+4).toFixed(1)}" fill="${c}">${k} ${(+val).toFixed(1)}</text>`;
-  const labs=[[W<420?'TGT':'TARGET',t.target,'#b45cff','6 4'],['ENTRY',t.entry,'#f2f2f2','2 3'],['STOP',t.stop,'#ff3bc1','6 4']].filter(a=>+a[1]>0);
+  const ln=(k,val,c,d)=>`<line x1="${L}" x2="${W-R}" y1="${y(val)}" y2="${y(val)}" stroke="${c}" stroke-width="1.4" stroke-dasharray="${d}"/>`;
+  const labs=[['TP',t.target,'#b45cff','6 4'],['Entry',t.entry,'#f2f2f2','2 3'],['SL',t.stop,'#ff3bc1','6 4']].filter(a=>+a[1]>0);
   g+=labs.map(a=>ln(...a)).join('');
   if(ex!=null&&isFinite(ex)){const ye=y(t.entry),yx=y(ex);
     g+=`<line class="tgp" x1="${xe.toFixed(1)}" y1="${ye}" x2="${xx.toFixed(1)}" y2="${yx}" stroke="${col}" stroke-width="2" stroke-dasharray="4 4"/>`;
     g+=op?`<circle cx="${xx.toFixed(1)}" cy="${yx}" r="9" fill="${col}" class="tgl"/><circle cx="${xx.toFixed(1)}" cy="${yx}" r="4.5" fill="${col}"/>`
       :`<circle cx="${xx.toFixed(1)}" cy="${yx}" r="6" fill="#0a090b" stroke="${col}" stroke-width="2.4"/>`;
-    if(!labs.some(a=>Math.abs(+y(a[1])-+yx)<12))g+=`<text x="${W-R+5}" y="${(+yx+4).toFixed(1)}" fill="${col}">${op?'NOW':'EXIT'} ${(+ex).toFixed(1)}</text>`;}
+  }
+  {const nw=ex!=null&&isFinite(ex)&&(op||!labs.some(a=>Math.abs(+y(a[1])-+y(ex))<12)),tg=labs.map(([k,v,c])=>({k,v:+v,c,y:+y(v)})).concat(nw?[{k:op?'Now':'Exit',v:+ex,c:col,y:+y(ex),now:op}]:[]).sort((a,b)=>a.y-b.y); // labels never cover each other
+    for(let q=0;q<8;q++)for(let i=1;i<tg.length;i++){const d=16-(tg[i].y-tg[i-1].y);if(d>0){tg[i-1].y-=d/2;tg[i].y+=d/2;}}
+    g+=tg.map(a=>{const yy=Math.min(H-B,Math.max(T,a.y));return (a.now?`<rect x="${W-R+1}" y="${(yy-8).toFixed(1)}" width="${R-2}" height="16" rx="2" fill="#f2f2f2"/>`:'')+`<text x="${W-R+5}" y="${(yy+4).toFixed(1)}" fill="${a.now?'#000000':a.c}"${a.now?' style="stroke:none"':''}>${a.k} ${a.v.toFixed(a.v<10000?1:0)}</text>`;}).join('');}
   const ye=+y(t.entry);g+=sh?`<path d="M${(xe-7).toFixed(1)} ${(ye-12).toFixed(1)} h14 l-7 10z" fill="#ff3bc1" stroke="#0a090b"/>`:`<path d="M${(xe-7).toFixed(1)} ${(ye+12).toFixed(1)} h14 l-7 -10z" fill="#b45cff" stroke="#0a090b"/>`;
   const tk=bars.length?[0,.5,1].map(f=>{const i=Math.round(f*(bars.length-1));return `<text x="${(L+i*step+step/2).toFixed(1)}" y="${H-5}" fill="#9e84b0" text-anchor="${f===0?'start':f===1?'end':'middle'}">${new Date(bars[i][0]*1000).toLocaleTimeString(undefined,{hour:'2-digit',minute:'2-digit'})}</text>`;}).join(''):`<text x="${L}" y="${H-5}" fill="#9e84b0">levels only · candles appear while the live gold feed covers this trade</text>`;
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Chart of your ${BS(t)} trade: entry ${usd(t.entry)}, stop ${usd(t.stop)}, target ${usd(t.target)}${op?', still open':', exit '+usd(t.exit)}">${g}${tk}</svg>`;}
@@ -1446,7 +1453,7 @@ function secondTxt(){const x=((row('GLD')||{}).cfd||{}).second,d=x&&Number(x.dif
 function myTZ(){return BZ;} // TradingView in German time, like every other time on the page
 function candles(){
   const svg=$('cs'),r=row(sel())||{},c=isGold(sel())&&LG?LG.bars:(r.cfd||{}).candles;if(!svg||!c||c.length<2)return;
-  const Wd=svg.clientWidth,H=svg.clientHeight,L=6,R=Wd<420?58:70,T=10,B=20,o=r.outcome;
+  const Wd=svg.clientWidth,H=svg.clientHeight;if(!Wd||!H)return;const L=6,R=Wd<420?58:70,T=10,B=20,o=r.outcome;
   const n=Wd<420?Math.min(c.length,54):Math.min(c.length,150),bars=c.slice(-n);
   let lo=Math.min(...bars.map(b=>b[3])),hi=Math.max(...bars.map(b=>b[2]));
   const mine=trades.filter(t=>t.team===sel()),live=mine.find(t=>t.status==='open'),Lv=live||o; // an open trade of this team shows its own levels
@@ -1458,7 +1465,7 @@ function candles(){
   {const sp=hi-lo,st=[1,2,5,10,20,25,50,100,200,250,500,1000,2000].find(k=>sp/k<=5)||5000;for(let v=Math.ceil(lo/st)*st;v<hi;v+=st)g+=`<line x1="${L}" x2="${Wd-R}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="#ffffff" stroke-opacity=".07"/>`;} // round prices
   const at=ts=>{let k=-1;bars.forEach((b,i)=>{if(b[0]<=ts)k=i;});return k<0?L:Math.min(Wd-R,L+(k+.5)*step);};
   if(live&&+live.taken_at){const x0=at(+live.taken_at),box=(v,col)=>{const a=y(Math.max(live.entry,v)),b=y(Math.min(live.entry,v));return `<rect x="${x0.toFixed(1)}" y="${a.toFixed(1)}" width="${Math.max(10,Wd-R-x0).toFixed(1)}" height="${Math.max(0,b-a).toFixed(1)}" fill="${col}" fill-opacity=".2"/>`;};g+=box(+live.stop,'#ff3bc1')+(+live.target>0?box(+live.target,'#b45cff'):'');}
-  const zs=isGold(sel())?((r.cfd||{}).zones||[]):[]; // the FVG/iFVG zones on 15m/1h/4h/D (desk/zones.py), like the user's TradingView indicator
+  const zs=isGold(sel())&&!live?((r.cfd||{}).zones||[]):[]; // the FVG/iFVG zones on 15m/1h/4h/D (desk/zones.py), like the user's TradingView indicator
   const px=bars[bars.length-1][4],ly0=[];
   zs.filter(z=>z.top>lo&&z.bottom<hi).sort((a,b)=>Math.min(Math.abs(a.top-px),Math.abs(a.bottom-px))-Math.min(Math.abs(b.top-px),Math.abs(b.bottom-px))).slice(0,Wd<420?6:10).forEach(z=>{const y1=y(Math.min(hi,z.top)),y2=y(Math.max(lo,z.bottom)),col=z.dir==='up'?'#b45cff':'#ff3bc1';
     const lab=y2-y1>=9&&!ly0.some(v=>Math.abs(v-y1)<11);if(lab)ly0.push(y1);

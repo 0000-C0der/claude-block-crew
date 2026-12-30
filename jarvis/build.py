@@ -71,7 +71,7 @@ def common(html, skin):
 CREW_HOOK = """
 /* what the Jarvis shell shows and does with the trading app */
 window.JVS=()=>{const B=bankStats(),K=bankStats('tokyo'),op=trades.filter(t=>t.status==='open'),W2=D.weekend||{},wd=wkOn();
-  const slot=t=>({id:t.id,side:t.side,team:t.own?'My own trade':(SHORT[t.team]||''),size:QT(t),entry:+t.entry,stop:+t.stop,target:+t.target||null,px:pxOf(t),pnl:pnlOpen(t)||0,at:+t.taken_at||0,feed:pxInfo(t)});
+  const slot=t=>({id:t.id,side:t.side,team:t.own?'My own trade':(SHORT[t.team]||''),size:QT(t),entry:+t.entry,stop:+t.stop,target:+t.target||null,px:pxSee(t),pnl:pnlOpen(t)||0,at:+t.taken_at||0,feed:pxInfo(t)});
   const c=LG?LG.bars:futRow().candles||[];
   return {updated:D.updated,ready:!!D.watch,mine:!!BR.loaded,gold:pxNow(),live:!!(LG&&liveFresh().ok),goldOpen:goldOpen(),
     bal:B.start+B.net,day:B.day,start:B.start,done:B.done.length,won:B.win.length,tokyo:K.start+K.net,tokyoDay:K.day,
@@ -88,6 +88,8 @@ window.JVS=()=>{const B=bankStats(),K=bankStats('tokyo'),op=trades.filter(t=>t.s
 window.JVFACTS=()=>factSheet()+(D.weekend?'\\nWeekend team (Bitcoin): '+((D.crew||{}).Z||'')+' | '+((D.crew||{}).E||'')+' | '+((D.crew||{}).N||'')+'. Open trades in the account: '+(trades.filter(t=>t.status==='open').map(t=>`${SHORT[t.team]||'own'} ${t.side} from ${usd(+t.entry)}, stop ${usd(+t.stop)}, target ${usd(+t.target)}, now ${usd(pxOf(t))}, ${money(pnlOpen(t)||0)}`).join('; ')||'none')+'.':'');
 window.JVGO=id=>{const e=$(id);if(e&&!e.hidden)e.scrollIntoView({block:'start'});else scrollTo(0,0);};
 window.JVBRIEF=()=>briefOpen(true);
+window.JVSVG=(id,w,h)=>{const t=trades.find(t=>t.id===id);return t?tradeSvg(t,w,h):'';}; // the graph of an open trade, for the overview
+
 window.JVREST=v=>{window.RESTING=v;document.documentElement.classList.toggle('rest',v);window.BHSET&&BHSET();if(!v)btcNow();}; // a view nobody sees costs nothing
 if(IN)BR.shown=true;
 """

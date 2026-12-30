@@ -115,3 +115,8 @@ Do these in the **new** account.
 - Talk view: `#lw` are the sound bars, driven only by `body[data-talk]` (listen, think, speak). On short PC screens the question makes way for the answer.
 - Trading chart (`candles()` in `page/index.html`): arrows are the day's trades, the shaded zone is the open one. Inside Claude the app draws this chart; the TradingView frame shows only on github.io and localhost.
 - `sigStatus()`: one `.sr` row per signal; earlier signals stay listed while a trade is open.
+
+### Jarvis, 30 Dec 2026: minimal pages and the open-trade graph
+- Every open trade is a graph (`tradeSvg` in `page/index.html`): candles, SL, TP, entry and the price now. Trading draws it in `#live`; the overview gets the same picture through `JVSVG(id,w,h)` (hook in `jarvis/build.py`) in `plot()` of `jarvis/jarvis.js`. Without the live feed it shows the desk's last spot candles (`pxSee`, `deskSpot`: for showing only; closing a trade still needs `pxOf`).
+- `jarvis/link.js` turns each secondary window of Trading and Assistant into one row with its key fact (`ROWS`; a 4th entry of 1 puts it behind "More"). A new window needs a row there. `scrollIntoView` into a closed window opens it first. What was opened is remembered per device.
+- On the phone the overview panels are rows too (`sums()` in `jarvis/jarvis.js`).

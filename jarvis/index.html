@@ -183,6 +183,8 @@ header,nav,#talk{transition:opacity .8s}
 #note{position:fixed;z-index:35;left:50%;bottom:74px;transform:translateX(-50%);padding:9px 18px;background:#072231f2;border:1px solid var(--ice);display:flex;gap:16px}
 #note button{color:var(--pale);text-decoration:underline;text-underline-offset:3px}
 
+.tgr{margin:4px -4px 0}.tgr svg{display:block;height:auto}.tgr text{font:500 13px "Saira Semi Condensed","Segoe UI",sans-serif;paint-order:stroke;stroke:#03111a;stroke-width:3px}
+.p h2 .sm{display:none}
 @media (max-height:800px) and (min-width:1000px){.p{padding:8px 14px 9px}.side{gap:9px}.row{min-height:28px;padding:2px 0}.fig strong{font-size:30px}#log{max-height:19vh}#app{padding-block:10px 9px}#deck{padding:8px 0}#mods{inset:56px 22px 60px}}
 @media (max-width:999px){
   html,body{overflow:hidden auto;overflow-x:clip;height:auto}
@@ -195,6 +197,12 @@ header,nav,#talk{transition:opacity .8s}
   .row{min-height:44px}.tick{width:36px;height:36px;margin:-4px}.tick::before{inset:11px}
   nav{position:fixed;justify-self:stretch;left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom,0px));gap:0}nav::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(96px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,#02070ce6 55%);z-index:-2;pointer-events:none}nav button{min-width:0;flex:1;padding:0 4px;font-size:15px;gap:7px}nav button svg{width:18px;height:18px}
   #mid .p{margin:0 0 12px}.booting{overflow:hidden!important;touch-action:none}
+  /* minimal: a smaller core without its small print, panels as one-line rows */
+  #stage{width:min(60vw,300px)!important;margin:6px auto 2px!important}[data-open]:not(.booting) #stage{width:min(42vw,220px)!important}#dial text,#clock #next{display:none}#clock b{font-size:38px!important}[data-open]:not(.booting) #clock b{font-size:31px!important}#clock #orbt{font-size:14px}
+  #deck{gap:8px}#deck .side{gap:0}#deck .side .p{padding:0 6px;background:none;clip-path:none;border-bottom:1px solid #5fd6ff26}#deck .side .p>svg.fr,#deck .side .p::after{display:none}
+  .side .p h2{align-items:center;min-height:50px;margin:0;font-size:17px;font-weight:500;color:var(--ink);text-shadow:none;cursor:pointer}.side .p h2 span{flex:none}
+  .side .p.min .bd,.side .p.min h2 button{display:none}.side .p:not(.min) h2 .sm{display:none}.side .p.min h2 .sm{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;font-weight:400;color:var(--mute)}.side .p:not(.min) .bd{padding-bottom:12px}
+  #mid .p .src{display:none}.pos{padding:0}.pos .fig{margin-top:0;align-items:baseline}.pos .nowp small{display:none}.side .p.grow{min-height:0}#mid .p{margin-bottom:4px}
   #mods{inset:58px 6px 74px}#boot{bottom:8vh}#boot ul{grid-template-columns:auto auto}.p.grow #chart{height:130px}#note{bottom:84px}
   [data-view=crew],[data-view=home]{overflow:hidden}
 }

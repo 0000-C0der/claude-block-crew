@@ -47,7 +47,12 @@ function page(m){if(window.top!==window)return;
    const n=await p.evaluate(()=>CLIPS);ok("George's recordings play",n>8,n+' clips')}
   else{await p.waitForTimeout(1500);await p.click('#skip').catch(()=>{});ok('briefing can be skipped',await at(()=>document.getElementById('scene').hidden));
    for(const v of ['crew','home','deck']){await p.click(`nav [data-v=${v}]`);await p.waitForTimeout(1500);ok('tab opens: '+v,await p.evaluate(v=>{const e=document.getElementById(v==='deck'?'deck':'m-'+v);return document.body.dataset.view===v&&+getComputedStyle(e).opacity>.9},v))}
-   for(const v of ['crew','home']){const t=await p.frameLocator(`#m-${v} iframe`).locator('body').innerText().catch(()=>'');ok(`${v==='crew'?'trading page':'assistant'} has content`,t.length>400,t.length+' letters')}
+   for(const v of ['crew','home']){const f=p.frames().find(f=>f.url().includes(v+'.html')),nm=v==='crew'?'trading page':'assistant';
+    const r=await f.evaluate(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),a=document.querySelector('.mxall'),out={rows:0,bad:[]};if(!a)return out;if(a.getAttribute('aria-expanded')!=='true')a.click();
+     for(const b of document.querySelectorAll('.mx:not(.mxall):not([hidden])')){out.rows++;if(b.getAttribute('aria-expanded')!=='true')b.click();}await w(700);
+     for(const b of document.querySelectorAll('.mx:not(.mxall):not([hidden])')){const e=b.nextElementSibling;if(!e.offsetHeight||!(e.innerText.trim()||e.querySelector('svg')))out.bad.push(b.firstChild.textContent);}out.t=document.body.innerText.length;return out;});
+    ok(nm+' has content',r.t>400,r.t+' letters');ok(nm+': every row opens',r.rows>=9&&!r.bad.length,r.rows+' rows, empty: '+r.bad.join(', '))}
+   {const g=await p.evaluate(()=>{const e=document.querySelector('.pos .tgr svg');return e?e.textContent:''}),h=await p.frames().find(f=>/crew\.html/.test(f.url())).evaluate(()=>{const e=document.querySelector('#live .lgr svg');return e?e.textContent:''});ok('open trade is drawn as a graph with TP, SL and entry',[g,h].every(x=>/SL \d/.test(x)&&/TP \d/.test(x)&&/Entry \d/.test(x)&&/Now \d/.test(x)),g+' | '+h)}
    {await p.waitForTimeout(500);const t=(await text('deck')).replace(/[,\s]/g,'');ok('active trade shows entry, stop and target',LV.every(x=>t.includes(String(x))))}
    ok('logo is drawn',await p.evaluate(()=>[...document.querySelectorAll('canvas')].some(c=>c.width>100&&c.height>100)))}
  }else{
