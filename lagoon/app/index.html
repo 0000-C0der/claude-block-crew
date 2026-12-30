@@ -13,11 +13,13 @@
 <body data-view="home">
 <img id="poster" alt="">
 <canvas id="view" aria-label="3D lagoon with a studio deck and two robots, Sol and Fern"></canvas>
+<canvas id="still" aria-hidden="true"></canvas>
 <div id="tags"><button class="tag" id="tag-sol" data-go="sol"><b>Sol</b><span>Plans the game</span></button><button class="tag" id="tag-fern" data-go="fern"><b>Fern</b><span>Builds in 3D</span></button></div>
 <header>
   <h1><button id="brand" data-go="home">Lagoon Studio</button></h1>
   <div id="here" aria-live="polite"></div>
   <claude-share></claude-share>
+  <button class="round" id="mode"><svg viewBox="0 0 24 24"><g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 3.500v2M12 18.500v2M3.500 12h2M18.500 12h2M6 6l1.400 1.400M16.600 16.600L18 18M18 6l-1.400 1.400M7.400 16.600L6 18"/></g><path class="moon" d="M19.500 14.200A8 8 0 0 1 9.800 4.500a8 8 0 1 0 9.700 9.700z"/></svg></button>
   <button class="round" id="open-me" data-go="you" aria-label="Your name and settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.7"/><path d="M4.8 19.5c1-3.7 3.8-5.4 7.2-5.4s6.2 1.7 7.2 5.4"/></svg></button>
 </header>
 <section id="sketchbar" hidden>
@@ -27,12 +29,14 @@
 <main id="panel" aria-live="off">
   <div class="top"><i id="face"></i><div><h2 id="title"></h2><p id="sub"></p></div><button class="round" id="shut" data-go="home" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div id="p-chat" class="pane"><button id="older" hidden>Show older messages</button><div id="log" role="log"></div></div>
-  <form id="ask"><div id="chips"></div><div class="row"><textarea id="say" rows="1" maxlength="4000" aria-label="Message"></textarea><button class="send" id="send" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/></svg></button></div></form>
-  <div id="p-notes" class="pane"><form id="note-form"><textarea id="note-new" rows="2" maxlength="2000" placeholder="Leave a note for your brother" aria-label="New note"></textarea><button class="main" id="note-add">Leave note</button></form><div id="board"></div></div>
+  <form id="ask"><p class="typing-now"></p><div id="chips"></div><div class="row"><textarea id="say" rows="1" maxlength="4000" aria-label="Message"></textarea><button class="send" id="send" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M12 19V5M5.5 11.5L12 5l6.5 6.5"/></svg></button></div></form>
+  <div id="p-notes" class="pane"><form id="note-form"><textarea id="note-new" rows="2" maxlength="2000" placeholder="Leave a note for your brother" aria-label="New note"></textarea><button class="main" id="note-add">Leave note</button><p class="typing-now"></p></form><div id="board"></div></div>
   <div id="p-sketches" class="pane"><div id="gallery"></div></div>
   <div id="p-you" class="pane">
     <form id="me-form"><label for="me-name">What should everyone call you?</label><div class="row"><input id="me-name" maxlength="24" autocomplete="off" placeholder="Your nickname"><button class="main" id="me-save">Save</button></div><fieldset id="me-colors"><legend>Your colour</legend></fieldset></form>
-    <label for="set-light">Light at the lagoon</label><select id="set-light"><option value="auto">Follows your clock</option><option value="morning">Morning</option><option value="noon">Noon</option><option value="sunset">Sunset</option><option value="night">Night</option></select>
+    <h3>Live line</h3><p id="line"></p>
+    <label for="set-theme">Dark or bright</label><select id="set-theme"><option value="auto">Same as this device</option><option value="light">Bright</option><option value="dark">Dark</option></select>
+    <label for="set-light">Light at the lagoon</label><select id="set-light"><option value="auto">Follows your clock, or dark and bright</option><option value="morning">Morning</option><option value="noon">Noon</option><option value="sunset">Sunset</option><option value="night">Night</option></select>
     <label for="set-look">Graphics</label><select id="set-look"><option value="auto">Best this device can do</option><option value="low">Save battery</option><option value="off">Picture only, no 3D</option></select>
     <h3>Bring your brother in</h3><p>Tap Share at the top, invite their email address and choose Editor. They open the link signed in to their own Claude account. Editors can write in the chats and notes.</p>
     <h3>Put it on your home screen</h3><p>iPhone or iPad: open the link in Safari, tap Share, then Add to Home Screen. Android: open it in Chrome, tap the three dots, then Add to Home screen.</p>

@@ -64,7 +64,7 @@ export class World {
     this.sun.color.set(L.sun); this.sun.intensity = L.pow; this.scene.environmentIntensity = L.env;
     const tmp = new THREE.Scene(), dome = this.sky.clone(); dome.material.uniforms.uDisc.value = 0; tmp.add(dome); this.envRT?.dispose(); this.envRT = this.pm.fromScene(tmp, .02, .1, 1000); this.scene.environment = this.envRT.texture; dome.material.uniforms.uDisc.value = 1;
   }
-  clear() { this.n = 0; this.lamp.intensity = 0; this.stage.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry) o.geometry.dispose(); }); this.stage.clear(); this.moving = []; this.pops = []; this.bots = {}; this.mini = null; }
+  clear() { this.n = 0; this.near = null; this.lamp.intensity = 0; this.stage.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry) o.geometry.dispose(); }); this.stage.clear(); this.moving = []; this.pops = []; this.bots = {}; this.mini = null; }
   base(scene, feet) {
     const { stage, size: R } = scene, wet = !['meadow', 'canyon', 'snow'].includes(stage), h = heightOf(stage, R); this.h = h; this.R = R; this.sceneInfo = scene;
     const lvl = !wet ? -999 : stage === 'sea' ? 0 : -.9; this.U.uWater.value = lvl; this.U.uCaust.value = wet ? this.causticPower : 0; this.U.uWave.value = .12 + scene.waves * 1.25;
@@ -184,7 +184,9 @@ void main(){ vec3 c=texture2D(tC,uv0).rgb; float ao=0.; for(int i=0;i<2;i++) for
     this.r.setPixelRatio(dpr); this.r.setSize(w, h, false); const W = Math.round(w * dpr), H = Math.round(h * dpr); this.main.setSize(W, H); this.ao.setSize(W >> 1, H >> 1); this.shaft.setSize(W >> 2, H >> 2); this.mips.forEach((m, i) => m.setSize(Math.max(2, W >> i + 1), Math.max(2, H >> i + 1))); this.ups.forEach((m, i) => m.setSize(Math.max(2, W >> i + 1), Math.max(2, H >> i + 1))); this.mirror?.setSize(W * (this.phone ? .4 : .5) | 0, H * (this.phone ? .4 : .5) | 0); this.size = [W, H];
   }
   /* ---------- camera ---------- */
-  frame(at, dist, yaw, pitch, snap) { Object.assign(this.goal, { dist, yaw, pitch }); this.goal.at.set(...at); if (snap) { Object.assign(this.view, { dist: dist * 1.12, yaw: yaw + .14, pitch }); this.view.at.copy(this.goal.at); } this.lastTouch = 0; }
+  frame(at, dist, yaw, pitch, snap) { Object.assign(this.goal, { dist, yaw, pitch }); this.goal.at.set(...at); if (snap) { Object.assign(this.view, { dist: dist * 1.12, yaw: yaw + .14, pitch }); this.view.at.copy(this.goal.at); } this.lastTouch = 0; this.rush = performance.now() + 1500; this.dirty = 1; }
+  look(yaw, pitch, dist) { Object.assign(this.goal, { yaw, pitch: Math.min(1.35, Math.max(-.02, pitch)), dist: Math.min(150, Math.max(3, dist)) }); this.lastTouch = this.rush = performance.now(); this.rush += 1500; this.dirty = 1; } // somebody else is steering
+  focus(id) { if (this.mode !== 'home') return; const b = this.bots[id]; if (this.near === (b ? id : null)) return; this.near = b ? id : null; if (b) { const p = b.g.position; this.frame([p.x, 1.5, p.z], 6.4, id === 'sol' ? .8 : -.12, .1); } else this.frame([0, 1.75, 0], HOME.view.dist, HOME.view.yaw, HOME.view.pitch); } // glide over to whoever you talk to
   input() {
     const c = this.canvas, on = new Map(); let gap = 0, moved = 0, start = 0; c.style.touchAction = 'none';
     c.addEventListener('pointerdown', e => { on.set(e.pointerId, [e.clientX, e.clientY]); try { c.setPointerCapture(e.pointerId); } catch {} moved = 0; start = performance.now(); gap = 0; });
@@ -225,7 +227,7 @@ void main(){ vec3 c=texture2D(tC,uv0).rgb; float ao=0.; for(int i=0;i<2;i++) for
     };
     this.top = this.scale; const loop = now => {
       this.raf = requestAnimationFrame(loop); if (document.hidden || this.paused || this.held || this.lost) { last = now; n = 0; return; }
-      const slow = this.lazy || (this.phone && this.mode !== 'live' && now - Math.max(this.lastTouch, born) > 20000); if (slow && now - last < 30) return; // nobody is touching it: spare the battery
+      const slow = now > (this.rush || 0) && (this.lazy || (this.phone && this.mode !== 'live' && now - Math.max(this.lastTouch, born) > 20000)); if (slow && now - last < 30) return; // nobody is touching it: spare the battery
       if (this.still && !this.dirty && this.w === this.canvas.clientWidth && now - last < 400) return; const ms = now - last; last = now; this.render(Math.min(.1, ms / 1000)); this.dirty = 0; if (!slow && !this.still) tune(Math.min(ms, 200)); else n = 0;
     }; this.raf = requestAnimationFrame(loop);
   }

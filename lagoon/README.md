@@ -8,6 +8,7 @@ A shared 3D studio for planning Roblox games and skins: two agents (Sol plans, F
 | File in `app/` | What it does |
 | --- | --- |
 | `app.js` | Chat, notes, gallery, saving |
+| `link.js` | The live line: messages, typing and answers sent straight between open screens |
 | `agents.js` | What Sol and Fern are told |
 | `kit.js` | The part language Fern writes, and the Luau export for Roblox Studio |
 | `world.js`, `nature.js`, `glsl.js`, `home.js` | Rendering: sea, sky, terrain, plants, stages |
