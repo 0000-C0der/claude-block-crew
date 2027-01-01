@@ -42,7 +42,8 @@ function page(m){if(window.top!==window)return;
   await p.waitForTimeout(pc?600:5000);ok('Jarvis stays silent until he is chosen',await p.evaluate(()=>CLIPS===0&&document.getElementById('scene').hidden));
   if(pc){for(const v of ['crew','home']){await p.click(`#pick [data-p=${v}]`);ok('start screen opens '+v,await at(v=>document.body.dataset.view===v&&document.body.className.trim()===''&&+getComputedStyle(document.getElementById('m-'+v)).opacity>.9&&document.getElementById('opn').hidden,v));await p.waitForTimeout(600);ok('no greeting in '+v,await p.evaluate(()=>CLIPS===0&&document.getElementById('scene').hidden));
     if(v==='crew'){await p.goto(`http://localhost:${port}/`);await at(()=>!document.getElementById('pick').hidden);await p.waitForTimeout(600)}}
-   await p.click('nav [data-v=deck]');ok('Jarvis greets at the first visit to his tab',await at(()=>!document.getElementById('scene').hidden&&document.querySelector('#sc .ch')))}
+   await p.click('nav [data-v=deck]');await p.waitForTimeout(1200);ok('nothing shines through while he starts',await p.evaluate(()=>document.body.classList.contains('booting')&&[...document.querySelectorAll('#deck .p')].every(e=>+getComputedStyle(e).opacity<.05)));
+   ok('Jarvis greets at the first visit to his tab',await at(()=>!document.getElementById('scene').hidden&&document.querySelector('#sc .ch')))}
   else await p.tap('#pick [data-p=deck]');
   if(mode==='brief'){
    const seen=[];for(let k=0;k<330;k++){const s=await p.evaluate(()=>{const c=document.querySelector('#sc .ch:last-child');return document.getElementById('scene').hidden&&!document.body.classList.contains('booting')?'END':c?c.innerText.split('\n')[0]:''});if(s==='END'&&seen.length)break;if(s&&s!=='END'&&!seen.includes(s))seen.push(s);await p.waitForTimeout(250)}

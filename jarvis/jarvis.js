@@ -360,7 +360,8 @@ function pickLines(){const A=$('pick'),t=(k,x)=>{const e=A.querySelector(`[data-
  const q=(n,a)=>`${n} ${a}${n===1?'':'s'}`;
  if(C&&C.mine){const o=C.open;t('crew',o.length?`${q(o.length,'trade')} open, ${m0(o.reduce((a,x)=>a+x.pnl,0))}`:'No trade open');}
  if(H&&H.ready){const n=(H.events||[]).filter(e=>e.d===0&&(e.all||e.b>Date.now())).length;t('home',(n?q(n,'appointment')+', ':'')+q(H.todos.length,'to-do'));}}
-function pick(){const B=document.body,A=$('pick');hush();scrollTo(0,0);B.classList.add('booting','picking');stand('pick');CORE.set({boot:.3,energy:.15});
+const bare=()=>{for(const k in el)el[k].d.classList.remove('in');}; // no panel shows until he brings it
+function pick(){const B=document.body,A=$('pick');hush();scrollTo(0,0);B.classList.add('booting','picking');bare();stand('pick');CORE.set({boot:.3,energy:.15});
  for(const k of ['crew','home'])LAY[k].classList.add('warm'); // drawn once, unseen, so the first change of view is as quick as the next
  A.hidden=false;A.classList.remove('gone');pickLines();
  const box=k=>{const b=A.querySelector(`[data-p=${k}]`),q=b.getBoundingClientRect(),l=b.querySelector('b').getBoundingClientRect();return {x:q.left,y:q.top,w:q.width,h:l.top-q.top-10};};
@@ -383,7 +384,7 @@ async function greet(){greeted=true;const B=document.body;B.classList.add('booti
  CORE.set({energy:0});for(let k=0;k<24&&!(C&&C.mine&&H&&H.ready&&(H.calReady||H.calErr)&&H.news!==undefined);k++){await wait(200);list();}
  list();await Promise.race([Promise.all([GEORGE.load(parts()).catch(()=>{}),wait(350)]),wait(3000)]);cool();$('boot').style.opacity=0;setTimeout(()=>{$('boot').hidden=true;},700);await brief();}
 const upright=e=>{console.error(e);START.stop();cool();greeted=true;picking=null;telling=null;$('pick').hidden=$('boot').hidden=true;document.body.classList.remove('booting','told','picking','leaving');$('scene').hidden=true;stand('');CORE.set({boot:1,on:view==='deck'});for(const k in el)el[k].d.classList.add('in');};
-function overview(){if(greeted||view==='deck')return go('deck');document.body.classList.add('booting');stand('mid');go('deck');greet().catch(upright);} // his first visit after Trading or the Assistant was opened first
+function overview(){if(greeted||view==='deck')return go('deck');document.body.classList.add('booting');bare();stand('mid');go('deck');greet().catch(upright);} // his first visit after Trading or the Assistant was opened first
 async function boot(full){
  if(!full){CORE.set({boot:1,energy:0});document.body.classList.remove('booting');$('boot').hidden=true;return;}
  greeted=false;await enter(await pick());}
