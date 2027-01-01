@@ -3,7 +3,7 @@
 import { TEX } from './tex.js';
 export const tier = { phone: false }, defs = () => tier.phone ? { PHONE: '' } : {};
 export const COMMON = /* glsl */`
-uniform float uTime, uFog, uWater, uCaust, uNight, uCloud, uWave;
+uniform float uTime, uFog, uWater, uCaust, uNight, uCloud, uWave, uWet, uRain;
 uniform vec3 uSun, uSunCol, uZenith, uHorizon, uAbsorb, uScatter, uFloor;
 float hash(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float vnoise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*f*(f*(f*6.-15.)+10.);
@@ -21,21 +21,24 @@ vec3 skyBase(vec3 d){
   c+=uSunCol*(pow(s,6.)*.05+pow(s,60.)*.12)*(1.-uNight*.7);
   return c; }
 vec3 skyColor(vec3 d){
-  vec3 c=skyBase(d); float s=max(dot(d,uSun),0.);
+  vec3 c=skyBase(d); float s=max(dot(d,uSun),0.),cov=0.;
   if(d.y>.015){
     vec2 p=d.xz/(d.y+.16)*.75+uTime*.0035;
     float n=warp(p,uTime*.25);
 #ifdef PHONE
  n=(n-.47)*1.55+.56;
 #endif
+ n+=(vnoise(p*5.+uTime*.01)-.5)*.16+(vnoise(p*12.-uTime*.012)-.5)*.08;
  float dens=smoothstep(1.-uCloud,1.22-uCloud*.6,n);
     float lit=clamp((n-warp(p+uSun.xz*.16,uTime*.25))*3.+.6,0.,1.);
     vec3 cl=mix(mix(uHorizon,uZenith,.35)*.95,uSunCol*.30+uHorizon*.62,lit)+uSunCol*pow(s,12.)*.16;
-    c=mix(c,cl,dens*smoothstep(.015,.2,d.y)*.9);
+    cov=dens*smoothstep(.015,.2,d.y)*.9; c=mix(c,cl*(1.-.45*uNight),cov);
   }
   if(uNight>.01&&d.y>0.){ vec2 g=vec2(atan(d.z,d.x)*90.,d.y*130.); vec2 i=floor(g); float r=hash(i);
-    c+=uNight*step(.987,r)*smoothstep(.45,.05,length(fract(g)-.5))*(.6+.4*sin(uTime*2.+r*90.))*smoothstep(0.,.35,d.y)*.9; }
+    c+=uNight*step(.987,r)*smoothstep(.45,.05,length(fract(g)-.5))*(.6+.4*sin(uTime*2.+r*90.))*smoothstep(0.,.35,d.y)*.9*(1.-min(cov*1.2,1.)); }
   return c; }
+/* rings where drops hit standing water */
+float rings(vec2 p){ float s=0.; for(int i=0;i<2;i++){ vec2 c=floor(p),f=fract(p)-.5; float h=hash(c),t=fract(uTime*(.9+h*.5)+h*7.); float d=length(f-(vec2(hash(c+3.7),hash(c+9.1))-.5)*.45),e=d-t*.42; s+=sin(e*55.)*smoothstep(.07,0.,abs(e))*(1.-t)*step(h,uRain*1.1); p=p*1.63+4.7; } return s; }
 /* light bent by the waves and focused on the sea floor */
 float caustic(vec2 p){ float t=uTime*.55+20.; vec2 q=mod(p*1.25,6.28318)-250.,i=q; float c=1.;
   for(int n=0;n<4;n++){ float k=t*(1.-3.5/float(n+1)); i=q+vec2(cos(k-i.x)+sin(k+i.y),sin(k-i.y)+cos(k+i.x)); c+=1./length(vec2(q.x/(sin(i.x+k)/.005),q.y/(cos(i.y+k)/.005))); }

@@ -14,6 +14,8 @@ A shared 3D studio for planning Roblox games and skins: three agents (Sol plans,
 | `solid.js` | Collision, running and jumping, car physics, and the playtester that makes sure a game can be won |
 | `game.js`, `play.js` | A running game: rules and moving things; controls, score, sounds and the other player |
 | `road.js`, `drive.js` | Roads and cars; tyre smoke, skid marks, drift points and laps |
+| `sky.js` | The living sky: day and night, sun and moon, wind, rain, thunder, fog, worked out from the clock so every phone sees the same |
+| `trees.js` | Trees that branch, and where their leaves go |
 | `swarm.js` | Birds, fish, fireflies, petals, snow, rain: hundreds of little lives on the graphics chip |
 | `life.js`, `watch.js` | A creature that lives by itself: its body and everyday mind; the window you watch it through |
 | `soul.js` | The part of it that is saved, and the life it leads while nobody watches: when the app opens, the time that passed is lived through in quarter hours, with the same result on every phone |

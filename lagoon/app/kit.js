@@ -79,7 +79,7 @@ ${o.wind ? `{ vec3 ip=(modelMatrix*instanceMatrix*vec4(0,0,0,1)).xyz; float k=${
  vW=(modelMatrix*wp).xyz; }`);
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec3 vO; varying vec3 vNo;\n' + COMMON + SURF + (o.fx ? FX_HEAD : '') + (o.fhead || ''))
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nfloat bumpH=0.;\n' + (o.color || '') + (o.fx ? FX_COLOR : ''))
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nfloat bumpH=0.;\n' + (o.color || '') + (o.fx ? FX_COLOR : '') + '\nif(uWet>.01&&vW.y>uWater){ float wu=uWet*(.4+.6*abs(inverseTransformDirection(normalize(vNormal),viewMatrix).y)); diffuseColor.rgb*=1.-.3*wu; roughnessFactor*=1.-.5*wu; }\n')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=bumpN(normal,-vViewPosition,bumpH);\n' + (o.normal || ''))
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 if(vW.y<uWater){ float dp=uWater-vW.y; reflectedLight.directDiffuse*=1.+(causticRGB(vW.xz+uSun.xz*dp)*2.6-.35)*uCaust*smoothstep(0.,.5,dp)*exp(-dp*.16); reflectedLight.directSpecular*=.15; }
@@ -203,7 +203,7 @@ export const MOOD = { fog: [0, 1], bloom: [0, 2.5], rays: [0, 2], soft: [0, 1], 
 export function cleanScene(s = {}) {
   const mood = {}; for (const k in MOOD) if (s[k] != null && Number.isFinite(+s[k])) mood[k] = num(s[k], 0, ...MOOD[k]);
   return { ...mood, name: String(s.name || 'Untitled sketch').slice(0, 60), stage: STAGES.includes(s.stage) ? s.stage : 'island', time: TIMES.includes(s.time) ? s.time : 'morning',
-    ...(s.ambience === 'none' || soundKind(s.ambience) ? { ambience: s.ambience === 'none' ? 'none' : soundKind(s.ambience) } : {}), waves: num(s.waves, .35, 0, 1), plants: num(s.plants, .6, 0, 1), size: num(s.size, 12, 5, 90) };
+    ...(s.ambience === 'none' || soundKind(s.ambience) ? { ambience: s.ambience === 'none' ? 'none' : soundKind(s.ambience) } : {}), ...(s.sky === 'cycle' || s.sky === 'still' ? { sky: s.sky } : {}), waves: num(s.waves, .35, 0, 1), plants: num(s.plants, .6, 0, 1), size: num(s.size, 12, 5, 90) };
 }
 /* One line of Fern's answer at a time: {"scene":{…}} or {"p":"box",…} */
 export function readLine(line) {
