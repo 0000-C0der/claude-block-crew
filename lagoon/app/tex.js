@@ -9,17 +9,19 @@ const pics = {}; const pic = f => pics[f] ||= fetch(new URL('./tex/' + f, import
 export function surfaces() { // usable at once in plain grey, sharp as soon as the pictures are in
   const data = new Uint8Array(N * N * 4 * 16).fill(128), t = new THREE.DataArrayTexture(data, N, N, 16); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true;
   const leaf = new THREE.Texture(); leaf.colorSpace = THREE.SRGBColorSpace; leaf.flipY = false; leaf.generateMipmaps = true; leaf.minFilter = THREE.LinearMipmapLinearFilter; leaf.anisotropy = 4;
+  const plants = leaf.clone(); plants.flipY = false;
   const ready = (async () => {
     const load = async (f, w, h) => { const b = await createImageBitmap(await pic(f)), c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(b, 0, 0, w, h); b.close?.(); return x; };
     const [col, rel] = await Promise.all([load('ground.jpg', N * 4, N * 4), load('relief.jpg', N * 4, N * 4)]);
     for (let i = 0; i < 16; i++) { const a = col.getImageData(i % 4 * N, (i >> 2) * N, N, N).data, h = rel.getImageData(i % 4 * N, (i >> 2) * N, N, N).data, o = i * N * N * 4; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const s = (y * N + x) * 4, d = o + ((N - 1 - y) * N + x) * 4; data[d] = a[s]; data[d + 1] = a[s + 1]; data[d + 2] = a[s + 2]; data[d + 3] = h[s]; } if (i % 4 === 3) await new Promise(r => setTimeout(r)); }
-    col.canvas.width = rel.canvas.width = 1; t.needsUpdate = true; leaf.image = await createImageBitmap(await pic('leaves.webp'), { premultiplyAlpha: 'none' }); leaf.needsUpdate = true;
+    col.canvas.width = rel.canvas.width = 1; t.needsUpdate = true; leaf.image = await createImageBitmap(await pic('leaves.webp'), { premultiplyAlpha: 'none' }); leaf.needsUpdate = true; plants.image = await createImageBitmap(await pic('plants.webp'), { premultiplyAlpha: 'none' }); plants.needsUpdate = true;
   })().catch(e => { console.warn('surfaces', e); return false; });
-  return { tex: t, leaf, ready };
+  return { tex: t, leaf, plants, ready };
 }
 export const TEX = /* glsl */`
-precision highp sampler2DArray; uniform sampler2DArray uTex;
+precision highp sampler2DArray; uniform sampler2DArray uTex; uniform float uBias; /* a small picture that is pieced together to a big one wants the big one's detail */
 vec3 triW(vec3 p){ vec3 n=abs(normalize(cross(dFdx(p),dFdy(p)))+1e-4); n*=n; n*=n; return n/(n.x+n.y+n.z); }
-vec4 tx3(vec3 p,float l){ vec3 n=triW(p); return texture(uTex,vec3(p.zy,l))*n.x+texture(uTex,vec3(p.xz,l))*n.y+texture(uTex,vec3(p.xy,l))*n.z; }
-vec4 flatTx(vec2 p,float l,float k){ vec4 a=texture(uTex,vec3(p,l)),b=texture(uTex,vec3(mat2(.8,.6,-.6,.8)*p*.37+.31,l)); return mix(a,b,k); } /* two sizes over each other, so no tile repeats */
+vec4 tx3n(vec3 p,float l,vec3 n){ n=abs(normalize(n))+1e-4; n*=n; n*=n; n/=n.x+n.y+n.z; return texture(uTex,vec3(p.zy,l),uBias)*n.x+texture(uTex,vec3(p.xz,l),uBias)*n.y+texture(uTex,vec3(p.xy,l),uBias)*n.z; } /* with the smooth normal: the picture flows over the edges of a round thing instead of jumping there */
+vec4 tx3(vec3 p,float l){ vec3 n=triW(p); return texture(uTex,vec3(p.zy,l),uBias)*n.x+texture(uTex,vec3(p.xz,l),uBias)*n.y+texture(uTex,vec3(p.xy,l),uBias)*n.z; }
+vec4 flatTx(vec2 p,float l,float k){ vec4 a=texture(uTex,vec3(p,l),uBias),b=texture(uTex,vec3(mat2(.8,.6,-.6,.8)*p*.37+.31,l),uBias); return mix(a,b,k); } /* two sizes over each other, so no tile repeats */
 `;

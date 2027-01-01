@@ -1,0 +1,4 @@
+All recordings in this folder are CC0 1.0 (public domain), cut, levelled and re-encoded for this app:
+- forest, creek, night, rain, wind, fire, thunder, boom: from freesound.org by Nox_Sound (570492, 548373), sengjinn (175020), loopbasedmusic (157487), keweldog (181801), ahriik (508110), Kragnour (473864), Fission9 (534023), NenadSimic (149966) and others, by way of the npm package com.mavrodiev.asset-library.
+- everything else: Kenney (kenney.nl), OpenGameArt and Freesound (FSD50K) recordings, by way of the npm package game-sound-effects.
+Thank you all.

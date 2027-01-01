@@ -6,14 +6,16 @@ import { mergeGeometries } from './lib/BufferGeometryUtils.js';
 import { COMMON, SURF, defs } from './glsl.js';
 import { roadShape, roadPaint, roadLine, roadBlocks, unroll, CARS } from './road.js';
 import { SWARMS } from './swarm.js';
+import { soundKind } from './sound.js';
 import { LAYER, MEAN, glMean } from './tex.js';
 import { sculpt, beads } from './sculpt.js';
 import { KINDS, cleanAnimal, statue } from './fauna.js';
 
 const V = THREE.Vector3, M4 = THREE.Matrix4, D = Math.PI / 180;
 export const SHAPES = ['box', 'cyl', 'ball', 'wedge', 'cone', 'ring', 'capsule', 'tube', 'lathe', 'plate', 'road', 'sculpt'];
-export const PROPS = ['tree', 'palm', 'bush', 'plant', 'fern', 'flower', 'grass', 'rock', 'crystal', 'lamp', 'car', 'swarm', 'pine', 'jungletree', 'vine', 'log', 'mushroom', 'orchid', 'reeds', 'lilypads', 'nest', 'animal', 'treefern', 'banana', 'bamboo', 'heliconia', 'bromeliad', 'stream'];
-export const flatten = parts => parts.flatMap(o => o.p === 'stream' ? stream(o) : o.p === 'animal' && o.mat !== 'alive' ? statue(o, clean) : unroll(o, clean)); // roads get their barriers, cars become parts
+export const PROPS = ['tree', 'palm', 'bush', 'plant', 'fern', 'flower', 'grass', 'rock', 'crystal', 'lamp', 'car', 'swarm', 'pine', 'jungletree', 'vine', 'log', 'mushroom', 'orchid', 'reeds', 'lilypads', 'nest', 'animal', 'treefern', 'banana', 'bamboo', 'heliconia', 'bromeliad', 'stream', 'sound'];
+export const heard = parts => [...parts.filter(o => o.p === 'sound'), ...flatten(parts).filter(o => o.p === 'swarm' || o.mat === 'water' || o.mat === 'falls')]; // what can be heard in a scene
+export const flatten = parts => parts.flatMap(o => o.p === 'sound' ? [] : o.p === 'stream' ? stream(o) : o.p === 'animal' && o.mat !== 'alive' ? statue(o, clean) : unroll(o, clean)); // roads get their barriers, cars become parts
 
 /* ---------- materials ---------- */
 // surf: 0 smooth, 1 brushed metal, 2 wood, 3 stone, 4 fabric, 5 fine plastic, 6 marble, 7 concrete and asphalt, 8 car paint
@@ -63,9 +65,9 @@ export function dress(mat, U, o = {}) {
     Object.assign(s.uniforms, U, mat.userData.fx);
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>
-varying vec3 vW; varying vec3 vO; ${o.obj ? 'attribute vec3 obj;' : ''} uniform float uTime, uWind; ${o.vhead || ''}`)
+varying vec3 vW; varying vec3 vO; varying vec3 vNo; ${o.obj ? 'attribute vec3 obj;' : ''} uniform float uTime, uWind; ${o.vhead || ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-vO=${o.obj ? 'obj' : 'position'};
+vO=${o.obj ? 'obj' : 'position'}; vNo=normal;
 ${o.wind ? `{ vec3 ip=(modelMatrix*instanceMatrix*vec4(0,0,0,1)).xyz; float k=${o.wind};
  float g=sin(uTime*1.3+ip.x*.35+ip.z*.22)*.6+sin(uTime*2.9+ip.x*.9-ip.z*.7)*.25+sin(uTime*.45+ip.z*.12)*.5;
  vec3 push=vec3(g,-.12*abs(g),g*.55)*uWind*k; transformed+=(transpose(mat3(instanceMatrix))*push)/max(dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz),1e-4); }` : ''} ${o.vbody || ''}`)
@@ -76,7 +78,7 @@ ${o.wind ? `{ vec3 ip=(modelMatrix*instanceMatrix*vec4(0,0,0,1)).xyz; float k=${
 #endif
  vW=(modelMatrix*wp).xyz; }`);
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec3 vO;\n' + COMMON + SURF + (o.fx ? FX_HEAD : '') + (o.fhead || ''))
+      .replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec3 vO; varying vec3 vNo;\n' + COMMON + SURF + (o.fx ? FX_HEAD : '') + (o.fhead || ''))
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nfloat bumpH=0.;\n' + (o.color || '') + (o.fx ? FX_COLOR : ''))
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=bumpN(normal,-vViewPosition,bumpH);\n' + (o.normal || ''))
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
@@ -121,16 +123,16 @@ const texCode = (n, size, k, b) => `{ vec4 q=tx3(vO/${size.toFixed(2)},${LAYER[n
 export const SHELLS = 9; // layers of a coat: each one only shows where a hair is still that long
 const FUR = 'if(vSh>0.){ vec3 fq=vO*58.; vec3 fi=floor(fq),ff=fract(fq)-.5; float hr=hash(fi.xy+fi.z*17.3),th=.35+.65*hash(fi.zy*1.7+fi.x*3.1); vec3 fj=vec3(hr,hash(fi.yz+4.),hash(fi.xz+9.))-.5; float rd=length(ff-fj*.45); if(vSh>th||rd>.62*(1.-vSh*.75)) discard; diffuseColor.rgb*=.5+.72*vSh+.18*(hr-.5); } else diffuseColor.rgb*=.62;';
 const PATTERN = {
-  plume: '{ float rz=vO.z*21.+vO.y*9.,rw=floor(rz),an=atan(vO.x,vO.y-.35)*5.5+mod(rw,2.)*.5; vec2 f=vec2(fract(an)-.5,fract(rz)); float e=length(vec2(f.x*1.15,f.y*.85)),t=smoothstep(.72,.18,e); diffuseColor.rgb*=.8+.28*t; bumpH=t*.006; }', // coats
+  plume: '{ float rz=vO.z*33.+vO.y*13.+vnoise(vO.xy*11.+vO.z*7.)*1.5,rw=floor(rz),an=atan(vO.x,vO.y-.35)*7.5+mod(rw,2.)*.5; vec2 id=vec2(floor(an),rw),f=vec2(fract(an)-.5,fract(rz)); float e=length(vec2(f.x*1.25,f.y*.9)),t=smoothstep(.74,.2,e),nr=1.-smoothstep(.12,.5,fwidth(rz)),hr=hash(id); float brb=sin((f.y*2.2+abs(f.x)*3.4)*26.)*.5+.5,sh0=smoothstep(.06,.0,abs(f.x)); diffuseColor.rgb*=mix(1.,(.62+.5*smoothstep(.0,.75,f.y))*(.86+.28*hr)*(.88+.2*brb)*(1.+.25*sh0)+.28*smoothstep(.55,.7,e)*step(.3,f.y),nr); bumpH=(t*.0075+f.y*.004+brb*.0006)*nr; }', // coats
   stripe: '{ float a=vnoise(vO.xy*2.2)*2.4; float s=sin(vO.z*13.+a*2.+abs(vO.x)*3.); diffuseColor.rgb*=mix(1.,.16,smoothstep(.45,.8,s)*smoothstep(-.1,.25,vnoise(vO.zy*3.)-.2)); }',
   rosette: '{ vec3 n=triW(vO); vec2 q=(n.x>n.y&&n.x>n.z?vO.zy:n.y>n.z?vO.xz:vO.xy)*5.2; vec2 i=floor(q); float d=9.; for(int a=-1;a<2;a++) for(int b=-1;b<2;b++){ vec2 c=i+vec2(a,b); d=min(d,length(q-c-.5-.32*vec2(hash(c)-.5,hash(c+7.)-.5))); } float ring=smoothstep(.2,.27,d)*(1.-smoothstep(.38,.46,d))*step(.33,vnoise(q*2.6)); diffuseColor.rgb=mix(diffuseColor.rgb*(1.-.22*(1.-smoothstep(.2,.3,d))),vec3(.03,.018,.01),ring*.94); }',
   spot: '{ float s=smoothstep(.62,.7,vnoise(vO.xz*9.+vO.y*3.)); diffuseColor.rgb*=1.-.55*s*step(.3,vO.y); roughnessFactor=.28; }',
   band: 'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.03,.02,.012),step(.5,fract(vO.z*9.)));',
   monarch: '{ float r=length(vO.xz); float v=smoothstep(.02,.0,abs(sin(atan(vO.z,vO.x)*7.))*r-.006); float e=smoothstep(.52,.62,r); diffuseColor.rgb*=.8+.5*vnoise(vO.xz*6.); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.02,.014,.01),max(v,e)); diffuseColor.rgb+=e*step(.72,vnoise(vO.xz*24.))*.5; }',
   clear: 'diffuseColor.a=.28+.3*step(.9,vnoise(vO.xz*vec2(40.,22.))); diffuseColor.rgb*=.7+.5*vnoise(vO.xz*30.);',
-  blur: '{ float b=sin(vO.x*90.+vO.z*26.)*.5+.5; diffuseColor.rgb*=.75+.35*b; diffuseColor.a=mix(.78,.34,smoothstep(.15,.9,abs(vO.x))); }',
+  blur: '{ float b=sin(vO.x*90.+vO.z*26.)*.5+.5; float bx=abs(vO.x); diffuseColor.rgb*=.8+.35*b; diffuseColor.a=mix(.62,.13,smoothstep(.12,.8,bx))*(.75+.35*b); }',
   barb: '{ float b=sin(vO.z*70.+abs(vO.x)*34.)*.5+.5; diffuseColor.rgb*=.72+.34*b*vnoise(vO.xz*9.)+.12; diffuseColor.rgb*=1.-.45*smoothstep(.55,1.2,-vO.z); }' };
-const IRID = '{ vec3 vn=normalize(vNormal); float nv=abs(dot(vn,normalize(vViewPosition))); vec3 sh=.5+.5*cos(6.2832*(vec3(0.,.33,.6)+nv*.75)+diffuseColor.rgb*3.); float l=max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b)),sat=(l-min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b)))/(l+.001); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*(.5+1.5*sh),.75*sat); roughnessFactor=mix(roughnessFactor,.28,sat); }';
+const IRID = 'float irM=0.; { vec3 vn=normalize(vNormal); float nv=abs(dot(vn,normalize(vViewPosition))); float l=max(diffuseColor.r,max(diffuseColor.g,diffuseColor.b)),sat=(l-min(diffuseColor.r,min(diffuseColor.g,diffuseColor.b)))/(l+.001); vec3 gz=diffuseColor.g>diffuseColor.r?mix(vec3(1.55,1.02,.25),vec3(.35,1.05,1.35),smoothstep(.35,.95,nv)):mix(vec3(1.5,.75,.2),vec3(1.1,.9,1.7),smoothstep(.3,.95,nv)); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*gz*1.25+l*.02,.85*smoothstep(.3,.7,sat)); roughnessFactor=mix(roughnessFactor,.3,sat); irM=.72*smoothstep(.35,.75,sat); }';
 /* a creek: a winding strip of water with stones, reeds, ferns and lily pads along it */
 function stream(o) { const c = new THREE.CatmullRomCurve3(o.path.map(q => new V(q[0], 0, q[1])), false, 'centripetal'), L = c.getLength(), n = Math.min(60, Math.max(6, Math.round(L / 1.2))), P = c.getSpacedPoints(n), l = [], r = [], out = [], h = i => { const q = Math.sin(i * 127.1 + L) * 43758.5; return q - Math.floor(q); }; P.forEach((p, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(n, i + 1)], d = b.clone().sub(a).normalize(), w = o.wide / 2 * (.8 + .4 * h(i * 3)); l.push([p.x + d.z * w, -(p.z - d.x * w)]); r.push([p.x - d.z * w, -(p.z + d.x * w)]); for (const s of [1, -1]) { const e = w + .1, x = p.x + d.z * e * s, z = p.z - d.x * e * s, k = h(i * 7 + s); out.push({ p: 'rock', at: [x, -.12, z], s: .28 + h(i * 5 + s) * .45, color: '#8b9080' }); if (k > .72) out.push({ p: 'fern', at: [x + d.z * .7 * s, 0, z - d.x * .7 * s], s: .8 + k * .4 }); else if (k < .2) out.push({ p: 'reeds', at: [x, 0, z], s: .6 }); } if (i % 9 === 4) out.push({ p: 'lilypads', at: [p.x, .07, p.z], s: Math.min(.8, o.wide * .14) }); });
   const outline = [...l, ...r.reverse()], flatP = (y, mat, color) => ({ ...clean({ p: 'plate', at: [0, y, 0], rot: [-90, 0, 0], outline: [[0, 0], [1, 0], [0, 1]], depth: .03, bevel: 0, mat, color }), outline, solid: false }); return [flatP(.015, 'dirt', '#4a4230'), flatP(.05, 'water', o.color || '#2c5147'), ...out.map(clean).filter(Boolean)]; }
@@ -154,7 +156,7 @@ export function makeMats(U) {
       out = 'float fr=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.); diffuseColor.a=clamp(diffuseColor.a+fr*.7,0.,1.);'; }
     if (o.pattern === 'blur' || o.pattern === 'clear') { m.transparent = true; m.depthWrite = false; } if (d.water) { m.transparent = true; m.opacity = .82; m.envMapIntensity = 1.25; out = 'float fr=pow(1.-abs(dot(normal,normalize(vViewPosition))),4.); diffuseColor.a=clamp(.66+fr*.4,0.,1.);'; } if (d.falls) { m.transparent = true; m.depthWrite = false; }
     m.userData = { kit: name, hex: c }; if (extra) m.userData.fx = { uFxA: { value: new THREE.Vector4(fx?.bump || 0, deep, 0, fx?.noise || 0) }, uFxRim: { value: new THREE.Vector4(1, 1, 1, (fx?.rim || 0) * .16) }, uFxMir: { value: flip } };
-    dress(m, U, { obj: 1, color: (road || (o.wing ? '' : d.tex ? texCode(...d.tex) : d.water ? WATER : d.falls ? FALLS : SURF_CODE[d.surf]) || '') + skin + (panels ? PANEL : '') + (shell ? FUR : ''), out, ...(shell ? { vhead: 'varying float vSh;', fhead: 'varying float vSh;', vbody: `vSh=(float(gl_InstanceID)+1.)/${SHELLS}.; transformed+=objectNormal*vSh*${shell.toFixed(4)}+vec3(0.,-.55,-.9)*vSh*vSh*${(shell * .8).toFixed(4)};` } : {}), ...(extra ? { fx: 1 } : {}) });
+    dress(m, U, { obj: 1, color: (road || (o.wing ? '' : d.tex ? texCode(...d.tex) : d.water ? WATER : d.falls ? FALLS : SURF_CODE[d.surf]) || '') + skin + (panels ? PANEL : '') + (shell ? FUR : ''), out, ...(o.irid ? { normal: 'metalnessFactor=irM;' } : {}), ...(shell ? { vhead: 'varying float vSh;', fhead: 'varying float vSh;', vbody: `vSh=(float(gl_InstanceID)+1.)/${SHELLS}.; transformed+=objectNormal*vSh*${shell.toFixed(4)}+vec3(0.,-.55,-.9)*vSh*vSh*${(shell * .8).toFixed(4)};` } : {}), ...(extra ? { fx: 1 } : {}) });
     cache.set(k, m); return m;
   };
   return { get };
@@ -175,11 +177,12 @@ export function clean(r) { // anything in, a safe part or null out
   o.size = vec(r.size, [1, 1, 1], .02, 300);
   if (PROPS.includes(p)) o.s = num(r.s ?? r.scale, 1, .1, 8);
   if (p === 'road') { const path = Array.isArray(r.path) ? r.path.filter(q => Array.isArray(q) && q.length > 1).slice(0, 60).map(q => q.length > 2 ? [num(q[0], 0) + o.at[0], num(q[1], 0, -5, 80) + o.at[1], num(q[2], 0) + o.at[2]] : [num(q[0], 0) + o.at[0], o.at[1], num(q[1], 0) + o.at[2]]) : []; if (path.length < (r.closed ? 3 : 2)) return null; return { p, path, at: [0, 0, 0], rot: [0, 0, 0], size: [1, 1, 1], color: o.color || '#3b3f43', mat: 'asphalt', wide: num(r.wide, 18, 6, 50), closed: !!r.closed, kerb: r.kerb !== false, lines: r.lines !== false, start: !!r.start, wall: ['barrier', 'tyres', 'rail', 'none'].includes(r.wall) ? r.wall : 'barrier', wallColor: hex(r.wallColor) || '#e2452f', kerbColor: hex(r.kerbColor) || hex(r.wallColor) || '#e2452f', ...(r.done ? { done: true } : {}), ...fxClean(r) }; }
+  if (p === 'sound') { const kind = soundKind(r.kind); if (!kind) return null; return { p, kind, at: o.at, rot: [0, 0, 0], size: [1, 1, 1], color: null, mat: 'paint', r: r.r === 0 ? 0 : num(r.r ?? r.radius, 24, 3, 200), vol: num(r.vol ?? r.volume, .6, .02, 1), ...(r.every ? { every: num(r.every, 12, .5, 300) } : {}) }; }
   if (p === 'car') { o.style = CARS.includes(r.style) ? r.style : 'coupe'; if (hex(r.trim)) o.trim = hex(r.trim); }
   if (p === 'animal') return cleanAnimal(r, o);
   if (p === 'stream') { o.path = pts(r.path, 2, 24).map(q => [q[0] + o.at[0], q[1] + o.at[2]]); if (o.path.length < 2) return null; o.wide = num(r.wide, 4, 1, 14); o.at = [0, 0, 0]; return o; }
   if (p === 'sculpt') { const b = Array.isArray(r.form) ? r.form : [], one = b.length && Array.isArray(b[0]) && typeof b[0][0] === 'number' ? [b] : b; o.form = one.slice(0, 40).map(c => pts(c, 4, 24)).filter(c => c.length); if (!o.form.length) return null; for (const c of o.form) for (const q of c) q[3] = Math.max(.01, Math.abs(q[3])); o.blend = num(r.blend, .35, 0, 4); if (PATTERN[r.pattern]) o.pattern = r.pattern; if (r.irid) o.irid = 1; if (Array.isArray(r.tints)) o.tints = o.form.map((_, i) => hex(r.tints[i]) || o.color || '#9a9a92'); }
-  if (p === 'swarm') { o.kind = SWARMS[r.kind] ? r.kind : 'birds'; o.radius = num(r.radius, 12, 1, 90); o.count = Math.round(num(r.count ?? r.n, 50, 3, 500)); o.speed = num(r.speed, 1, .1, 4); return o; }
+  if (p === 'swarm') { o.kind = SWARMS[r.kind] ? r.kind : 'birds'; o.radius = num(r.radius, 12, 1, 90); o.count = Math.round(num(r.count ?? r.n, 50, 3, ['rain', 'snow'].includes(o.kind) ? 1200 : 500)); o.speed = num(r.speed, 1, .1, 4); return o; }
   Object.assign(o, fxClean(r));
   if (r.bevel != null) o.bevel = num(r.bevel, .08, 0, 5);
   if (r.panels) o.panels = true;
@@ -200,7 +203,7 @@ export const MOOD = { fog: [0, 1], bloom: [0, 2.5], rays: [0, 2], soft: [0, 1], 
 export function cleanScene(s = {}) {
   const mood = {}; for (const k in MOOD) if (s[k] != null && Number.isFinite(+s[k])) mood[k] = num(s[k], 0, ...MOOD[k]);
   return { ...mood, name: String(s.name || 'Untitled sketch').slice(0, 60), stage: STAGES.includes(s.stage) ? s.stage : 'island', time: TIMES.includes(s.time) ? s.time : 'morning',
-    waves: num(s.waves, .35, 0, 1), plants: num(s.plants, .6, 0, 1), size: num(s.size, 12, 5, 90) };
+    ...(s.ambience === 'none' || soundKind(s.ambience) ? { ambience: s.ambience === 'none' ? 'none' : soundKind(s.ambience) } : {}), waves: num(s.waves, .35, 0, 1), plants: num(s.plants, .6, 0, 1), size: num(s.size, 12, 5, 90) };
 }
 /* One line of Fern's answer at a time: {"scene":{…}} or {"p":"box",…} */
 export function readLine(line) {
