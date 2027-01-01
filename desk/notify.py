@@ -2,7 +2,8 @@
 
 Compares the previous page/trading.json (from git HEAD) with the new one and sends a
 message only when something new happened: a new signal, a trade that closed (TP, SL or
-end of session), an open trade that moved by at least half a risk unit since the last run, and each session's day result.
+end of session), an open trade that moved by at least half a risk unit since the last run, and each session's day result,
+or the Crew League has news (a new leader, a weekly cup, a champion).
 New trades, closed trades and day results also come as a voice message (desk/voice.py).
 
 Usage: python3 -I desk/notify.py [OLD.json NEW.json] [--dry]
@@ -16,6 +17,7 @@ Practice only: nothing here connects to a broker.
 import json
 import math
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -62,9 +64,30 @@ def pick(d):
         w = d.get("weekend") or {}
         if w.get("session"):  # the Weekend team's Bitcoin session (desk/crypto.py)
             r["weekend"] = w["session"]
+        r["race"] = race(d)
         return r
     except Exception:
         return {}
+
+
+def race(d):
+    """The Crew League's news (desk/league.py)."""
+    try:
+        return [(e.get("at"), e.get("kind"), e.get("text")) for e in (d.get("league") or {}).get("events") or []]
+    except Exception:
+        return []
+
+
+def race_news(old, new, say):
+    """New leaders, weekly cups, season titles and season starts since the last run."""
+    out, seen = [], set(old)
+    icon = {"start": "🏁", "lead": "👑", "cup": "🏆", "title": "🥇"}
+    for e in new:
+        if e in seen or e[1] not in icon:
+            continue
+        out.append(f"{icon[e[1]]} League: {e[2]}")
+        say.append(re.sub(r"([+−]?)\$([\d,]+)", lambda m: ("minus " if m[1] == "−" else "") + m[2] + " dollars", e[2]))
+    return out
 
 
 def load(p):
@@ -83,6 +106,7 @@ def spoken(x):
 def events(old, new, say=None):
     """The text lines; new and closed trades and session results also go into `say`, as sentences to speak."""
     out, say = [], [] if say is None else say
+    news = race_news(old.get("race") or [], new.get("race") or [], talk := []) if "race" in old else []
     for k, name in SESS:
         o, n = old.get(k) or {}, new.get(k) or {}
         if not n:
@@ -133,7 +157,8 @@ def events(old, new, say=None):
             totr = sum(s.get("R") or 0 for s in done)
             say += [f"The {name} team is finished for today, with {len(done)} trade{'s' if len(done) != 1 else ''}.", f"The result is {spoken(tot)}."]
             out.append(f"🏁 {name} day: {len(done)} trade{'s' if len(done) != 1 else ''} · {rr(totr)} ({money(tot)})")
-    return out
+    say += talk
+    return out + news
 
 
 def send(text):

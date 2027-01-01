@@ -151,6 +151,43 @@ def run(st, bars, now, prev=None):
             "studied_at": utc.isoformat(timespec="seconds"), "source": E.SOURCE["name"]}
 
 
+def pick(rb):
+    """The idea the research team itself plays in the league today (desk/league.py): the best check in today's
+    study among the ideas that were not handed over. None on a day without a study."""
+    if not rb or rb.get("status") != "done":
+        return None
+    c = [(x["check"]["avg_R"], t["team"], x) for t in rb.get("teams") or [] for x in t["studies"]
+         if not x.get("adopted") and x["check"]["n"] >= MIN_TRADES]
+    if not c:
+        return None
+    avg, team, x = max(c, key=lambda v: v[0])
+    return {"day": rb["day"], "team": team, "agent": AGENTS[team], "study": x["id"], "label": x["label"], "past_avg_R": avg}
+
+
+def field(st, bars, now, p, rules=None):
+    """The finished signals of a pick on its own day: the gold team's rule of that day with the idea on top."""
+    import europe as E
+    S = {"Tokyo": E.TOKYO, "London": E.LONDON, "New York": E.NEW_YORK}[p["team"]]
+    T, dirs = E._team(S, st, now, bars), {}
+    for X in (E.TOKYO, E.LONDON, E.NEW_YORK):
+        dirs.update(E._team(X, st, now, bars)["dirs"])
+    D = T["days"].get(p["day"]) or []
+    n = next((i for i, b in enumerate(D) if b is None), len(D))
+    rules = rules or {}
+    m = dict(rules.get("m") or T["m"])
+    if n < m.get("range", E.OR_BARS):
+        return []
+    D = E.filled(D, n)
+    past = [(d, f) for d, f in T["past_d"] if d < p["day"]]
+    S2, m2, skip = adjust(p["study"], D, p["day"], S, m, dirs, E.ORDER.get(S["name"], 0), past)
+    if skip:
+        return []
+    if rules.get("be"):
+        st = dict(st, be=rules["be"], be_kind=rules.get("kind") or "entry", rebreak=bool(rules.get("re")))
+    r = E.run_rule(D, st, S2, m=m2)
+    return [{"n": x["n"], "side": x["side"], "R": x["R"], "outcome": x["status"]} for x in r["signals"]]
+
+
 def crew_lines(rb):
     """One line per researcher for the app."""
     if not rb:

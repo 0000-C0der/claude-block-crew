@@ -52,15 +52,15 @@ if(window.IN)addEventListener('DOMContentLoaded',()=>{
     ['#home','Household',s=>s.house.length?[s.house.length+' to look at',1]:''],['.shipwin','Factory line',,1],['.bank','Day in numbers',,1],
     ['#todos','To-dos',s=>{const l=s.todos.filter(t=>t.late||t.now).length;return l?[l+' due now',1]:s.todos.length?s.todos.length+' open':s.ready?'all done':''}],
     ['#mail','Mail',s=>s.mails?s.mails.length?s.mails.length+' for you':'nothing new':''],['#newsw','News',s=>s.news?s.news.items.length+' stories':''],['#briefw','Morning brief',s=>s.brief?'ready':'',1],['.hole','Agents\' pool',,1],['#agent','Chat with one agent',,1]]
-   :[['.shipwin','The ship',,1],['#bank','Account',s=>s.mine?`${usd(s.bal)} · ${mon(s.day)} today`:''],
+   :[['#league','Crew League',s=>s.league?s.league.leader?`${s.league.leader} leads, ${s.league.lead}`:'starts level':'',0,1],['.shipwin','The ship',,1],['#bank','Account',s=>s.mine?`${usd(s.bal)} · ${mon(s.day)} today`:''],
     ['#props','Signals',s=>s.ask.length?[s.ask.length+' waiting for your OK',1]:s.teams.some(t=>t.on)?s.teams.filter(t=>t.on).map(t=>t.name).join(', ')+' in a trade':nx(s)?`${nx(s).name} next, ${nx(s).next}`:''],
     ['#wkd','Bitcoin team',s=>s.btc?usd(s.btc):'',1],['#lab','Strategy tests',,1],['#alltr','All trades',s=>{const a=bankStats(),b=bankStats('tokyo'),d=a.done.length+b.done.length;return d?`${a.win.length+b.win.length} of ${d} won`:'';}],
     ['#desks','Teams',s=>s.teams.length+' teams'],['.chartwin','Gold chart',s=>s.gold?usd(s.gold):''],['#out','Likely outcome',,1],['.hole','Agents',,1],['#agent','Chat with one agent',,1]];
   let open={};try{open=JSON.parse(localStorage.getItem(K)||'{}')||{};}catch(_){}
   const L=[];
-  for(const [sel,name,say,rare] of ROWS){const e=q('.wrap '+sel);if(!e)continue;const b=document.createElement('button');b.type='button';b.className='mx';b.innerHTML='<span></span><small></small><i aria-hidden="true"></i>';b.firstChild.textContent=name;
+  for(const [sel,name,say,rare,first] of ROWS){const e=q('.wrap '+sel);if(!e)continue;const b=document.createElement('button');b.type='button';b.className='mx';b.innerHTML='<span></span><small></small><i aria-hidden="true"></i>';b.firstChild.textContent=name;
     const o={e,b,sel,say,set(v,keep){open[sel]=v?1:0;b.setAttribute('aria-expanded',!!v);e.toggleAttribute('data-shut',!v);if(keep)try{localStorage.setItem(K,JSON.stringify(open));}catch(_){}if(v&&keep)dispatchEvent(new Event('resize'));}};
-    e.dataset.mx='';if(rare)e.dataset.rare=b.dataset.rare='';e.before(b);b.onclick=()=>o.set(e.hasAttribute('data-shut'),true);o.set(!!open[sel]);L.push(o);}
+    e.dataset.mx='';if(rare)e.dataset.rare=b.dataset.rare='';e.before(b);b.onclick=()=>o.set(e.hasAttribute('data-shut'),true);o.set(!!(open[sel]??first));L.push(o);}
   /* the rarely used rows sit behind one last row */
   const all=document.createElement('button');all.type='button';all.className='mx mxall';all.innerHTML='<span></span><small></small><i aria-hidden="true"></i>';
   const more=(v,keep)=>{open.more=v?1:0;document.body.classList.toggle('mx-all',!!v);all.setAttribute('aria-expanded',!!v);all.firstChild.textContent=v?'Less':'More';if(keep)try{localStorage.setItem(K,JSON.stringify(open));}catch(_){}};

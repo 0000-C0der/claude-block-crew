@@ -55,6 +55,27 @@ def code():
     return out or [line(True, "code: every program file is valid")]
 
 
+def league(now, c):
+    """The Crew League: this run's table adds up, and a made-up week gives the right leader, cup and champion."""
+    what = "trading: the league table adds up"
+    try:
+        ok = [t["money"] for t in now["teams"]] == sorted((t["money"] for t in now["teams"]), reverse=True) and len(now["teams"]) == 5 and all(
+            t["money"] == round(sum(x[4] for x in now["log"] if x[0] == t["team"] and x[1][:7] == now["season"]["month"]) * now["stake"]) for t in now["teams"])
+        code = """import sys,datetime as d;sys.path.insert(0,'desk');import league as L
+T=lambda s:d.datetime.fromisoformat(s+'+01:00').timestamp()
+S=lambda y,*r:{'day':y,'signals':[{'n':i+1,'side':'long','R':x,'outcome':'target' if x>0 else 'stop'} for i,x in enumerate(r)]}
+b=L.update(None,[],T('2027-01-05T11:00'));b['log']=[];b['season']=None;b['events']=[];b['cups']=[]
+b=L.update(b,[('Tokyo',S('2027-01-05',2,2)),('London',S('2027-01-05',-1))],T('2027-01-05T12:00'))
+b=L.update(b,[('Tokyo',S('2027-01-05',2,2)),('London',S('2027-01-08',2,2,2))],T('2027-01-08T12:00'))
+b=L.update(b,[('London',S('2027-01-08',2,2,2))],T('2027-02-01T12:00'))
+print(b['cups'],[t['team'] for t in b['titles']],[e['kind'] for e in b['events']],L.cash(b['log']))"""
+        rc, s, e = run([sys.executable, "-I", "-c", code], c)
+        want = "[{'week': '2027-01-04', 'team': 'London', 'money': 500}] [None] ['start', 'lead', 'lead', 'streak', 'title', 'start', 'cup'] 900"
+        return line(ok and s.strip() == want, what, e or s)
+    except Exception as x:
+        return line(False, what, x)
+
+
 def desk():
     """The whole trading chain, in a copy, without keys: nothing is sent, saved or published."""
     out = []
@@ -71,6 +92,7 @@ def desk():
             j, fresh, e = {}, False, e or x
         out.append(line(rc == 0 and fresh, "trading: a full desk run works", e))
         out.append(line(j.get("practice") is not False and bool(j.get("crew")) and bool(j.get("weekend")), "trading: gold and Bitcoin teams are in the result"))
+        out.append(league(j.get("league"), c))
         o = d + "/o.json"
         json.dump([{"id": "a", "type": "target_r", "value": 2, "at": 1}, {"id": "b", "type": "budget", "value": 10**9, "at": 2},
                    {"id": "c", "type": "buy_real", "value": "x", "at": 3}], open(o, "w"))

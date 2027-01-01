@@ -2,6 +2,8 @@
 
 python3 -I desk/george.py bank OUTDIR
     the standard sentences (greetings, dates, times, amounts, counts) as small packs: OUTDIR/<pack>.mp3 and OUTDIR/index.json
+python3 -I desk/george.py pack OUTDIR NAME
+    records one pack again or for the first time and adds it to OUTDIR/index.json
 python3 -I desk/george.py private OUTDIR FILE...
     the user's own lines: reads saved database lists (tasks, agent/news, agent/calendar, voicewant, voice), records what is
     missing and writes OUTDIR/ops.json for db_write_files plus one small file per line. PRIVATE: only for the app's database, never for git.
@@ -87,6 +89,8 @@ def standard():
     for s, did in (("long", "bought"), ("short", "sold")):
         c(f"op-own-{s}", f"You {did} gold.")
         c(f"last-own-{s}", f"The last one was your own {'buy' if s == 'long' else 'sell'}.")
+    for t in ("Tokyo", "London", "New York", "Weekend", "Research"):
+        add("league", f"lg-{t}", f"{t} leads the league.")
     d = dt.date(2028, 1, 1)
     while d.year == 2028:  # a leap year, so every date exists
         o = {1: "st", 2: "nd", 3: "rd"}.get(d.day % 10 if d.day not in (11, 12, 13) else 0, "th")
@@ -114,6 +118,19 @@ def bank(out):
                 b = open(path(k), "rb").read(); f.write(b); ix[k] = [pack, at, len(b)]; at += len(b)
     json.dump(ix, open(os.path.join(out, "index.json"), "w"), separators=(",", ":"))
     print(len(ix), "sentences in", len(P), "packs,", sum(v[2] for v in ix.values()) // 1024, "KB")
+
+
+def add_pack(out, name):
+    """records one pack and adds it to an existing bank; the other packs stay as they are"""
+    L = standard()[name]; raw = os.path.join(out, "raw"); os.makedirs(raw, exist_ok=True)
+    path = lambda k: os.path.join(raw, k.replace(" ", "_") + ".mp3")
+    record([(w, path(k)) for k, w in L]); ix = json.load(open(os.path.join(out, "index.json"))); at = 0
+    with open(os.path.join(out, name + ".mp3"), "wb") as f:
+        for k, _ in L:
+            b = open(path(k), "rb").read(); f.write(b); ix[k] = [name, at, len(b)]; at += len(b)
+            os.remove(path(k))
+    json.dump(ix, open(os.path.join(out, "index.json"), "w"), separators=(",", ":"))
+    print(len(L), "sentences added in", name)
 
 
 def clean(t):
@@ -166,6 +183,8 @@ def private(out, files):
 if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] == "bank":
         bank(sys.argv[2])
+    elif len(sys.argv) == 4 and sys.argv[1] == "pack":
+        add_pack(sys.argv[2], sys.argv[3])
     elif len(sys.argv) > 3 and sys.argv[1] == "private":
         private(sys.argv[2], sys.argv[3:])
     else:

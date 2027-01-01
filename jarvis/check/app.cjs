@@ -53,6 +53,7 @@ function page(m){if(window.top!==window)return;
      for(const b of document.querySelectorAll('.mx:not(.mxall):not([hidden])')){const e=b.nextElementSibling;if(!e.offsetHeight||!(e.innerText.trim()||e.querySelector('svg')))out.bad.push(b.firstChild.textContent);}out.t=document.body.innerText.length;return out;});
     ok(nm+' has content',r.t>400,r.t+' letters');ok(nm+': every row opens',r.rows>=9&&!r.bad.length,r.rows+' rows, empty: '+r.bad.join(', '))}
    {const g=await p.evaluate(()=>{const e=document.querySelector('.pos .tgr svg');return e?e.textContent:''}),h=await p.frames().find(f=>/crew\.html/.test(f.url())).evaluate(()=>{const e=document.querySelector('#live .lgr svg');return e?e.textContent:''});ok('open trade is drawn as a graph with TP, SL and entry',[g,h].every(x=>/SL \d/.test(x)&&/TP \d/.test(x)&&/Entry \d/.test(x)&&/Now \d/.test(x)),g+' | '+h)}
+   {const f=p.frames().find(f=>/crew\.html/.test(f.url())),r=await f.evaluate(()=>({n:document.querySelectorAll('#league .lgl li').length,t:raceFacts()}));ok('the league shows all five teams',r.n===5&&/Table: 1\. /.test(r.t)&&(await p.evaluate(()=>document.querySelectorAll('.lgw').length))>=4,JSON.stringify(r))}
    {await p.waitForTimeout(500);const t=(await text('deck')).replace(/[,\s]/g,'');ok('active trade shows entry, stop and target',LV.every(x=>t.includes(String(x))))}
    ok('logo is drawn',await p.evaluate(()=>[...document.querySelectorAll('canvas')].some(c=>c.width>100&&c.height>100)))}
  }else{

@@ -84,6 +84,7 @@ window.JVS=()=>{const B=bankStats(),K=bankStats('tokyo'),op=trades.filter(t=>t.s
     teams:[...GOLDS,WK].map(s=>{const ag=agentsOn(s).map(a=>a.k),n=nextSession(s),o=op.find(t=>t.team===s);
       return {s,name:SHORT[s],ag:(s===WK?['Z','E','N']:ag).join(' '),on:!!o,pnl:o?pnlOpen(o):null,
         say:s===WK?(wd?String((D.crew||{}).Z||'watching Bitcoin'):'trades on Saturday and Sunday'):sayText(ag[0]),next:n.at,t:n.t};}),
+    league:(b=>b&&{n:b.season.n,left:b.season.left,leader:b.leader,lead:cash0((b.teams.find(t=>t.team===b.leader)||{money:0}).money),table:b.teams.map(t=>({name:t.team,ag:t.agents.split('').join(' '),m:t.money,col:LGC[t.team],live:raceLive(t.team)}))})(LB()),
     research:{day:resDay(),say:resDay()?`${(RS()||{}).tried||0} methods tested`:resRest()}};};
 window.JVFACTS=()=>factSheet()+(D.weekend?'\\nWeekend team (Bitcoin): '+((D.crew||{}).Z||'')+' | '+((D.crew||{}).E||'')+' | '+((D.crew||{}).N||'')+'. Open trades in the account: '+(trades.filter(t=>t.status==='open').map(t=>`${SHORT[t.team]||'own'} ${t.side} from ${usd(+t.entry)}, stop ${usd(+t.stop)}, target ${usd(+t.target)}, now ${usd(pxOf(t))}, ${money(pnlOpen(t)||0)}`).join('; ')||'none')+'.':'');
 window.JVGO=id=>{const e=$(id);if(e&&!e.hidden)e.scrollIntoView({block:'start'});else scrollTo(0,0);};

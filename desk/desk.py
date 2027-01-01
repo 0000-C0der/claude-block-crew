@@ -36,6 +36,7 @@ import urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # -I leaves the script's folder out
 from europe import DAY_LOCK, LON, RESEARCH, POOLS, asia, europe, fetch_bars, newyork  # noqa: E402
 import crypto  # noqa: E402
+import league  # noqa: E402
 import research  # noqa: E402
 import spot  # noqa: E402
 
@@ -353,6 +354,35 @@ def run_research(st, bars, now, path):
     return rb
 
 
+def run_league(st, bars, now, path, gold, weekend, rb):
+    """The race between the teams (desk/league.py). It only keeps score and never stops the desk."""
+    prev = None
+    try:
+        with open(path) as fh:
+            prev = json.load(fh).get("league")
+    except Exception:
+        pass
+    try:
+        blocks = [(name, (weekend or {}).get("session") if k == "weekend" else gold.get(k)) for k, name in league.BLOCKS]
+        picks, sig = list((prev or {}).get("picks") or []), []
+        new = research.pick(rb)
+        if new and all(p["day"] != new["day"] for p in picks):
+            picks = (picks + [new])[-3:]
+        for p in picks if bars else []:
+            s = next((b for name, b in blocks if name == p["team"]), None) or {}
+            if s.get("day") == p["day"]:  # the gold team's session of that day is still on the desk: same rules, same day
+                try:
+                    sig.append((p, research.field(st, bars, now, p, s.get("day_rules"))))
+                except Exception as e:
+                    print("research field test:", str(e)[:120])
+        out = league.update(prev, blocks, now, {"picks": picks, "signals": sig})
+        print("league:", league.line(out))
+        return out
+    except Exception as e:
+        print("league not updated:", type(e).__name__, str(e)[:120])
+        return prev
+
+
 def second_price(cfd, price):
     """A second, independent gold price (Alpha Vantage spot) next to the desk's own: only a check that
     is shown in the app. It never changes a signal, a stop, a target or a size."""
@@ -380,7 +410,7 @@ def main():
     st = load_settings()
     cfg = dict(RULES, budget=st["budget"], max_loss_per_trade_usd=st["max_loss"])
     base = tempfile.mkdtemp(prefix="crew-desk-")
-    research_block = None
+    research_block, bars, gold = None, None, {}
     rows = [check_symbol(s, base, a.now, st, cfg) for s in st["watch"]]
     for r in rows:
         if r["sym"] == "GLD":
@@ -402,6 +432,7 @@ def main():
                 for key in ("europe", "newyork", "asia"):
                     block_if_stop_first(r[key])
                 keep_newer(r, a.out)
+                gold = r
     crypto_block = None
     if not a.now:  # the Weekend team: Bitcoin on Saturdays and Sundays (desk/crypto.py)
         try:
@@ -554,6 +585,7 @@ def main():
                   "trades_per_day": RULES["max_trades_per_day"]},
         "crew": crew, "desk": desk, "names": {r["sym"]: NAMES.get(r["sym"], r["sym"]) for r in rows},
         "watch": rows, "headlines": heads, "weekend": crypto_block, "research": research_block,
+        "league": None if a.now else run_league(st, bars, datetime.datetime.now(datetime.timezone.utc).timestamp(), a.out, gold, crypto_block, research_block),
         "market": {"phase": next((r.get("phase") for r in rows if r.get("phase")), None),
                    "data_time": max((r.get("data_time") or "" for r in rows), default="") or None,
                    "next_open": next((r.get("next_open") for r in rows if r.get("next_open")), None)},
