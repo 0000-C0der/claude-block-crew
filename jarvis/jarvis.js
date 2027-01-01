@@ -30,20 +30,20 @@ function gate(d){const [glow,r1,r2,r3,beam]=$('gate').children,D=720;
  t(glow,`scale(${s(.3,1.7)[0]})`,`scale(${s(.3,1.7)[1]})`,.9);t(beam,'scaleX(.05)','scaleX(1)',.85,{duration:480});}
 function pill(){const b=document.querySelector('nav [aria-current]'),p=$('pill');p.style.width=b.offsetWidth+'px';p.style.transform=`translate3d(${b.offsetLeft}px,0,0)`;}
 const rested={};function rest(){for(const k of ['crew','home']){const v=k!==view;if(rested[k]===v)continue;try{const w=win(k),f=k==='crew'?w.JVREST:w.JVA.rest;if(f){f(v);rested[k]=v;}}catch(_){}}}
-function go(v,id){const from=view;
+function go(v,id,open){const from=view; // open: the start screen's own animation brings the view
  const jump=()=>{try{if(v==='crew')win(v).JVGO(id||'');if(v==='home')win(v).JVA.go(id||'');}catch(_){}};
  if(v!=='deck')TALK.off();if(v===from){if(v==='deck')scrollTo({top:0,behavior:calm?'auto':'smooth'});else jump();return;}
  view=v;document.body.dataset.view=v;document.querySelectorAll('nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));pill();
- for(const k of ORD)LAY[k].inert=k!==v;rest();jump();SND.swish(ORD.indexOf(v)>ORD.indexOf(from)?1:-1);
+ for(const k of ORD)LAY[k].inert=k!==v;rest();jump();if(!open)SND.swish(ORD.indexOf(v)>ORD.indexOf(from)?1:-1);
  if(calm){for(const k of ORD)LAY[k].classList.toggle('off',k!==v);CORE.set({on:v==='deck'});if(v==='deck')tickNow();return;}
  hold(900);const f=ORD.indexOf(v)>ORD.indexOf(from)?1:-1,mm=v!=='deck'&&from!=='deck';
  if(v==='deck')CORE.set({on:true});CORE.set({warp:1});CORE.pulse();setTimeout(()=>CORE.set({warp:0}),320);
  fly(from,mm?frm(-f*9+'%',0,.94,0):from==='deck'?frm(0,0,1.22,0):frm(0,0,.86,0),null,{duration:300,easing:'cubic-bezier(.5,0,.8,.4)'});
- fly(v,frm(0,0,1,1),mm?frm(f*12+'%',0,.94,0):v==='deck'?frm(0,0,1.2,0):frm(0,0,.86,0),{duration:560,delay:170,easing:EASE});
+ fly(v,frm(0,0,1,1),open?frm(0,0,.8,0):mm?frm(f*12+'%',0,.94,0):v==='deck'?frm(0,0,1.2,0):frm(0,0,.86,0),{duration:open?760:560,delay:open?0:170,easing:EASE});
  for(const k of ORD)if(k!==v&&k!==from&&flying.has(k)){flying.get(k).finish();}
- gate(v!=='deck');if(v==='deck')setTimeout(tickNow,920);}
-document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.v);};
-addEventListener('keydown',e=>{if(e.key==='Escape'&&view!=='deck')go('deck');});
+ if(!open)gate(v!=='deck');if(v==='deck')setTimeout(tickNow,920);}
+document.querySelector('nav').onclick=e=>{const b=e.target.closest('button');if(b)b.dataset.v==='deck'?overview():go(b.dataset.v);};
+addEventListener('keydown',e=>{if(e.key==='Escape'&&view!=='deck')overview();});
 
 /* ---------- panels ---------- */
 const FR='<svg class="fr" preserveAspectRatio="none" aria-hidden="true"><path/><path class="b"/></svg>';
@@ -187,6 +187,9 @@ const SND=(()=>{let A=null,out=null,wet=null;const on=()=>{if(!voice)return null
   power(){if(!on())return false;tone(42,0,3.4,.5,'sawtooth',98,260);tone(84,.1,3.2,.2,'sine',196);air(0,2.6,.22,180,3400);for(let i=0;i<9;i++)tone(1250+i*150,.35+i*.19,.07,.035,'square',0,5200);for(const [t,p,v] of [[1.46,.8,.34],[1.76,1.05,.24],[1.87,1.3,.20],[2.02,.62,.42]])lock(t,p,v);[392,587.3,784,1174.7].forEach((f,i)=>tone(f,2.75+i*.05,1.9,.10));return true;},
   swish(d){if(on()){const z=d||1;air(0,.46,.13,260,3000,-.8*z,.8*z);air(.10,.36,.05,3200,700,-.4*z,.6*z);tone(z>0?150:230,0,.42,.13,'sine',z>0?330:120);tone(1568,.30,.22,.025);tone(2349,.34,.30,.014);lock(.36,1.5,.07);}},
   tap(){if(on()){tone(1760,0,.045,.035,'triangle',1240);tone(3520,.004,.06,.010);}},no(){if(on()){tone(311,0,.16,.07,'triangle',294);tone(233,.11,.26,.07,'triangle',220);}},
+  /* the openings: a market waking up (ticks climbing, ever faster), and notes falling into place */
+  market(){if(!on())return;tone(55,0,2.1,.34,'sawtooth',165,420);air(.25,1.6,.20,240,5200,-.5,.5);for(let i=0,t=.1;i<17;i++){t+=.13*Math.pow(.93,i);tone([523.3,587.3,698.5,784,880][i%5]*(1+Math.floor(i/5)*.5),t,.09,.045,'triangle',0,5200);}lock(1.62,.8,.3);[523.3,784,1046.5,1568].forEach((f,i)=>tone(f,1.66+i*.035,1.4,.07));},
+  order(){if(!on())return;tone(174.6,0,1.9,.13,'sine',349.2);air(.05,.8,.07,600,2600,.5,-.5);[1046.5,784,1318.5,880,1174.7,1568,987.8,1318.5,1760].forEach((f,i)=>{tone(f,.78+i*.075,.42,.05);tone(f*2,.78+i*.075,.16,.012);});[349.2,523.3,659.3,880].forEach((f,i)=>tone(f,1.62+i*.05,1.7,.075));},
   trade(){if(on())[523.3,784,1046.5].forEach((f,i)=>tone(f,i*.09,.5,.07,'triangle'));},win(){if(on()){[659.3,830.6,987.8,1318.5].forEach((f,i)=>tone(f,i*.08,.9,.07));air(0,.5,.03,1500,6000);}},loss(){if(on())[440,349.2,261.6].forEach((f,i)=>tone(f,i*.13,.7,.07,'triangle'));},part(){if(on()){air(0,.3,.05,900,3200);tone(1174.7,.05,.25,.035);}},ping(){if(on())tone(1568,0,.12,.05);},tick(){if(on())tone(2100,0,.05,.03,'square',1500);},ok(){if(on()){tone(880,0,.16,.08);tone(1318.5,.07,.3,.07);}}};})();
 $('voice').onclick=()=>{voice=!voice;mem('jarvis-voice',voice?'1':'0');paintVoice();const A=act();A&&A.loud(voice);if(!voice)hush();else SND.ok();};
 function paintVoice(){$('voice').textContent=voice?'Voice on':'Voice off';$('voice').setAttribute('aria-pressed',voice);}paintVoice();
@@ -315,8 +318,8 @@ function parts(){const T=t=>({t:line(t)}),cash=v=>{let r=Math.round(Math.abs(v))
   out.push({g:[old?'newsold':'news',...l.slice(0,3).map(T)],say:`${old?`The latest news I have is from ${d}`:'In the news'}: ${l.slice(0,3).map(t=>t.replace(/[.\s]+$/,'')).join('. ')}.`,html:`<h2>News</h2>${l.slice(0,max).map(t=>`<div class="si solo"><span>${esc(t)}</span></div>`).join('')}${old?`<p>From ${d}</p>`:''}`,show:['news']});}
  out.push({g:['end'],say:'That is everything. I am here if you need me.',html:'<h2 class="big">All yours.</h2>',show:[]});return out;}
 /* where the core stands: in the middle while starting, above the parts during the briefing, then in its own place */
-function stand(how){const s=$('stage');if(!how){s.style.transform='';return;}let y=0;for(let e=s;e;e=e.offsetParent)y+=e.offsetTop;y-=scrollY;const h=s.offsetHeight,room=innerHeight-(how==='up'?sceneH()+8:0),k=how==='up'?Math.min(1,(room-16)/(h*1.06)):Math.min(slim.matches?1:1.1,innerHeight*(slim.matches?.52:.78)/h);
- s.style.transform=`translate3d(0,${(how==='up'?8+room/2:innerHeight*(slim.matches?.36:.44))-(y+h/2)}px,0) scale(${k})`;}
+function stand(how){const s=$('stage');if(!how){s.style.transform='';return;}let y=0;for(let e=s;e;e=e.offsetParent)y+=e.offsetTop;y-=scrollY;const h=s.offsetHeight,room=innerHeight-(how==='up'?sceneH()+8:0),k=how==='up'?Math.min(1,(room-16)/(h*1.06)):Math.min(slim.matches?1:1.1,innerHeight*(how==='pick'?slim.matches?.33:.60:slim.matches?.52:.78)/h);
+ s.style.transform=`translate3d(0,${(how==='up'?8+room/2:innerHeight*(how==='pick'?slim.matches?.19:.42:slim.matches?.36:.44))-(y+h/2)}px,0) scale(${k})`;}
 const sceneH=()=>Math.round(Math.min(slim.matches?350:320,innerHeight*.52));
 function arrive(k,delay){const d=el[k].d;if(d.classList.contains('in'))return;d.classList.add('in');const dx=slim.matches?0:k in {pos:1,bank:1,teams:1,chart:1}?60:-60;
  if(!calm)d.animate([{opacity:0,transform:`translate3d(${dx}px,${slim.matches?46:0}px,0) scale(.94)`},{opacity:1,transform:'none'}],{duration:900,delay,easing:EASE,fill:'backwards'});}
@@ -349,38 +352,58 @@ async function curtain(){hold(1500);const o=$('sc').lastElementChild;if(o&&!calm
  $('scene').style.opacity=0;CORE.pulse();CORE.set({warp:.6});stand('');setTimeout(()=>CORE.set({warp:0}),420);let q=0;for(const k of slim.matches?['pos','today','todos','mail','news','bank','teams','chart']:['today','pos','todos','bank','mail','teams','news','chart'])arrive(k,260+q++*90);
  if(H)GEORGE.want([...(H.events||[]).map(e=>e.title),...H.todos.slice(0,14).map(t=>t.text),...(H.news?[...H.news.up,...H.news.items].slice(0,8):[])]).catch(()=>{});
  document.body.classList.remove('booting','told');helloAt=H?H.chat.length:0;hello='Your briefing is done. Ask me anything.';talkDraw();await wait(560);$('scene').hidden=true;$('sc').innerHTML='';for(const k in el)el[k].d.classList.add('in');}
-/* browsers allow sound only after a touch, so with the voice on the first touch is what starts him: then the greeting is heard from its first word */
-const prime=()=>{SND.ready();try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);}catch(_){}}; // also unlocks the phone's own voice, the reserve
-const touched=()=>!!(navigator.userActivation&&navigator.userActivation.hasBeenActive);
-const asleep=()=>new Promise(r=>{const w=$('wake');CORE.set({boot:.3,energy:.15});w.hidden=false;w.focus({preventScroll:true});w.onclick=()=>{prime();w.hidden=true;CORE.pulse();setTimeout(r,90);};});
-async function boot(full){
- if(!full){CORE.set({boot:1,energy:0});document.body.classList.remove('booting');$('boot').remove();return;}
+const prime=()=>{SND.ready();try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);}catch(_){}}; // the first touch unlocks the sound, the phone's own voice (the reserve) too
+/* the start screen: nothing plays and nobody speaks until the user has chosen (start.js draws it). Jarvis greets only when he is chosen, here or later in the tab bar. */
+let greeted=true,picking=null;
+function pickLines(){const A=$('pick'),t=(k,x)=>{const e=A.querySelector(`[data-p=${k}] small`);if(e.textContent!==x)e.textContent=x;};if(A.hidden)return;
+ t('deck',voice?'Greeting and briefing':'Briefing, voice off');
+ const q=(n,a)=>`${n} ${a}${n===1?'':'s'}`;
+ if(C&&C.mine){const o=C.open;t('crew',o.length?`${q(o.length,'trade')} open, ${m0(o.reduce((a,x)=>a+x.pnl,0))}`:'No trade open');}
+ if(H&&H.ready){const n=(H.events||[]).filter(e=>e.d===0&&(e.all||e.b>Date.now())).length;t('home',(n?q(n,'appointment')+', ':'')+q(H.todos.length,'to-do'));}}
+function pick(){const B=document.body,A=$('pick');hush();scrollTo(0,0);B.classList.add('booting','picking');stand('pick');CORE.set({boot:.3,energy:.15});
+ for(const k of ['crew','home'])LAY[k].classList.add('warm'); // drawn once, unseen, so the first change of view is as quick as the next
+ A.hidden=false;A.classList.remove('gone');pickLines();
+ const box=k=>{const b=A.querySelector(`[data-p=${k}]`),q=b.getBoundingClientRect(),l=b.querySelector('b').getBoundingClientRect();return {x:q.left,y:q.top,w:q.width,h:l.top-q.top-10};};
+ START.show({bars:()=>C&&C.chart?C.chart.bars:[],name:()=>C&&C.chart?C.chart.name:'',measure:()=>{const c=box('deck');return {crew:box('crew'),home:box('home'),core:{x:innerWidth/2,y:innerHeight*(slim.matches?.19:.42)}};}});
+ if(document.fonts)document.fonts.ready.then(START.again);
+ return new Promise(r=>{picking=r;A.onclick=e=>{const b=e.target.closest('[data-p]');if(!b||!picking)return;picking=null;prime();A.classList.add('gone');setTimeout(()=>{A.hidden=true;},calm?0:320);r(b.dataset.p);};});}
+const cool=()=>{for(const k of ['crew','home'])LAY[k].classList.remove('warm');};
+async function enter(v){const B=document.body;
+ if(v==='deck'){CORE.pulse();START.run('deck');await wait(calm?0:420);B.classList.remove('picking');return greet();}
+ v==='crew'?SND.market():SND.order();B.classList.add('leaving');
+ await START.run(v,()=>{cool();go(v,'',true);B.classList.remove('booting','picking');});
+ B.classList.remove('leaving');stand('');CORE.set({boot:1,energy:0});for(const k in el)el[k].d.classList.add('in');}
+/* Jarvis himself: the core builds itself, the systems report, then the briefing */
+async function greet(){greeted=true;const B=document.body;B.classList.add('booting');
  const checks=[['Core',()=>1],['Trading desk',()=>C&&C.ready],['Practice account',()=>C&&C.mine],['To-dos',()=>H&&H.ready],['Calendar',()=>H&&(H.calReady||H.calErr&&'!')],['Mail',()=>H&&(H.mailReady||H.mailErr&&'!')]];
- stand('mid');for(const k of ['crew','home'])LAY[k].classList.add('warm'); // drawn once, unseen, so the first change of view is as quick as the next
- if(voice&&!touched())await asleep();
- let shown=0,snd=SND.power();const unlock=()=>{if(!snd)snd=SND.power();};addEventListener('pointerdown',unlock,{once:true});
+ $('boot').hidden=false;$('boot').style.opacity=1;$('checks').innerHTML='';$('checks').dataset.h='';stand('mid');SND.power();let shown=0;
  const list=()=>{const h=checks.slice(0,shown).map(([n,f])=>{const v=f();return `<li><span>${n}</span><b class="${v==='!'?'w':''}">${v==='!'?'not available':v?'online':'connecting…'}</b></li>`;}).join('');if($('checks').dataset.h!==h){$('checks').dataset.h=h;$('checks').innerHTML=h;}};
  if(calm)CORE.set({boot:1});else CORE.start(3000);CORE.set({energy:.7});
  for(let k=0;k<checks.length;k++){await wait(calm?60:430);shown=k+1;list();SND.ping();}
  CORE.set({energy:0});for(let k=0;k<24&&!(C&&C.mine&&H&&H.ready&&(H.calReady||H.calErr)&&H.news!==undefined);k++){await wait(200);list();}
- removeEventListener('pointerdown',unlock);list();await Promise.race([Promise.all([GEORGE.load(parts()).catch(()=>{}),wait(350)]),wait(3000)]);for(const k of ['crew','home'])LAY[k].classList.remove('warm');$('boot').style.opacity=0;setTimeout(()=>$('boot').remove(),700);await brief();}
+ list();await Promise.race([Promise.all([GEORGE.load(parts()).catch(()=>{}),wait(350)]),wait(3000)]);cool();$('boot').style.opacity=0;setTimeout(()=>{$('boot').hidden=true;},700);await brief();}
+const upright=e=>{console.error(e);START.stop();cool();greeted=true;picking=null;telling=null;$('pick').hidden=$('boot').hidden=true;document.body.classList.remove('booting','told','picking','leaving');$('scene').hidden=true;stand('');CORE.set({boot:1,on:view==='deck'});for(const k in el)el[k].d.classList.add('in');};
+function overview(){if(greeted||view==='deck')return go('deck');document.body.classList.add('booting');stand('mid');go('deck');greet().catch(upright);} // his first visit after Trading or the Assistant was opened first
+async function boot(full){
+ if(!full){CORE.set({boot:1,energy:0});document.body.classList.remove('booting');$('boot').hidden=true;return;}
+ greeted=false;await enter(await pick());}
 /* a reload within 15 seconds is not an opening; coming back after ten minutes is one */
 const last=+mem('jarvis-alive')||0,alive=()=>{if(!document.hidden)mem('jarvis-alive',String(Date.now()));};
 const micAsked=Date.now()-(+mem('jarvis-mic')||0)<18e4;mem('jarvis-mic','0'); // allowing the microphone reloads the page once
 const fresh=!micAsked&&Date.now()-last>15000;alive();if(micAsked)setTimeout(()=>note('Now tap the core and talk.'),600);setInterval(alive,5000);addEventListener('pagehide',alive);
 let left=0;document.addEventListener('visibilitychange',()=>{if(document.hidden){left=Date.now();return;}const away=left?Date.now()-left:0;left=0;alive();
- if(away>6e5&&!telling&&!document.body.classList.contains('booting')&&view!=='home'&&!$('q').value&&!TALK.open()&&!(H&&H.now)){tickNow();setTimeout(brief,1200);}}); // a moment for fresh data
+ if(away>6e5&&!telling&&!document.body.classList.contains('booting')&&view!=='home'&&!$('q').value&&!TALK.open()&&!(H&&H.now)){tickNow();if(view!=='deck')go('deck','',true);boot(true).catch(upright);}});
 
 /* ---------- the clockwork ---------- */
 /* every button answers with a soft tick, in the trading and assistant pages too; the ones with a sound of their own are left out */
-const taps=d=>d&&d.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,a,summary,[role=button],[role=tab],select');if(b&&!b.disabled&&!b.closest('nav,#voice,#orb,#wake,#skip,[data-tick]'))SND.tap();},true);taps(document);
+const taps=d=>d&&d.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,a,summary,[role=button],[role=tab],select');if(b&&!b.disabled&&!b.closest('nav,#voice,#orb,#pick,#skip,[data-tick]'))SND.tap();},true);taps(document);
 for(const k of ['crew','home']){const f=$('m-'+k).firstElementChild,g=()=>{try{const d=f.contentDocument;if(d&&d.URL!=='about:blank'&&!d.taps){d.taps=true;taps(d);}}catch(_){}};if(f){f.addEventListener('load',g);g();}}
 let hadOpen=null;
 let loudSet=false;
 function tickNow(){if(performance.now()<quiet)return;rest();C=pull('crew')||C;H=pull('home')||H;if(H&&!loudSet){const A=act();if(A&&A.loud){loudSet=true;if(H.loud!==voice)A.loud(voice);}}
  if(C&&C.mine){const m=new Map(C.open.map(t=>[t.id,t]));if(hadOpen&&!document.hidden){if([...m.keys()].some(k=>!hadOpen.has(k)))SND.trade();else if([...hadOpen.keys()].some(k=>!m.has(k))){const l=C.last[0];l&&+l.pnl>0?SND.win():SND.loss();}}hadOpen=m;}
  if(H)for(const id of [...gone])if(!H.todos.some(t=>t.id===id))gone.delete(id);
- try{dial();}catch(e){console.error(e);}if(view==='deck'){drawL();drawR();sums();talkDraw();}TALK.watch();energy();}
+ try{dial();}catch(e){console.error(e);}if(view==='deck'){drawL();drawR();sums();talkDraw();}pickLines();TALK.watch();if(!picking)energy();}
 setInterval(tickNow,1000);addEventListener('resize',()=>{pill();for(const s of ['curve','chart'])if($(s))$(s).dataset.k='';tickNow();});pill();if(document.fonts)document.fonts.ready.then(pill);
 
 /* ---------- Claude: sound button, desktop app ---------- */
@@ -397,5 +420,5 @@ function icon(){const c=document.createElement('canvas');c.width=c.height=256;co
  g.fillStyle='#03101a';g.beginPath();g.roundRect(0,0,256,256,56);g.fill();const q=g.createRadialGradient(128,128,4,128,128,120);q.addColorStop(0,'#fff');q.addColorStop(.18,'#b9efff');q.addColorStop(.42,'#1f9fd666');q.addColorStop(1,'#0000');g.fillStyle=q;g.fillRect(0,0,256,256);
  g.shadowColor='#5fd6ff';g.shadowBlur=14;R(98,3,.9);for(let i=0;i<10;i++)R(78,20,.85,i*Math.PI/5+.07,i*Math.PI/5+.5);R(56,4,1);R(30,3,.9);return c.toDataURL('image/png');}
 $('deck').inert=false;for(const k of ['crew','home'])$('m-'+k).inert=true;
-window.JV_BOOT=boot(fresh).catch(e=>{console.error(e);document.body.classList.remove('booting','told');$('scene').hidden=true;stand('');CORE.set({boot:1});});
+window.JV_BOOT=boot(fresh).catch(upright);
 }

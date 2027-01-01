@@ -184,6 +184,7 @@ if __name__ == "__main__":
     for f in ("index.html", "core.js", "jarvis.js", "link.js", "skin-crew.css", "skin-home.css"):
         if os.path.exists(os.path.join(HERE, f)):
             shutil.copy(os.path.join(HERE, f), DIST)
+    put("jarvis.js", read(os.path.join(HERE, "start.js")) + read(os.path.join(HERE, "jarvis.js")))
     for f in ("trading.json", "pools.json"):
         shutil.copy(os.path.join(REPO, "page", f), DIST)
     print("built", ", ".join(sorted(os.listdir(DIST))))

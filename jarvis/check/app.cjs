@@ -9,7 +9,7 @@ const now=Math.round(Date.now()/1000);
 const BTC=Math.round(JSON.parse(require('fs').readFileSync(require('path').join(__dirname,'../../page/trading.json'),'utf8')).weekend.price)||49800,LV=[BTC,BTC-3000,BTC+4000];
 const DAY=new Date().toISOString().slice(0,10),TRADE={[DAY+'-BTC-W']:{auto:true,be:null,bek:null,day:DAY,entry:LV[0],flagged:null,oz:.1,p_stop:.4,p_target:.6,practice:true,session:'Weekend',side:'long',sig:1,src:'btc',status:'open',stop:LV[1],taken_at:now-1500,target:LV[2],team:'BTC-W'}};
 function page(m){if(window.top!==window)return;
- if(m!=='brief'&&m!=='desktop')localStorage.setItem('jarvis-alive',String(Date.now()));
+ localStorage.setItem('jarvis-alive',m!=='brief'&&m!=='desktop'?String(Date.now()):'0');
  window.LOG=[];const L=(...a)=>LOG.push(a.join(' '));window.SAYQ=m==='calendar'?['Dentist check tomorrow at two']:['Remind me to call the bank tomorrow and let News research solar panels'];window.HEAR=0;
  class Rec{start(){L('SR');const n=()=>{if(this.d)return;if(m==='keys'){this.onerror&&this.onerror({error:'service-not-allowed'});this.onend&&this.onend();return}this.onstart&&this.onstart();const w=SAYQ[HEAR++];if(!w){setTimeout(()=>{if(!this.d){this.onerror({error:'no-speech'});this.onend()}},900);return}
    let i=0,ws=w.split(' ');const t=setInterval(()=>{if(this.d)return clearInterval(t);i++;this.onresult({results:[Object.assign([{transcript:ws.slice(0,i).join(' ')}],{isFinal:false})]});if(i>=ws.length)clearInterval(t)},70)};setTimeout(n,150)}
@@ -17,7 +17,7 @@ function page(m){if(window.top!==window)return;
  window.webkitSpeechRecognition=window.SpeechRecognition=Rec;
  Object.defineProperty(window,'speechSynthesis',{value:{getVoices:()=>[{name:'Daniel',lang:'en-GB'},{name:'Anna',lang:'de-DE'}],cancel(){clearTimeout(this.t)},speak(u){if(!u.text.trim())return;L('SPOKE '+u.text);u.onstart&&u.onstart();this.t=setTimeout(()=>u.onend&&u.onend(),500)},resume(){}}});
  window.SpeechSynthesisUtterance=function(t){this.text=t};
- const o=AudioBufferSourceNode.prototype.start;window.CLIPS=0;AudioBufferSourceNode.prototype.start=function(t){if(this.buffer&&this.buffer.duration>.4&&t>0)CLIPS++;return o.call(this,t)};
+ const o=AudioBufferSourceNode.prototype.start;window.CLIPS=0;const made=new WeakSet(),cb=BaseAudioContext.prototype.createBuffer;BaseAudioContext.prototype.createBuffer=function(...x){const b=cb.apply(this,x);made.add(b);return b};AudioBufferSourceNode.prototype.start=function(t){if(this.buffer&&!made.has(this.buffer)&&this.buffer.duration>.4&&t>0)CLIPS++;return o.call(this,t)};
  const use=claude.use,seen=new Set();claude.use=async n=>{const c=await use(n);if(seen.has(n)&&n==='mcp')return c;seen.add(n);
   if(n==='tts'&&m!=='brief'&&m!=='desktop')return null;
   if(n==='mcp'){const f=c.callTool;c.callTool=async(s,t,a)=>{L('TOOL '+t+' '+JSON.stringify(a||{}));if(t==='create_event')return {payload:{id:'x'}};return f(s,t,a)}}
@@ -38,8 +38,12 @@ function page(m){if(window.top!==window)return;
  const text=i=>p.evaluate(i=>document.getElementById(i).innerText,i),spoke=async w=>(await log()).some(x=>x.startsWith('SPOKE')&&x.includes(w));
  await p.goto(`http://localhost:${port}/`);
  if(mode==='brief'||pc){
-  ok('opens on the start screen',await at(()=>!document.getElementById('wake').hidden));
-  pc?await p.mouse.click(700,300):await p.touchscreen.tap(195,300);
+  ok('opens with the choice of Jarvis, Trading or Assistant',await at(()=>!document.getElementById('pick').hidden&&document.querySelectorAll('#pick button').length===3));
+  await p.waitForTimeout(pc?600:5000);ok('Jarvis stays silent until he is chosen',await p.evaluate(()=>CLIPS===0&&document.getElementById('scene').hidden));
+  if(pc){for(const v of ['crew','home']){await p.click(`#pick [data-p=${v}]`);ok('start screen opens '+v,await at(v=>document.body.dataset.view===v&&document.body.className.trim()===''&&+getComputedStyle(document.getElementById('m-'+v)).opacity>.9&&document.getElementById('opn').hidden,v));await p.waitForTimeout(600);ok('no greeting in '+v,await p.evaluate(()=>CLIPS===0&&document.getElementById('scene').hidden));
+    if(v==='crew'){await p.goto(`http://localhost:${port}/`);await at(()=>!document.getElementById('pick').hidden);await p.waitForTimeout(600)}}
+   await p.click('nav [data-v=deck]');ok('Jarvis greets at the first visit to his tab',await at(()=>!document.getElementById('scene').hidden&&document.querySelector('#sc .ch')))}
+  else await p.tap('#pick [data-p=deck]');
   if(mode==='brief'){
    const seen=[];for(let k=0;k<330;k++){const s=await p.evaluate(()=>{const c=document.querySelector('#sc .ch:last-child');return document.getElementById('scene').hidden&&!document.body.classList.contains('booting')?'END':c?c.innerText.split('\n')[0]:''});if(s==='END'&&seen.length)break;if(s&&s!=='END'&&!seen.includes(s))seen.push(s);await p.waitForTimeout(250)}
    for(const w of ['Calendar','To-dos','Active trade','News'])ok('briefing shows '+w,seen.some(x=>x===w||w==='Active trade'&&/^\d+ active trades$/.test(x)),seen.join(', '));

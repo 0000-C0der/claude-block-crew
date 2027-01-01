@@ -244,7 +244,7 @@ function init(){rt=null;ms=null;G=kit(gl);HDR=false;if(gl2&&(gl.getExtension('EX
  bufs={q:G.buf([-1,-1,3,-1,-1,3]),p:G.buf(pts),l:G.buf(lines),s:G.buf(sp)};gl.disable(gl.DEPTH_TEST);gl.blendFunc(gl.ONE,gl.ONE);}
 let css=0,dpr=1,last=0,raf=0,lost=false;
 const pace=pacer(21,.42,()=>fit());
-function fit(){const w=Math.round(css*dpr*pace.q);if(w>0&&cv.width!==w)cv.width=cv.height=w;}
+function fit(){const w=Math.round(css*dpr*pace.q);if(w>0&&(cv.width!==w||cv.height!==w))cv.width=cv.height=w;}
 function chain(){const w=cv.width;if(rt&&rt.w===w)return;if(rt)[rt.s,...rt.d].forEach(drop);const d=[];let k=w;for(let i=0;i<5;i++){k=Math.max(4,k>>1);d.push(target(k,k));}rt={w,s:target(w,w),d};
  if(MP){if(ms){drop(ms.t);gl.deleteFramebuffer(ms.f);gl.deleteRenderbuffer(ms.c);gl.deleteRenderbuffer(ms.z);}ms=layer(w);if(!ms){MP=null;A=G.prog(TRI,FS(0));}}}
 const k=(dt,r)=>1-Math.exp(-dt*r);
