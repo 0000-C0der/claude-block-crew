@@ -1,6 +1,7 @@
 /* What you can stand on and bump into, and the robot playtester that makes sure a game can be won. */
 import * as THREE from './lib/three.module.min.js';
-import { geometry, places, clean, SHAPES } from './kit.js';
+import { geometry, places, clean, SHAPES, PROPS, flatten } from './kit.js';
+import { roadLine, nearRoad } from './road.js';
 import { special, spots } from './gamekit.js';
 const V = THREE.Vector3, M4 = THREE.Matrix4, CELL = 6;
 export const G = 196.2, RADIUS = .9, LEVELS = [.9, 2.5, 4.1]; // Roblox gravity, a player 5 studs tall
@@ -33,7 +34,7 @@ export function pose(b, t, pos, rot) {
 export class Solid {
   constructor(parts, h, water) {
     this.h = h; this.water = water; this.bodies = []; const T = []; let i = 0;
-    for (const o of parts) { if (o.solid === false) continue; if (trunk[o.p]) { const [w, tall] = trunk[o.p], s = o.s || 1; for (const m of places(o)) triangles({ p: 'cyl', size: [w * s, tall * s, w * s] }, m.multiply(new M4().makeTranslation(0, tall * s / 2, 0)), T); continue; } if (!SHAPES.includes(o.p)) continue;
+    for (const o of flatten(parts)) { if (o.solid === false) continue; if (trunk[o.p]) { const [w, tall] = trunk[o.p], s = o.s || 1; for (const m of places(o)) triangles({ p: 'cyl', size: [w * s, tall * s, w * s] }, m.multiply(new M4().makeTranslation(0, tall * s / 2, 0)), T); continue; } if (!SHAPES.includes(o.p)) continue;
       const moves = special(o); places(o).forEach((m, k) => { if (!moves) return triangles(o, m, T); const home = o.pivot ? new V(...o.pivot) : new V().setFromMatrixPosition(m), L = []; triangles(o, new M4().makeTranslation(-home.x, -home.y, -home.z).multiply(m), L); let far = 0; for (let j = 0; j < L.length; j += 3) far = Math.max(far, Math.hypot(L[j], L[j + 1], L[j + 2])); this.bodies.push({ o, k, i: i++, home, T: new Float32Array(L), far, pos: home.clone(), was: new M4(), mat: new M4(), inv: new M4(), on: !o.hidden, drop: 0 }); }); }
     this.T = new Float32Array(T); this.grid = new Map(); const t = this.T;
     for (let a = 0; a < t.length; a += 9) { const lo = [0, 1, 2].map(k => Math.floor((Math.min(t[a + k], t[a + 3 + k], t[a + 6 + k]) - .1) / CELL)), hi = [0, 1, 2].map(k => Math.floor((Math.max(t[a + k], t[a + 3 + k], t[a + 6 + k]) + .1) / CELL)); if ((hi[0] - lo[0] + 1) * (hi[1] - lo[1] + 1) * (hi[2] - lo[2] + 1) > 4000) continue; for (let x = lo[0]; x <= hi[0]; x++) for (let y = lo[1]; y <= hi[1]; y++) for (let z = lo[2]; z <= hi[2]; z++) { const k = key(x, y, z); let l = this.grid.get(k); if (!l) this.grid.set(k, l = []); l.push(a); } }
@@ -47,6 +48,12 @@ export class Solid {
     if (still && any) return true; const q = new V();
     for (const b of this.bodies) { if (!b.on || (still > 1 && b.o.move) || p.distanceTo(b.pos) > b.far + r) continue; q.copy(p).applyMatrix4(b.inv); for (let a = 0; a < b.T.length; a += 9) { n.copy(q).sub(closest(b.T, a, q)); const d = n.length(); if (d < r && d > 1e-5) { n.divideScalar(d); q.addScaledVector(n, r - d); any = true; n.transformDirection(b.mat); hit?.(n, b); } } p.copy(q).applyMatrix4(b.mat); }
     return any;
+  }
+  under(x, top, z, low, skip) { // the highest surface at x, z between low and top: [height, moving part]
+    let best = -1e9, on = null; const hit = (T, a, px, pz) => { const ax = T[a], az = T[a + 2], bx = T[a + 3], bz = T[a + 5], cx = T[a + 6], cz = T[a + 8], den = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz); if (Math.abs(den) < 1e-7) return NaN; const u = ((bz - cz) * (px - cx) + (cx - bx) * (pz - cz)) / den, w = ((cz - az) * (px - cx) + (ax - cx) * (pz - cz)) / den; return u < -1e-4 || w < -1e-4 || u + w > 1.0001 ? NaN : u * T[a + 1] + w * T[a + 4] + (1 - u - w) * T[a + 7]; };
+    const i = Math.floor(x / CELL), k = Math.floor(z / CELL); for (let j = Math.floor(top / CELL); j >= Math.floor(low / CELL); j--) { const l = this.grid.get(key(i, j, k)); if (l) for (const a of l) { const y = hit(this.T, a, x, z); if (y <= top && y > best) best = y; } if (best > j * CELL) break; }
+    for (const b of this.bodies) { if (!b.on || skip?.(b) || Math.hypot(b.pos.x - x, b.pos.z - z) > b.far) continue; if (b.o.spin && (b.o.spin[0] || b.o.spin[2])) continue; const c = Math.cos(b.rot.y), s = Math.sin(b.rot.y), dx = x - b.pos.x, dz = z - b.pos.z, px = dx * c - dz * s, pz = dx * s + dz * c; for (let a = 0; a < b.T.length; a += 9) { const y = hit(b.T, a, px, pz) + b.pos.y; if (y <= top && y > best) { best = y; on = b; } } }
+    return [best < low ? -1e9 : best, on];
   }
   blocked(p, r, how = 1) { return this.push(p.clone(), r, null, how); } // how 2: as if moving parts were elsewhere
 }
@@ -71,6 +78,62 @@ export class Walker {
 }
 const cp2 = new V();
 
+/* ---------- a car: engine, grip, slides and bumps. Talks to the game the same way the walker does ---------- */
+const turnTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+export class Car {
+  constructor(solid, h, water, g) { Object.assign(this, { solid, h, water, g, car: 1 }); this.p = new V(); this.v = new V(); this.touch = []; this.fast = this.high = 1; this.far = 1e9; this.road = false; this.put(0, 0, 0, 0); }
+  put(x, y, z, yaw = this.yaw || 0) { this.p.set(x, y, z); this.v.set(0, 0, 0); Object.assign(this, { yaw, turn: 0, slide: false, slip: 0, pitch: 0, roll: 0, lean: 0, dive: 0, gas: 0, steer: 0, hand: false, x: 0, z: 0, ground: false, on: null, ease: 0, air: 0, bump: 0, speed: 0, off: false, wheel: 0, rolled: 0 }); }
+  jump() {} ride() { const b = this.on; if (b && b.on && !b.o.bounce) this.p.applyMatrix4(b.was.clone().invert().premultiply(b.mat)); }
+  high3(x, z, top = 1.6) { const g = this.h(x, z), [y, b] = this.solid.under(x, this.p.y + top, z, this.p.y - 3.4); return y > g - .05 ? [y, b, 0] : [g > this.water - .6 ? g : -1e9, null, 1]; }
+  step(dt) {
+    const { p, v, g } = this, top = g.speed * this.fast * (this.off ? .5 : 1), grip = g.car.grip; let sy = Math.sin(this.yaw), cy = Math.cos(this.yaw); const speed0 = Math.hypot(v.x, v.z); this.wheel += (this.steer - this.wheel) * Math.min(1, dt * 9);
+    if (this.ground) {
+      let f = v.x * sy + v.z * cy, l = v.x * cy - v.z * sy; this.slip = speed0 > 4 ? Math.atan2(l, Math.abs(f)) : 0; const a = Math.abs(this.slip);
+      if (this.hand && speed0 > 13) this.slide = true; else if (!this.slide && Math.abs(this.steer) > .8 && this.gas > 0 && grip < .55 && speed0 > g.speed * (.62 + grip * .4)) this.slide = true; else if (this.slide && !this.hand && (a < .1 || speed0 < 9)) this.slide = false;
+      // steering: positive steer is to the right, which turns the nose towards minus x when looking at +z
+      let want = -this.steer * Math.min(1, speed0 / 13) * (this.slide ? 2.55 : 2.15 * (1 - .38 * Math.min(1, speed0 / Math.max(top, 1)))) * (f < -1 ? -1 : 1);
+      if (this.slide) { const out = -Math.sign(this.slip) * want; if (out > 0) want *= Math.max(0, 1 - Math.max(0, a - .5) / .42); want += Math.sign(this.slip) * a * (Math.abs(this.steer) < .15 || a > 1 ? 2.3 : .55); } // the back steps out, but it never spins you dizzy
+      this.turn += (want - this.turn) * Math.min(1, dt * (this.slide ? 5.5 : 10)); this.yaw += this.turn * dt; sy = Math.sin(this.yaw); cy = Math.cos(this.yaw); f = v.x * sy + v.z * cy; l = v.x * cy - v.z * sy;
+      if (this.gas > 0) { if (f < top) f += this.gas * g.speed * (f < 0 ? 1.5 : .78) * Math.max(.06, 1 - Math.max(0, f) / top) * dt; } else if (this.gas < 0) f = f > 1 ? Math.max(0, f - 78 * -this.gas * dt) : Math.max(-g.speed * .3, f + this.gas * 34 * dt); f *= Math.exp(-dt * (this.hand ? .55 : this.gas ? .05 : .55)); if (f > top) f += (top - f) * Math.min(1, dt * 2.2);
+      const hold = this.hand ? .85 : this.slide ? 1.15 + grip * 2.2 : 11, lost = l * (1 - Math.exp(-hold * dt)); l -= lost; if (this.slide && this.gas > 0) f += Math.abs(lost) * .62 * Math.sign(f || 1);
+      v.x = sy * f + cy * l; v.z = cy * f - sy * l; this.rolled += f * dt; this.lean += (Math.max(-.11, Math.min(.11, -this.turn * speed0 * .0011 - l * .0025)) - this.lean) * Math.min(1, dt * 7); this.dive += (-this.gas * .028 * (speed0 < top * .8 ? 1 : .2) - this.dive) * Math.min(1, dt * 6);
+    } else { this.yaw += this.turn * dt * .6; this.slide = false; }
+    v.y -= 105 * dt; const was = this.ground, oldY = p.y; p.x += v.x * dt; p.z += v.z * dt; p.y += v.y * dt;
+    // the four wheels look for the floor
+    sy = Math.sin(this.yaw); cy = Math.cos(this.yaw); const q = [[1.8, 2.9], [-1.8, 2.9], [1.8, -2.9], [-1.8, -2.9]].map(([a, b]) => this.high3(p.x + cy * a + sy * b, p.z - sy * a + cy * b)), ys = q.map(r => r[0]), ok = ys.filter(y => y > -1e8); this.on = null; this.off = this.road && q.filter(r => r[2]).length > 2; const mid = ok.length ? ok.reduce((a, b) => a + b) / ok.length : -1e9, stick = was ? .5 + Math.hypot(v.x, v.z) * dt * .5 : .06;
+    if (ok.length > 1 && p.y <= mid + (v.y > 12 ? 0 : stick) && v.y < 40) { const rise = (mid - oldY) / dt; p.y = mid; v.y = was ? Math.max(-30, Math.min(34, rise)) : 0; if (v.y < 0) v.y = 0; this.ground = true; this.air = 0; this.on = q.find(r => r[1])?.[1] || null; const u = ys.map(y => y > -1e8 ? y : mid), fr = (u[0] + u[1]) / 2, ba = (u[2] + u[3]) / 2; const k = Math.min(1, dt * 14); this.pitch += (-Math.atan2(fr - ba, 5.8) - this.pitch) * k; this.roll += (Math.atan2((u[0] + u[2] - u[1] - u[3]) / 2, 3.6) - this.roll) * k; } else { this.ground = false; this.air += dt; this.pitch += (Math.max(-.3, Math.min(.3, -v.y * .006)) - this.pitch) * Math.min(1, dt * 3); }
+    for (const r of q) if (r[1] && !this.touch.includes(r[1])) this.touch.push(r[1]);
+    // the body against walls
+    const c = new V(), old = new V(), n = new V(); for (const z of [3.1, 0, -3.1]) { c.set(p.x + sy * z, p.y + 2.15 - Math.sin(this.pitch) * z, p.z + cy * z); old.copy(c); let wall = false; n.set(0, 0, 0); this.solid.push(c, 1.75, (m, b) => { if (b && !this.touch.includes(b)) this.touch.push(b); if (Math.abs(m.y) < .62) { wall = true; n.add(m); } }); if (!wall) continue; n.y = 0; if (n.lengthSq() < 1e-4) continue; n.normalize(); p.x += c.x - old.x; p.z += c.z - old.z; const into = v.x * n.x + v.z * n.z; if (into < 0) { v.x -= n.x * into * 1.28; v.z -= n.z * into * 1.28; this.bump = Math.max(this.bump, -into); this.turn += Math.max(-1.6, Math.min(1.6, (cy * n.x - sy * n.z) * z * -into * .012)); } }
+    const r = Math.hypot(p.x, p.z); if (r > this.far) { p.x *= this.far / r; p.z *= this.far / r; v.x *= .5; v.z *= .5; } this.speed = Math.hypot(v.x, v.z);
+  }
+}
+/* the playtester for cars: start on the road, gates on the road, nothing in the way, everything in reach */
+export function drivetest(spec, h, water) {
+  const g = spec.game, T = spec.things, log = [], all = () => [...spec.base, ...spec.parts], roads = all().filter(o => o.p === 'road' && !o.hidden), road = roads.sort((a, b) => roadLine(b).len - roadLine(a).len)[0], L = road && roadLine(road), face = p => Math.atan2(p.tx, p.tz) * 180 / Math.PI; let cleared = 0;
+  if (roads.length > 1) for (const o of roads.slice(1)) { const M = roadLine(o), same = M.pts.filter(p => nearRoad(L, p.x, p.z, p.y)[1] < L.wide * .4).length / M.pts.length; if (same > .5) { for (const l of [spec.base, spec.parts]) if (l.includes(o)) l.splice(l.indexOf(o), 1); log.push('took away a second road lying on the first'); } } // both built one
+  if (L) for (const list of [spec.base, spec.parts]) for (const o of list.slice()) { // whatever lies on the driving line goes
+    if (o.p === 'road' || o.p === 'swarm' || o.solid === false && !o.hurt) continue; if (o.id || o.hidden || o.move) continue; if (o.p === 'wedge' && o.size[0] > 7) continue; const keep = [], M = places(o); let hit = 0; const half = o.p === 'car' ? [5, 2, 5] : PROPS.includes(o.p) ? [.9 * (o.s || 1), 2, .9 * (o.s || 1)] : o.p === 'tube' || o.p === 'lathe' || o.p === 'plate' ? null : o.size.map(x => x / 2); if (!half) continue; if (['plant', 'fern', 'flower', 'grass', 'bush'].includes(o.p)) half[0] = half[2] = .4;
+    for (const m of M) { const inv = m.clone().invert(), q = new V(); let on = false; for (const p of L.pts) { for (const s of [0, .55, -.55]) { q.set(p.x + p.lx * s * L.wide / 2, p.y + 1.4, p.z + p.lz * s * L.wide / 2).applyMatrix4(inv); if (Math.abs(q.x) < half[0] + .8 && Math.abs(q.y) < half[1] + 1.25 && Math.abs(q.z) < half[2] + .8) { on = true; break; } } if (on) break; } if (on) { const box = new THREE.Box3(new V(-half[0], -half[1], -half[2]), new V(half[0], half[1], half[2])).applyMatrix4(m), y = nearRoad(L, (box.min.x + box.max.x) / 2, (box.min.z + box.max.z) / 2)[0].y; if (box.max.y <= y + .11 && !o.hurt) on = false; } if (on) hit++; else keep.push(m); }
+    if (!hit) continue; list.splice(list.indexOf(o), 1); cleared += hit; if (!keep.length) continue; for (const m of keep) { const p = new V().setFromMatrixPosition(m), e = new THREE.Euler().setFromRotationMatrix(m), { n, step, radius, sweep, start, mirror, ...one } = o; list.push({ ...one, at: p.toArray(), rot: m.determinant() < 0 ? o.rot : [e.x, e.y, e.z].map(a => a * 180 / Math.PI) }); } }
+  if (cleared) log.push(`cleared ${cleared} thing${cleared > 1 ? 's' : ''} off the road`);
+  const solid = new Solid(all(), h, water), ground = (x, z, near = 0) => { const t = h(x, z), [y] = solid.under(x, near + 3.5, z, near - 6); return Math.max(y, t > water + .1 ? t : -1e9); }, free = (x, y, z, r = 2.2) => !solid.blocked(new V(x, y + r + .45, z), r);
+  const S = 2, W = new Map(), id = (i, k) => i * 4096 + k, R = Math.ceil((g.size + 30) / S); // a flood over every place a car fits
+  const cell = (i, k, y) => { const a = id(i, k); if (W.has(a)) return null; const t = ground(i * S, k * S, y); if (t < -1e8 || Math.abs(t - y) > 1.3 || !free(i * S, t, k * S)) return null; const c = { i, k, x: i * S, z: k * S, y: t }; W.set(a, c); return c; };
+  const sy = L ? nearRoad(L, g.start[0], g.start[2])[0].y : g.start[1]; let first = null; if (L) { const [n, d] = nearRoad(L, g.start[0], g.start[2]); if (d > L.wide * .3 || !free(n.x, n.y + .1, n.z)) log.push('put the start on the road'); const near = L.pts.slice().sort((a, b) => Math.hypot(a.x - n.x, a.z - n.z) - Math.hypot(b.x - n.x, b.z - n.z)).find(p => free(p.x, p.y + .1, p.z)) || n; g.start = [near.x, near.y + .15, near.z]; const a = face(near), turned = Math.abs(turnTo(a * Math.PI / 180, g.face * Math.PI / 180)) > Math.PI / 2; g.face = L.shut && !turned || !turned ? a : a + 180; }
+  for (let ring = 0; ring < 40 && !first; ring++) for (let a = 0; a < Math.max(1, ring * 6) && !first; a++) { const t = a / Math.max(1, ring * 6) * 6.2832, x = g.start[0] + Math.cos(t) * ring * 2, z = g.start[2] + Math.sin(t) * ring * 2, y = ground(x, z, L ? sy : g.start[1]); if (y > -1e8 && free(x, y, z) && free(x + 3, y, z, 1.8) && free(x - 3, y, z, 1.8)) { W.clear(); first = cell(Math.round(x / S), Math.round(z / S), y); if (!L && first) { if (ring) log.push('moved the start to a clear spot'); g.start = [first.x, first.y + .1, first.z]; } } }
+  if (!first) { spec.parts.push({ ...clean({ p: 'box', at: [g.start[0], g.start[1] - .6, g.start[2]], size: [60, 1, 60], mat: 'asphalt' }), added: 1 }); log.push('laid some asphalt under the start'); first = { x: g.start[0], y: g.start[1], z: g.start[2], i: 0, k: 0 }; }
+  const reach = [first]; for (let n = 0; n < reach.length && n < 26000; n++) { const c = reach[n]; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const i = c.i + a, k = c.k + b; if (Math.hypot(i, k) > R) continue; const m = cell(i, k, c.y); if (m) reach.push(m); } }
+  const best = (x, z) => reach.reduce((a, c) => Math.hypot(c.x - x, c.z - z) < Math.hypot(a.x - x, a.z - z) ? c : a, first), moved = new Set();
+  let gates = T.filter(t => t.t === 'gate'); if (g.win.laps && L?.shut && gates.length < 3) { for (const t of gates) T.splice(T.indexOf(t), 1); const s0 = L.pts.indexOf(nearRoad(L, g.start[0], g.start[2])[0]), back = Math.abs(turnTo(face(L.pts[s0]) * Math.PI / 180, g.face * Math.PI / 180)) > 1.6 ? -1 : 1, n = 6, N = L.pts.length; for (let i = 0; i < n; i++) { const p = L.pts[((s0 + back * (4 + Math.round(i * N / n))) % N + N) % N]; T.push({ t: 'gate', at: [p.x, p.y, p.z], face: face(p), wide: L.wide }); } log.push('set up the lap gates'); gates = T.filter(t => t.t === 'gate'); }
+  for (const t of gates) { if (L) { const [p, d] = nearRoad(L, t.at[0], t.at[2], t.at[1]); if (d > 1.5) moved.add('gate'); t.at = [p.x, p.y, p.z]; t.face = face(p); t.wide = L.wide; } else { const c = best(t.at[0], t.at[2]); if (Math.hypot(c.x - t.at[0], c.z - t.at[2]) > 4) { t.at = [c.x, c.y, c.z]; moved.add('gate'); } else t.at[1] = c.y; } }
+  for (const t of T.slice()) { if (!['coin', 'goal', 'checkpoint', 'power', 'zone', 'key', 'button', 'shop'].includes(t.t)) continue; const lift = ['coin', 'power', 'key'].includes(t.t) ? 2.2 : 0, P = spots(t), bad = P.filter(p => { const c = best(p[0], p[2]); return Math.hypot(c.x - p[0], c.z - p[2]) > 3.6; }); if (t.t === 'coin') { if (!bad.length) { const y = best(P[0][0], P[0][2]).y; if (Math.abs(t.at[1] - y - lift) > 1.5 && !(t.step?.[1])) t.at[1] = y + lift; continue; } const good = P.filter(p => !bad.includes(p)); T.splice(T.indexOf(t), 1); for (const p of good) T.push({ t: 'coin', worth: t.worth, at: [p[0], best(p[0], p[2]).y + lift, p[2]] }); moved.add('coin'); continue; } const c = best(t.at[0], t.at[2]); if (bad.length) { t.at = [c.x, c.y + lift, c.z]; moved.add(t.t); } else t.at[1] = c.y + lift; }
+  if (moved.size) log.push(`moved ${[...moved].map(x => x === 'coin' ? 'a few coins' : `a ${x}`).join(' and ')} to where a car can go`);
+  const w = g.win; gates = T.filter(t => t.t === 'gate'); if (w.laps && gates.length < 2) { delete w.laps; w.drift ||= 4000; log.push('made it a drift challenge, since there was no lap to drive'); } if (w.reach && !T.some(t => t.t === 'goal')) { if (Object.keys(w).length > 1) delete w.reach; else { delete w.reach; if (gates.length > 1) w.laps = 3; else w.drift = 4000; log.push('gave it a clear way to win'); } }
+  const coins = T.filter(t => t.t === 'coin').reduce((s, t) => s + (t.n || 1) * t.worth, 0); for (const k of ['coins', 'cash']) if (w[k] > coins) { if (coins) w[k] = coins; else delete w[k]; log.push('matched the coin goal to the coins there are'); } const foes = T.filter(t => t.t === 'enemy').length; if (w.defeat > foes && !T.some(t => t.t === 'spawner')) { if (foes) w.defeat = foes; else delete w.defeat; } if (!Object.keys(w).length) w.drift = 4000;
+  return { log: [...new Set(log)], added: 0, reached: reach.length };
+}
+
 /* ---------- the playtester: floods every place a player can walk or jump to ---------- */
 export function survey(spec, h, water, open) { // open: the names opened so far; left out = everything is open
   const g = spec.game, all = [...spec.base, ...spec.parts], has = id => open ? open.has(id) : spec.things.some(t => t.opens === id), solid = new Solid(all.filter(o => o.hidden ? o.id && has(o.id) : !(o.id && has(o.id))).map(o => o.hidden ? { ...o, hidden: false } : o), h, water), S = 1, cols = new Map(), up = new Map();
@@ -90,7 +153,7 @@ export function survey(spec, h, water, open) { // open: the names opened so far;
 const need = new Set(['goal', 'key', 'checkpoint', 'button', 'shop', 'power']);
 const near = (seen, t, p, g) => seen.some(n => Math.abs(n.x - p[0]) < 3 && Math.abs(n.z - p[2]) < 3 && p[1] - n.y > -1.6 && p[1] - n.y < (t.t === 'coin' || t.t === 'key' || t.t === 'power' ? g.jump + 3 : 2.2));
 export function playtest(spec, h, water) { // mends what it can and tells what it did
-  const g = spec.game, T = spec.things, log = []; if (g.win.reach && !T.some(t => t.t === 'goal')) { T.push({ t: 'goal', at: [0, 0, 0], lost: 1 }); log.push('added the missing finish'); }
+  if (spec.game.ride === 'car') return drivetest(spec, h, water); const g = spec.game, T = spec.things, log = []; if (g.win.reach && !T.some(t => t.t === 'goal')) { T.push({ t: 'goal', at: [0, 0, 0], lost: 1 }); log.push('added the missing finish'); }
   const pad = (x, y, z, s = 4) => spec.parts.push({ ...clean({ p: 'box', at: [x, y - .4, z], size: [s, .8, s], bevel: .2, color: '#f4f5f2', mat: 'paint' }), added: 1 }); let added = 0, map, tries = 0; const used = new Set();
   for (; ; tries++) {
     map = survey(spec, h, water); let best = null, bd = 1e9; for (const n of map.nodes) { const d = Math.hypot(n.x - g.start[0], n.z - g.start[2]) + Math.abs(n.y - g.start[1]) * .6; if (d < bd && !n.o) { bd = d; best = n; } }

@@ -30,7 +30,7 @@
 <section id="hud" aria-label="Game" hidden>
   <div class="hud-top"><button class="round" id="hud-exit" aria-label="Leave the game"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2 id="hud-name"></h2><div id="hud-stats"></div><button class="round" id="hud-sound" aria-label="Turn sound off"><svg viewBox="0 0 24 24"><path d="M4.500 9.500v5H8l4.500 4v-13L8 9.500z"/><path class="wave" d="M16 9a4.500 4.500 0 0 1 0 6M18.500 6.500a8 8 0 0 1 0 11"/><path class="cross" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button></div>
   <p id="hud-say" role="status"></p><div id="hud-tags" aria-hidden="true"></div>
-  <div id="stick" aria-hidden="true"><i></i></div><button id="jump" aria-label="Jump"><svg viewBox="0 0 24 24"><path d="M12 19V5M5.500 11.500L12 5l6.500 6.500"/></svg></button><p class="keys">WASD or arrows to run, Space to jump, drag to look</p>
+  <div id="stick" aria-hidden="true"><i></i></div><button id="jump" aria-label="Jump"><svg viewBox="0 0 24 24"><path d="M12 19V5M5.500 11.500L12 5l6.500 6.500"/></svg></button><button id="hud-view" class="round" aria-label="Change the view" hidden><svg viewBox="0 0 24 24"><path d="M4 8.500h3.500L9 6h6l1.500 2.500H20v10H4z"/><circle cx="12" cy="13" r="3.300"/></svg></button><div id="hud-drift" aria-hidden="true"><b></b><span></span></div><div id="hud-count" aria-hidden="true"></div><p class="kmh" aria-hidden="true"><b id="hud-speed">0</b><span>km/h</span></p><p class="keys">WASD or arrows to run, Space to jump, drag to look</p>
   <div id="hud-end" role="dialog" aria-label="Result" hidden></div>
 </section>
 <main id="panel" aria-live="off">
@@ -44,12 +44,28 @@
     <h3>Live line</h3><p id="line"></p>
     <label for="set-theme">Dark or bright</label><select id="set-theme"><option value="auto">Same as this device</option><option value="light">Bright</option><option value="dark">Dark</option></select>
     <label for="set-light">Light at the lagoon</label><select id="set-light"><option value="auto">Follows your clock, or dark and bright</option><option value="morning">Morning</option><option value="noon">Noon</option><option value="sunset">Sunset</option><option value="night">Night</option></select>
-    <label for="set-look">Graphics</label><select id="set-look"><option value="auto">Best this device can do</option><option value="low">Save battery</option><option value="off">Picture only, no 3D</option></select>
+    <label for="set-look">Graphics</label><select id="set-look"><option value="auto">Auto, adjusts to this device</option><option value="ultra">Ultra</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Save battery</option><option value="custom">My own mix</option><option value="off">Picture only, no 3D</option></select>
+    <details id="fine"><summary>Fine tuning</summary>
+      <div class="line"><label for="q-sharp">Sharpness</label><select id="q-sharp"><option value="0.55">Soft</option><option value="0.8">Normal</option><option value="1">Sharp</option><option value="1.35">Extra sharp</option></select></div>
+      <div class="line"><label for="q-aa">Smooth edges</label><select id="q-aa"><option value="0">Off</option><option value="2">Normal</option><option value="4">Best</option></select></div>
+      <div class="line"><label for="q-shadow">Sun shadows</label><select id="q-shadow"><option value="0">Off</option><option value="1">Simple</option><option value="2">Fine</option><option value="3">Finest</option></select></div>
+      <div class="line"><label for="q-mirror">Reflections</label><select id="q-mirror"><option value="0">Simple</option><option value="1">Fine</option><option value="2">Finest</option></select></div>
+      <div class="line"><label for="q-ao">Contact shadows</label><input type="checkbox" role="switch" id="q-ao"></div>
+      <div class="line"><label for="q-glow">Glow</label><input type="checkbox" role="switch" id="q-glow"></div>
+      <div class="line"><label for="q-rays">Sun rays</label><input type="checkbox" role="switch" id="q-rays"></div>
+      <div class="line"><label for="q-fog">Volumetric fog</label><input type="checkbox" role="switch" id="q-fog"></div>
+      <div class="line"><label for="q-fps">Frame rate</label><select id="q-fps"><option value="0">As fast as the screen</option><option value="30">30 per second</option></select></div>
+      <div class="line"><label for="set-meter">Show frames per second</label><input type="checkbox" role="switch" id="set-meter"></div>
+    </details>
+    <h3>Claude usage</h3><p id="use-now">Counting your answers.</p><div id="use-rows"></div>
+    <label for="set-think">How hard the crew thinks</label><select id="set-think"><option value="save">Save usage: quicker, simpler builds</option><option value="normal">Balanced</option><option value="deep">Deepest: slower, uses the most</option></select>
+    <p class="fineprint">Every answer runs on the Claude plan of whoever asked. A full game takes three answers. What is left of your plan is in claude.ai under Settings, Usage; an app cannot read that number. The crew always uses the newest Claude models by itself.</p>
     <h3>Bring your brother in</h3><p>Tap Share at the top, invite their email address and choose Editor. They open the link signed in to their own Claude account. Editors can write in the chats and notes.</p>
     <h3>Put it on your home screen</h3><p>iPhone or iPad: open the link in Safari, tap Share, then Add to Home Screen. Android: open it in Chrome, tap the three dots, then Add to Home screen.</p>
   </div>
 </main>
 <nav id="dock" aria-label="Rooms"></nav>
+<output id="meter" hidden></output>
 <div id="toast" role="status"></div>
 <div id="load" role="status"><span id="load-text">Filling the lagoon</span><i id="load-bar"></i><button id="load-go" hidden></button></div>
 <script type="module" src="app.js"></script>

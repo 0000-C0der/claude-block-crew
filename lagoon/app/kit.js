@@ -4,13 +4,16 @@ import * as THREE from './lib/three.module.min.js';
 import { RoundedBoxGeometry } from './lib/RoundedBoxGeometry.js';
 import { mergeGeometries } from './lib/BufferGeometryUtils.js';
 import { COMMON, SURF, defs } from './glsl.js';
+import { roadShape, roadPaint, roadLine, roadBlocks, unroll, CARS } from './road.js';
+import { SWARMS } from './swarm.js';
 
 const V = THREE.Vector3, M4 = THREE.Matrix4, D = Math.PI / 180;
-export const SHAPES = ['box', 'cyl', 'ball', 'wedge', 'cone', 'ring', 'capsule', 'tube', 'lathe', 'plate'];
-export const PROPS = ['tree', 'palm', 'bush', 'plant', 'fern', 'flower', 'grass', 'rock', 'crystal', 'lamp'];
+export const SHAPES = ['box', 'cyl', 'ball', 'wedge', 'cone', 'ring', 'capsule', 'tube', 'lathe', 'plate', 'road'];
+export const PROPS = ['tree', 'palm', 'bush', 'plant', 'fern', 'flower', 'grass', 'rock', 'crystal', 'lamp', 'car', 'swarm'];
+export const flatten = parts => parts.flatMap(o => unroll(o, clean)); // roads get their barriers, cars become parts
 
 /* ---------- materials ---------- */
-// surf: 0 smooth, 1 brushed metal, 2 wood, 3 stone, 4 fabric, 5 fine plastic, 6 marble
+// surf: 0 smooth, 1 brushed metal, 2 wood, 3 stone, 4 fabric, 5 fine plastic, 6 marble, 7 concrete and asphalt, 8 car paint
 const MATS = {
   paint:   { rough: .34, metal: 0, coat: .8, surf: 5, rbx: 'SmoothPlastic' },
   plastic: { rough: .42, metal: 0, surf: 5, rbx: 'SmoothPlastic' },
@@ -19,21 +22,29 @@ const MATS = {
   glass:   { rough: .04, metal: 0, glass: 1, rbx: 'Glass' },
   wood:    { rough: .55, metal: 0, surf: 2, rbx: 'Wood' },
   stone:   { rough: .86, metal: 0, surf: 3, rbx: 'Slate' },
-  concrete:{ rough: .8, metal: 0, surf: 3, rbx: 'Concrete' },
+  concrete:{ rough: .82, metal: 0, surf: 7, rbx: 'Concrete' },
   marble:  { rough: .16, metal: 0, coat: .6, surf: 6, rbx: 'Marble' },
   fabric:  { rough: .95, metal: 0, surf: 4, rbx: 'Fabric' },
   rubber:  { rough: .78, metal: 0, surf: 0, rbx: 'SmoothPlastic' },
   ice:     { rough: .08, metal: 0, glass: .55, rbx: 'Ice' },
+  asphalt: { rough: .88, metal: 0, surf: 7, rbx: 'Asphalt', color: '#3b3f43' },
+  carpaint:{ rough: .3, metal: .35, coat: 1, surf: 8, rbx: 'SmoothPlastic' },
+  glass2:  { rough: .07, metal: 0, coat: 1, surf: 0, rbx: 'Glass', color: '#10181e' },
+  wax:     { rough: .42, metal: 0, surf: 5, sss: .9, rbx: 'SmoothPlastic' },
+  jelly:   { rough: .12, metal: 0, coat: .8, surf: 0, sss: 1, rbx: 'SmoothPlastic' },
+  mirror:  { rough: .06, metal: 0, coat: .5, surf: 0, reflect: .85, rbx: 'Marble' },
   neon:    { rough: .5, metal: 0, glow: 2.6, rbx: 'Neon' },
   leaf:    { rough: .6, metal: 0, surf: 3, rbx: 'LeafyGrass' },
   dirt:    { rough: .95, metal: 0, surf: 3, rbx: 'Ground' },
 };
-export const MAT_NAMES = Object.keys(MATS);
+export const MAT_NAMES = Object.keys(MATS).filter(k => k !== 'glass2');
+export const FX = ['rough', 'metal', 'bump', 'noise', 'sss', 'rim', 'glow', 'reflect']; // what agents may set on any part
+const fxOf = o => { const r = {}; let any = false; for (const k of FX) if (o[k] != null) { r[k] = o[k]; any = true; } return any ? r : null; };
 
 export function dress(mat, U, o = {}) {
   Object.assign(mat.defines ||= {}, defs());
   mat.onBeforeCompile = s => {
-    Object.assign(s.uniforms, U);
+    Object.assign(s.uniforms, U, mat.userData.fx);
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>
 varying vec3 vW; varying vec3 vO; ${o.obj ? 'attribute vec3 obj;' : ''} uniform float uTime, uWind; ${o.vhead || ''}`)
@@ -49,20 +60,30 @@ ${o.wind ? `{ vec3 ip=(modelMatrix*instanceMatrix*vec4(0,0,0,1)).xyz; float k=${
 #endif
  vW=(modelMatrix*wp).xyz; }`);
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec3 vO;\n' + COMMON + SURF + (o.fhead || ''))
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nfloat bumpH=0.;\n' + (o.color || ''))
+      .replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec3 vO;\n' + COMMON + SURF + (o.fx ? FX_HEAD : '') + (o.fhead || ''))
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nfloat bumpH=0.;\n' + (o.color || '') + (o.fx ? FX_COLOR : ''))
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=bumpN(normal,-vViewPosition,bumpH);\n' + (o.normal || ''))
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 if(vW.y<uWater){ float dp=uWater-vW.y; reflectedLight.directDiffuse*=1.+(causticRGB(vW.xz+uSun.xz*dp)*2.6-.35)*uCaust*smoothstep(0.,.5,dp)*exp(-dp*.16); reflectedLight.directSpecular*=.15; }
 else if(vW.y<uWater+3.2&&uCaust>0.){ vec3 wn=inverseTransformDirection(normal,viewMatrix); /* ripples of light thrown back up */
   reflectedLight.indirectDiffuse+=diffuseColor.rgb*uSunCol*caustic(vW.xz*.8+vW.y*.7)*uCaust*.16*max(.35-wn.y,0.)*(1.-(vW.y-uWater)/3.2); }
-${o.light || ''}`)
-      .replace('#include <opaque_fragment>', (o.out || '') + '\n#include <opaque_fragment>')
+${o.light || ''}${o.fx ? FX_LIGHT : ''}`)
+      .replace('#include <opaque_fragment>', (o.out || '') + (o.fx ? FX_OUT : '') + '\n#include <opaque_fragment>')
       .replace('#include <fog_fragment>', 'gl_FragColor.rgb=atmos(gl_FragColor.rgb,vW);');
   };
   mat.customProgramCacheKey = () => JSON.stringify(o);
   return mat;
 }
+
+/* per part extras: procedural noise, normal detail, light inside the material, a Fresnel rim, flat mirrors */
+const FX_HEAD = 'uniform vec4 uFxA; uniform vec4 uFxRim; uniform float uFxMir,uMirY,uMirOn; uniform sampler2D uMir2; uniform mat4 uMir2M;\n';
+const FX_COLOR = `if(uFxA.w>0.){ float w=warp(vO.xz*.45+vO.y*.37,0.),w2=tri(vO,3.4); diffuseColor.rgb*=mix(1.,.42+.95*w+.25*w2,uFxA.w); roughnessFactor=clamp(roughnessFactor*mix(1.,.45+.9*w2+.3*w,uFxA.w),.04,1.); }
+if(uFxA.x>0.) bumpH=bumpH*(1.+uFxA.x)+(tri(vO,2.3)*.07+tri(vO,7.)*.03+tri(vO,23.)*.006)*uFxA.x;`;
+const FX_LIGHT = `if(uFxA.y>0.){ vec3 sl=(viewMatrix*vec4(uSun,0.)).xyz, vv=normalize(vViewPosition); float nl=dot(normal,sl), wrap=max(0.,(nl+.6)/1.6)-max(0.,nl), back=pow(max(dot(-vv,normalize(sl+normal*.4)),0.),3.), thin=pow(1.-abs(dot(normal,vv)),2.);
+ vec3 deep=diffuseColor.rgb*(.35+diffuseColor.rgb)*vec3(1.15,.95,.85); reflectedLight.directDiffuse+=uFxA.y*deep*(uSunCol*(wrap*.9+back*1.5+thin*.18)+uHorizon*.16); }`;
+const FX_OUT = `{ float nv=max(dot(normal,normalize(vViewPosition)),0.); if(uFxMir>0.&&uMirOn>.5){ vec3 wn=inverseTransformDirection(normal,viewMatrix); float up=smoothstep(.85,.97,wn.y)*(1.-smoothstep(.15,.4,abs(vW.y-uMirY)));
+ if(up>0.){ vec4 m=uMir2M*vec4(vW.x,uMirY,vW.z,1.); vec2 q=m.xy/m.w+wn.xz*.07; vec4 mi=texture2D(uMir2,clamp(q,.002,.998)); vec3 rd=reflect(normalize(vW-cameraPosition),vec3(0.,1.,0.)); vec3 re=mix(skyBase(rd),mi.rgb/max(mi.a,.01),smoothstep(.1,.9,mi.a)); outgoingLight=mix(outgoingLight,re,up*clamp(uFxMir*(.22+.85*pow(1.-nv,3.)),0.,1.)); } }
+ if(uFxRim.a>0.) outgoingLight+=uFxRim.rgb*pow(1.-nv,2.6)*uFxRim.a*(uHorizon*.7+uSunCol*.55+.12); }`;
 
 const SURF_CODE = [
   '',
@@ -73,6 +94,8 @@ const SURF_CODE = [
   '{ float w=sin(vO.x*90.)*sin(vO.y*90.+vO.z*90.); diffuseColor.rgb*=.92+.08*w; bumpH=w*.002; }',
   '{ float c=tri(vO,2.2); roughnessFactor*=.9+.25*c; }',
   '{ float v=abs(warp(vO.xz*.55+vO.y*.4,0.)-.5)*7.; diffuseColor.rgb*=mix(vec3(.58,.6,.63),vec3(1.),smoothstep(0.,.8,v)); }',
+  '{ float a=tri(vO,.55),b=tri(vO,6.),c=tri(vO,26.),far=1.-smoothstep(.02,.2,length(fwidth(vO))); diffuseColor.rgb*=.84+.2*a+(.12*b+.16*c-.14)*far; roughnessFactor*=.94+.1*a; bumpH=(b*.006+c*.007)*far; }',
+  '{ float c=tri(vO,34.),far=1.-smoothstep(.01,.08,length(fwidth(vO))); diffuseColor.rgb*=1.+(step(.8,c)*.35-.05)*far; }',
 ];
 // machined seams, sunk into the surface
 const PANEL = `{ float s=max(groove(vO.x+.37,1.6,.03),max(groove(vO.y+.21,1.3,.03),groove(vO.z+.45,1.9,.03)));
@@ -80,18 +103,21 @@ const PANEL = `{ float s=max(groove(vO.x+.37,1.6,.03),max(groove(vO.y+.21,1.3,.0
 
 export function makeMats(U) {
   const cache = new Map();
-  const get = (name, color, panels, two) => {
-    const d = MATS[name] || MATS.paint, c = color || d.color || '#f2f4f3', k = [name, c, !!panels, !!two].join();
+  const get = (name, color, panels, two, o = {}) => {
+    const fx = fxOf(o), big = name === 'neon' && o.size && [o.size[0] * o.size[1], o.size[1] * o.size[2], o.size[0] * o.size[2]].sort((a, b) => b - a)[0] > 9, lying = (name === 'glass' || name === 'ice') && o.size && o.size[1] < .6 && o.size[0] * o.size[2] > 9, road = o.p === 'road' ? roadPaint(o) : '';
+    const d = MATS[name] || MATS.paint, c = color || d.color || '#f2f4f3', k = [name, c, !!panels, !!two, big, lying, road, fx ? JSON.stringify(fx) : ''].join();
     if (cache.has(k)) return cache.get(k);
     const phys = d.coat || d.glass;
-    const m = new (phys ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial)({ color: c, roughness: d.rough, metalness: d.metal, side: two ? 2 : 0 });
+    const m = new (phys ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial)({ color: c, roughness: fx?.rough ?? d.rough, metalness: fx?.metal ?? d.metal, side: two || road ? 2 : 0 });
     if (d.coat) { m.clearcoat = d.coat; m.clearcoatRoughness = .12; }
     let out = '';
-    if (d.glow) { m.emissive.set(c); m.emissiveIntensity = d.glow; }
+    if (d.glow) { m.emissive.set(c); m.emissiveIntensity = big ? .5 * Math.min(1.5, fx?.glow ?? 1) : d.glow * Math.min(1.6, fx?.glow ?? 1); } else if (fx?.glow) { m.emissive.set(c); m.emissiveIntensity = fx.glow; } // big glowing faces stay calm, small lamps may blaze
+    if (lying) m.roughness = .4; // a puddle of ice on a road must not flash like a mirror
+    const deep = fx?.sss ?? d.sss ?? 0, flip = fx?.reflect ?? d.reflect ?? 0, extra = !!(deep || flip || fx?.bump || fx?.noise || fx?.rim);
     if (d.glass) { m.transparent = true; m.opacity = d.glass === 1 ? .2 : .75; m.specularIntensity = 1; m.depthWrite = d.glass !== 1; m.envMapIntensity = 1.3;
       out = 'float fr=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.); diffuseColor.a=clamp(diffuseColor.a+fr*.7,0.,1.);'; }
-    m.userData = { kit: name, hex: c };
-    dress(m, U, { obj: 1, color: (SURF_CODE[d.surf] || '') + (panels ? PANEL : ''), out });
+    m.userData = { kit: name, hex: c }; if (extra) m.userData.fx = { uFxA: { value: new THREE.Vector4(fx?.bump || 0, deep, 0, fx?.noise || 0) }, uFxRim: { value: new THREE.Vector4(1, 1, 1, fx?.rim || 0) }, uFxMir: { value: flip } };
+    dress(m, U, { obj: 1, color: (road || SURF_CODE[d.surf] || '') + (panels ? PANEL : ''), out, ...(extra ? { fx: 1 } : {}) });
     cache.set(k, m); return m;
   };
   return { get };
@@ -103,6 +129,7 @@ const vec = (v, d, a, b) => Array.isArray(v) ? [0, 1, 2].map(i => num(v[i], d[i]
 const hex = c => /^#[0-9a-f]{6}$/i.test(c) ? c : /^#[0-9a-f]{3}$/i.test(c) ? '#' + [...c.slice(1)].map(x => x + x).join('') : null;
 const pts = (v, n, max) => Array.isArray(v) ? v.filter(p => Array.isArray(p) && p.length >= n).slice(0, max).map(p => p.slice(0, n).map(x => num(x, 0))) : [];
 
+const LIMIT = { rough: [.02, 1], metal: [0, 1], bump: [0, 3], noise: [0, 1], sss: [0, 1.5], rim: [0, 2], glow: [0, 3], reflect: [0, 1] }, fxClean = r => { const o = {}; for (const k of FX) if (r[k] != null && Number.isFinite(+r[k])) o[k] = num(r[k], 0, ...LIMIT[k]); return o; };
 export function clean(r) { // anything in, a safe part or null out
   if (!r || typeof r !== 'object') return null;
   const p = String(r.p || r.shape || '');
@@ -110,6 +137,10 @@ export function clean(r) { // anything in, a safe part or null out
   const o = { p, at: vec(r.at, [0, 0, 0]), rot: vec(r.rot, [0, 0, 0], -3600, 3600), color: hex(r.color), mat: MATS[r.mat] ? r.mat : 'paint' };
   o.size = vec(r.size, [1, 1, 1], .02, 300);
   if (PROPS.includes(p)) o.s = num(r.s ?? r.scale, 1, .1, 8);
+  if (p === 'road') { const path = Array.isArray(r.path) ? r.path.filter(q => Array.isArray(q) && q.length > 1).slice(0, 60).map(q => q.length > 2 ? [num(q[0], 0) + o.at[0], num(q[1], 0, -5, 80) + o.at[1], num(q[2], 0) + o.at[2]] : [num(q[0], 0) + o.at[0], o.at[1], num(q[1], 0) + o.at[2]]) : []; if (path.length < (r.closed ? 3 : 2)) return null; return { p, path, at: [0, 0, 0], rot: [0, 0, 0], size: [1, 1, 1], color: o.color || '#3b3f43', mat: 'asphalt', wide: num(r.wide, 18, 6, 50), closed: !!r.closed, kerb: r.kerb !== false, lines: r.lines !== false, start: !!r.start, wall: ['barrier', 'tyres', 'rail', 'none'].includes(r.wall) ? r.wall : 'barrier', wallColor: hex(r.wallColor) || '#e2452f', kerbColor: hex(r.kerbColor) || hex(r.wallColor) || '#e2452f', ...(r.done ? { done: true } : {}), ...fxClean(r) }; }
+  if (p === 'car') { o.style = CARS.includes(r.style) ? r.style : 'coupe'; if (hex(r.trim)) o.trim = hex(r.trim); }
+  if (p === 'swarm') { o.kind = SWARMS[r.kind] ? r.kind : 'birds'; o.radius = num(r.radius, 12, 1, 90); o.count = Math.round(num(r.count ?? r.n, 50, 3, 500)); o.speed = num(r.speed, 1, .1, 4); return o; }
+  Object.assign(o, fxClean(r));
   if (r.bevel != null) o.bevel = num(r.bevel, .08, 0, 5);
   if (r.panels) o.panels = true;
   if (r.r != null) o.r = num(r.r, .2, .01, 60);
@@ -125,9 +156,11 @@ export function clean(r) { // anything in, a safe part or null out
   return o;
 }
 const STAGES = ['island', 'deck', 'meadow', 'canyon', 'snow', 'sea', 'avatar'], TIMES = ['morning', 'noon', 'sunset', 'night'];
+export const MOOD = { fog: [0, 1], bloom: [0, 2.5], rays: [0, 2], soft: [0, 1], exposure: [.5, 1.7] }; // left out = the engine's own taste
 export function cleanScene(s = {}) {
-  return { name: String(s.name || 'Untitled sketch').slice(0, 60), stage: STAGES.includes(s.stage) ? s.stage : 'island', time: TIMES.includes(s.time) ? s.time : 'morning',
-    waves: num(s.waves, .35, 0, 1), plants: num(s.plants, .6, 0, 1), size: num(s.size, 12, 5, 34) };
+  const mood = {}; for (const k in MOOD) if (s[k] != null && Number.isFinite(+s[k])) mood[k] = num(s[k], 0, ...MOOD[k]);
+  return { ...mood, name: String(s.name || 'Untitled sketch').slice(0, 60), stage: STAGES.includes(s.stage) ? s.stage : 'island', time: TIMES.includes(s.time) ? s.time : 'morning',
+    waves: num(s.waves, .35, 0, 1), plants: num(s.plants, .6, 0, 1), size: num(s.size, 12, 5, 90) };
 }
 /* One line of Fern's answer at a time: {"scene":{…}} or {"p":"box",…} */
 export function readLine(line) {
@@ -169,6 +202,7 @@ export function geometry(o) {
       g = new THREE.ExtrudeGeometry(s, { depth: o.depth - 2 * b, bevelEnabled: b > .004, bevelSize: b, bevelThickness: b, bevelOffset: -b, bevelSegments: 3, curveSegments: 12 }); g.translate(0, 0, -o.depth / 2 + b); break; }
     case 'tube': { const c = new THREE.CatmullRomCurve3(o.path.map(q => new V(...q)), false, 'centripetal'); g = new THREE.TubeGeometry(c, Math.min(120, o.path.length * 12), o.r, 14); break; }
     case 'lathe': g = lathe(o.profile, 64); break;
+    case 'road': g = roadShape(o); break;
     default: return null;
   }
   return g;
@@ -177,8 +211,8 @@ function lathe(prof, seg) { return new THREE.LatheGeometry(prof.map(q => new THR
 
 function baked(g, mtx) { // ready to merge: own-space position kept in "obj"
   g = g.index ? g.toNonIndexed() : g.clone();
-  for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal') g.deleteAttribute(k);
-  g.setAttribute('obj', g.attributes.position.clone());
+  for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'obj') g.deleteAttribute(k);
+  if (!g.attributes.obj) g.setAttribute('obj', g.attributes.position.clone());
   g.applyMatrix4(mtx);
   if (mtx.determinant() < 0) for (const k of ['position', 'normal', 'obj']) { const a = g.attributes[k].array; for (let i = 0; i < a.length; i += 9) for (let j = 0; j < 3; j++) { const t = a[i + 3 + j]; a[i + 3 + j] = a[i + 6 + j]; a[i + 6 + j] = t; } }
   return g;
@@ -188,19 +222,19 @@ function baked(g, mtx) { // ready to merge: own-space position kept in "obj"
 export function buildParts(parts, mats, { merge = true } = {}) {
   const root = new THREE.Group(), still = new Map(), moving = [], feet = []; let count = 0;
   const box = new THREE.Box3();
-  for (const o of parts) {
+  for (const o of flatten(parts)) {
     if (!SHAPES.includes(o.p)) continue;
     let g; try { g = geometry(o); } catch { continue; }
     if (!g) continue;
-    const mat = mats.get(o.mat, o.color, o.panels);
+    const mat = mats.get(o.mat, o.color, o.panels, false, o);
     for (const m of places(o)) {
-      if (++count > 700) break;
+      if (++count > 1600) break;
       if (o.spin || o.bob || !merge) {
         const pivot = o.pivot ? new V(...o.pivot) : new V().setFromMatrixPosition(m), rel = new M4().makeTranslation(-pivot.x, -pivot.y, -pivot.z).multiply(m);
         const me = new THREE.Mesh(baked(g, rel), mat); me.position.copy(pivot); shade(me, o); root.add(me);
         if (o.spin || o.bob) moving.push({ me, y: pivot.y, spin: o.spin, bob: o.bob || 0, ph: count });
         box.expandByObject(me);
-      } else { if (!still.has(mat)) still.set(mat, []); const b = baked(g, m); b.computeBoundingBox(); box.union(b.boundingBox); feet.push(b.boundingBox); still.get(mat).push(b); }
+      } else { if (!still.has(mat)) still.set(mat, []); const b = baked(g, m); b.computeBoundingBox(); box.union(b.boundingBox); if (o.p === 'road') for (const q of roadLine(o).pts) feet.push(new THREE.Box3().setFromCenterAndSize(new V(q.x, q.y, q.z), new V(o.wide * 1.5 + 4, 1, o.wide * 1.5 + 4))); else feet.push(b.boundingBox); still.get(mat).push(b); }
     }
     g.dispose();
   }
@@ -246,8 +280,8 @@ export const PROP_BLOCKS = { // plants and props as small sets of kit parts
 };
 export function rows(parts, extra) { // Roblox parts as table rows; extra(part, place number) adds to the end of a row
   const out = [], f = x => String(+x.toFixed(3));
-  for (const o of parts) {
-    const list = SHAPES.includes(o.p) ? [o] : (PROP_BLOCKS[o.p]?.(o.s || 1) || []).map(q => ({ ...clean({ ...q, color: o.color && q.mat !== 'wood' && q.mat !== 'metal' ? o.color : q.color }), under: 1 }));
+  for (const o of flatten(parts)) {
+    const list = o.p === 'road' ? roadBlocks(o).map(clean) : SHAPES.includes(o.p) ? [o] : (PROP_BLOCKS[o.p]?.(o.s || 1) || []).map(q => ({ ...clean({ ...q, color: o.color && q.mat !== 'wood' && q.mat !== 'metal' ? o.color : q.color }), under: 1 }));
     for (const q of list) places(o).forEach((m, k) => {
       const own = q.under ? m.clone().multiply(places(q)[0]) : m;
       for (const [shape, size, l] of blocks(q)) {
@@ -260,6 +294,7 @@ export function rows(parts, extra) { // Roblox parts as table rows; extra(part, 
   }
   return out;
 }
+export function roomFor(size, parts) { let far = 0; for (const o of parts) if (o.p === 'road') for (const q of roadLine(o).pts) far = Math.max(far, Math.hypot(q.x, q.z) + o.wide / 2 + 3); return Math.min(125, Math.max(size, far / .86)); } // a track needs flat ground under all of it
 export function luau(name, parts) {
   const safe = name.replace(/[^\w \-]/g, '').trim() || 'Sketch';
   const all = rows(parts).slice(0, 2500);

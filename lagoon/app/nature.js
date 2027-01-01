@@ -20,16 +20,16 @@ export function heightOf(stage, R) {
     const r = Math.hypot(x, z), a = Math.atan2(z, x), w = warp(x * .045 + 9, z * .045 + 4);
     // mountains on the horizon, with a gap where the sea runs out
     const gap = ss(.38, .62, .5 + .5 * Math.sin(a * 1 + 2.2)), rid = 1 - Math.abs(warp(x * .012 + 3, z * .012 + 7) * 2 - 1);
-    const mount = ss(105, 215, r) * Math.pow(rid, 2.2) * 62 * (wet ? gap : .45 + .55 * gap);
+    const mount = ss(Math.max(105, R + 55), Math.max(215, R + 165), r) * Math.pow(rid, 2.2) * 62 * (wet ? gap : .45 + .55 * gap);
     if (!wet) {
       const out = ss(R, R + 26, r);
       if (stage === 'canyon') { const t = warp(x * .03 + 2, z * .03 + 8) * 9, st = Math.floor(t) + ss(.62, .98, t - Math.floor(t)); return ss(R + 1, R + 13, r) * Math.max(0, st - 2.6) * 3.6 + mount * .7 + (w - .5) * .5 * out; }
-      return out * (warp(x * .024, z * .024) - .3) * (stage === 'snow' ? 17 : 11) + mount * (stage === 'snow' ? 1.25 : 1) + (w - .48) * .7 * ss(R * .6, R, r);
+      return out * (warp(x * .024, z * .024) - .3) * (stage === 'snow' ? 17 : 11) + mount * (stage === 'snow' ? 1.25 : 1) + (w - .48) * .7 * ss(R * .86, R, r);
     }
     const deep = stage === 'sea' ? -11 : -3.7;
     let h = deep - ss(20 * k, 80 * k, r) * 5 + (w - .5) * 3.2;
     for (const [ix, iz, ir, ih] of isles) { const s = stage === 'sea' ? 2.2 : k, d = Math.hypot(x - ix * s, z - iz * s) + (warp(x * .09, z * .09) - .5) * 9; h = Math.max(h, mix(h, ih * (.35 + 1.1 * fbm(x * .13, z * .13)), ss(ir * 1.15, ir * .25, d))); }
-    if (stage === 'island') { const d = r + (warp(x * .07 + 1, z * .07) - .5) * 7; h = mix(h, 0 + ss(R * .55, R, r) * (fbm(x * .3, z * .3) - .55) * .7, ss(R + 7, R - 1.5, d)); }
+    if (stage === 'island') { const d = r + (warp(x * .07 + 1, z * .07) - .5) * 7; h = mix(h, 0 + ss(R * .86, R, r) * (fbm(x * .3, z * .3) - .55) * .7, ss(R + 7, R - 1.5, d)); }
     return h + mount;
   };
 }

@@ -11,10 +11,12 @@ A shared 3D studio for planning Roblox games and skins: three agents (Sol plans,
 | `link.js` | The live line: messages, typing and answers sent straight between open screens |
 | `agents.js` | What Sol, Fern and Reef are told |
 | `gamekit.js` | The game language Reef writes, and how coins, enemies and players look |
-| `solid.js` | Collision, running and jumping, and the playtester that makes sure a game can be won |
+| `solid.js` | Collision, running and jumping, car physics, and the playtester that makes sure a game can be won |
 | `game.js`, `play.js` | A running game: rules and moving things; controls, score, sounds and the other player |
+| `road.js`, `drive.js` | Roads and cars; tyre smoke, skid marks, drift points and laps |
+| `swarm.js` | Birds, fish, fireflies, petals, snow: hundreds of little lives on the graphics chip |
 | `rbx.js` | The whole game as one script for Roblox Studio |
 | `kit.js` | The part language Fern writes, and the Luau export for Roblox Studio |
 | `world.js`, `nature.js`, `glsl.js`, `home.js` | Rendering: sea, sky, terrain, plants, stages |
 | `export.js` | 3D file (GLB) export |
-| `lib/` | three.js 0.180 (MIT licence, included) |
+| `lib/` | three.js 0.188 (MIT licence, included) |
