@@ -341,7 +341,7 @@ def _hist(trig, n):
 # run, so a team keeps the method and exit it started the day with: a re-learn on a slightly different
 # 60-day feed must not change today's trades (or their results) halfway through the session.
 DAY_LOCK = {}
-RESEARCH = {}   # session name -> the study the research team handed over today (desk/research.py)
+RESEARCH = {}   # session name -> the lessons the research team handed over, [{id, at}], newest last (desk/research.py)
 
 ORDER = {"Tokyo": 0, "London": 1, "New York": 2}   # the gold day: Tokyo hands over to London, London to New York
 _TEAM = {}
@@ -441,13 +441,15 @@ def session_desk(S, st, now_utc=None, bars=None):
         return dict(base, status="waiting", phase="pre-open" if mins < 0 else "range",
                     reason="the %s range is set %s-%s" % (name, S["open_txt"], hm(orb, S)) if mins < orb * 5 else "waiting for %s bars" % S.get("asset", "gold"),
                     price=r2(bars[-1][4]) if bars else None, history=history, lessons=lessons, lab=lab)
-    rs, study, skip = RESEARCH.get(name) or {}, None, None
+    study, skip = None, None
     opened = ln.replace(hour=S["open"][0], minute=S["open"][1], second=0, microsecond=0).timestamp()
-    if rs.get("id") and rs.get("at", now) <= opened:  # a hand-over starts at a session's open, never mid-session
-        study = rs["id"]
+    handed = RESEARCH.get(name) or []
+    started = [x for x in handed if x["at"] <= opened]  # a lesson starts at a session's open, never mid-session
+    study, newest = started[-1]["id"] if started else None, handed[-1]["id"] if handed else None
     if study:
         import research
         S, m, skip = research.adjust(study, D, day, S, m, dirs, o, past_d)
+        mst = method_st(st, m)
         if skip:
             m = dict(m, max=0)
     s = run_rule(D, st, S, max_setups=0 if skip else MAX_SETUPS, m=m)
@@ -472,9 +474,12 @@ def session_desk(S, st, now_utc=None, bars=None):
                  lesson=advice(lessons, x, s["signals"][j - 1] if j else None, s["high"], s["low"], day, D))
             for j, x in enumerate(s["signals"])]
     if study:
-        out["research"] = {"study": study, "skip": skip}
-    elif rs.get("id"):
-        out["research"] = {"study": rs["id"], "starts": "next session"}
+        import research
+        # m and until: what the live app needs to play the same lesson between two desk runs
+        out["research"] = {"study": study, "label": research.label(study), "skip": skip, "m": m, "until": S["entry_until"]}
+    elif newest:
+        import research
+        out["research"] = {"study": newest, "label": research.label(newest), "starts": "next session"}
     out["lessons"] = lessons
     out["lab"] = lab
     out["signals"] = done

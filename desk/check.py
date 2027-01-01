@@ -56,24 +56,27 @@ def code():
 
 
 def league(now, c):
-    """The Crew League: this run's table adds up, and a made-up week gives the right leader, cup and champion."""
-    what = "trading: the league table adds up"
+    """The Crew League: this run's table is in order, and a made-up race gives the right leader, winner and next round."""
+    what = "trading: the race to $10,000 adds up"
     try:
-        ok = [t["money"] for t in now["teams"]] == sorted((t["money"] for t in now["teams"]), reverse=True) and len(now["teams"]) == 5 and all(
-            t["money"] == round(sum(x[4] for x in now["log"] if x[0] == t["team"] and x[1][:7] == now["season"]["month"]) * now["stake"]) for t in now["teams"])
+        m = [t["money"] for t in now["teams"]]
+        ok = m == sorted(m, reverse=True) and {t["team"] for t in now["teams"]} == {"Tokyo", "London", "New York", "Weekend"} and now["goal"] == 10000
+        for t in now["teams"]:
+            b = (now["base"].get(t["team"]) or [0])[0]
+            ok = ok and t["money"] == b + round(sum(x[4] for x in now["log"] if x[0] == t["team"] and x[1] >= now["round"]["start"]) * now["stake"])
         code = """import sys,datetime as d;sys.path.insert(0,'desk');import league as L
-T=lambda s:d.datetime.fromisoformat(s+'+01:00').timestamp()
-S=lambda y,*r:{'day':y,'signals':[{'n':i+1,'side':'long','R':x,'outcome':'target' if x>0 else 'stop'} for i,x in enumerate(r)]}
-b=L.update(None,[],T('2027-01-05T11:00'));b['log']=[];b['season']=None;b['events']=[];b['cups']=[]
-b=L.update(b,[('Tokyo',S('2027-01-05',2,2)),('London',S('2027-01-05',-1))],T('2027-01-05T12:00'))
-b=L.update(b,[('Tokyo',S('2027-01-05',2,2)),('London',S('2027-01-08',2,2,2))],T('2027-01-08T12:00'))
-b=L.update(b,[('London',S('2027-01-08',2,2,2))],T('2027-02-01T12:00'))
-print(b['cups'],[t['team'] for t in b['titles']],[e['kind'] for e in b['events']],L.cash(b['log']))"""
+D=d.date(2027,1,4);T=lambda k:d.datetime.combine(D+d.timedelta(k),d.time(12),d.timezone.utc).timestamp()
+S=lambda k,*r:{'day':(D+d.timedelta(k)).isoformat(),'signals':[{'n':i+1,'side':'long','R':x,'outcome':'target' if x>0 else 'stop'} for i,x in enumerate(r)]}
+b=None;k=0
+while not (b and b['titles']):
+    bl=[('Tokyo',S(k,2,-1)),('London',S(k,-1))]
+    b=L.update(b,bl,T(k));b=L.update(b,bl,T(k));k+=1
+print(k,b['titles'][0]['team'],b['titles'][0]['money'],b['titles'][0]['table'][-1],b['round']['n'],[t['money'] for t in b['teams']],len(b['hist']))
+b=L.update(b,[('London',S(k,2))],T(k));print(b['leader'],b['teams'][0]['money'],max(x[1] for x in L.seed())<L.START)"""
         rc, s, e = run([sys.executable, "-I", "-c", code], c)
-        want = "[{'week': '2027-01-04', 'team': 'London', 'money': 500}] [None] ['start', 'lead', 'lead', 'streak', 'title', 'start', 'cup'] 900"
-        return line(ok and s.strip() == want, what, e or s)
+        return line(ok and s.strip() == "100 Tokyo 10000 ['London', -10000] 2 [0, 0, 0, 0] 0\nLondon 200 True", what, e or s)
     except Exception as x:
-        return line(False, what, x)
+        return line(False, what, repr(x))
 
 
 def desk():
@@ -93,6 +96,9 @@ def desk():
         out.append(line(rc == 0 and fresh, "trading: a full desk run works", e))
         out.append(line(j.get("practice") is not False and bool(j.get("crew")) and bool(j.get("weekend")), "trading: gold and Bitcoin teams are in the result"))
         out.append(league(j.get("league"), c))
+        rc, _, e = run(py + ["desk/study.py", "run", d + "/s.json"], c)
+        rc2, s, e2 = run(py + ["desk/study.py", "publish", d + "/s.json"], c)
+        out.append(line(rc == 0 and rc2 == 0 and "research:" in s, "trading: the research hour finds, tests and teaches", e or e2))
         o = d + "/o.json"
         json.dump([{"id": "a", "type": "target_r", "value": 2, "at": 1}, {"id": "b", "type": "budget", "value": 10**9, "at": 2},
                    {"id": "c", "type": "buy_real", "value": "x", "at": 3}], open(o, "w"))

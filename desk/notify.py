@@ -3,7 +3,7 @@
 Compares the previous page/trading.json (from git HEAD) with the new one and sends a
 message only when something new happened: a new signal, a trade that closed (TP, SL or
 end of session), an open trade that moved by at least half a risk unit since the last run, and each session's day result,
-or the Crew League has news (a new leader, a weekly cup, a champion).
+or the Crew League has news (a new leader, a milestone, a winner).
 New trades, closed trades and day results also come as a voice message (desk/voice.py).
 
 Usage: python3 -I desk/notify.py [OLD.json NEW.json] [--dry]
@@ -71,21 +71,26 @@ def pick(d):
 
 
 def race(d):
-    """The Crew League's news (desk/league.py)."""
+    """The Crew League's news (desk/league.py) and what the research team teaches (desk/study.py)."""
     try:
-        return [(e.get("at"), e.get("kind"), e.get("text")) for e in (d.get("league") or {}).get("events") or []]
+        out = [(e.get("at"), e.get("kind"), e.get("text")) for e in (d.get("league") or {}).get("events") or []]
+        for t in (d.get("research") or {}).get("teams") or []:
+            x = next((x for x in t.get("studies") or [] if x.get("adopted")), None)
+            if x:
+                out.append((None, "lesson", f"Research teaches {t['team']}: {x['label']}."))
+        return out
     except Exception:
         return []
 
 
 def race_news(old, new, say):
-    """New leaders, weekly cups, season titles and season starts since the last run."""
+    """New leaders, milestones, winners and round starts since the last run."""
     out, seen = [], set(old)
-    icon = {"start": "🏁", "lead": "👑", "cup": "🏆", "title": "🥇"}
+    icon = {"start": "🏁", "lead": "👑", "mark": "📈", "title": "🏆", "lesson": "🎓"}
     for e in new:
         if e in seen or e[1] not in icon:
             continue
-        out.append(f"{icon[e[1]]} League: {e[2]}")
+        out.append(f"{icon[e[1]]} {'' if e[1] == 'lesson' else 'League: '}{e[2]}")
         say.append(re.sub(r"([+−]?)\$([\d,]+)", lambda m: ("minus " if m[1] == "−" else "") + m[2] + " dollars", e[2]))
     return out
 

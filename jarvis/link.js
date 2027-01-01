@@ -52,7 +52,7 @@ if(window.IN)addEventListener('DOMContentLoaded',()=>{
     ['#home','Household',s=>s.house.length?[s.house.length+' to look at',1]:''],['.shipwin','Factory line',,1],['.bank','Day in numbers',,1],
     ['#todos','To-dos',s=>{const l=s.todos.filter(t=>t.late||t.now).length;return l?[l+' due now',1]:s.todos.length?s.todos.length+' open':s.ready?'all done':''}],
     ['#mail','Mail',s=>s.mails?s.mails.length?s.mails.length+' for you':'nothing new':''],['#newsw','News',s=>s.news?s.news.items.length+' stories':''],['#briefw','Morning brief',s=>s.brief?'ready':'',1],['.hole','Agents\' pool',,1],['#agent','Chat with one agent',,1]]
-   :[['#league','Crew League',s=>s.league?s.league.leader?`${s.league.leader} leads, ${s.league.lead}`:'starts level':'',0,1],['.shipwin','The ship',,1],['#bank','Account',s=>s.mine?`${usd(s.bal)} · ${mon(s.day)} today`:''],
+   :[['#league','Crew League',s=>s.league?s.league.leader?`${s.league.leader} leads, ${s.league.lead}`:`first to ${s.league.goal}`:'',0,1],['.shipwin','The ship',,1],['#bank','Account',s=>s.mine?`${usd(s.bal)} · ${mon(s.day)} today`:''],
     ['#props','Signals',s=>s.ask.length?[s.ask.length+' waiting for your OK',1]:s.teams.some(t=>t.on)?s.teams.filter(t=>t.on).map(t=>t.name).join(', ')+' in a trade':nx(s)?`${nx(s).name} next, ${nx(s).next}`:''],
     ['#wkd','Bitcoin team',s=>s.btc?usd(s.btc):'',1],['#lab','Strategy tests',,1],['#alltr','All trades',s=>{const a=bankStats(),b=bankStats('tokyo'),d=a.done.length+b.done.length;return d?`${a.win.length+b.win.length} of ${d} won`:'';}],
     ['#desks','Teams',s=>s.teams.length+' teams'],['.chartwin','Gold chart',s=>s.gold?usd(s.gold):''],['#out','Likely outcome',,1],['.hole','Agents',,1],['#agent','Chat with one agent',,1]];

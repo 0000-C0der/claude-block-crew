@@ -121,10 +121,12 @@ Do these in the **new** account.
 - `jarvis/link.js` turns each secondary window of Trading and Assistant into one row with its key fact (`ROWS`; a 4th entry of 1 puts it behind "More"). A new window needs a row there. `scrollIntoView` into a closed window opens it first. What was opened is remembered per device.
 - On the phone the overview panels are rows too (`sums()` in `jarvis/jarvis.js`).
 
-### The Crew League, 1 Jan 2027
-- The five teams compete for the most practice money. `desk/league.py` keeps the score in each run (`league` in `page/trading.json`, carried on from the last file, so nothing extra has to be committed). It never changes a signal, a stop, a target or a size, and a failure in it never stops the desk.
-- Season = calendar month, $2,500 per team, $100 staked per trade (money = R x $100). Weekly cup Monday to Sunday, paid out with the first run of the next week, only to a team in profit. Champion needs 5 trades. `league_seed.json` is the December warm-up.
-- The research team plays one idea a day: the best check in today's study that was not handed over (`research.pick`), replayed with the gold team's own rules of that day (`research.field`).
+### The Crew League and the research hour, 1 Jan 2027
+- The four trading teams race to $10,000 profit, losses taken off (practice money). `desk/league.py` keeps the score in each run (`league` in `page/trading.json`, carried on from the last file). It never changes a signal, a stop, a target or a size, and a failure in it never stops the desk.
+- $100 staked per trade (money = R x $100). The first team there wins the round, the next round starts from zero the day after. Trades older than 40 days are folded into `base` (totals) and `hist` (daily standings for the chart). `league_seed.json` is the December warm-up.
+- The research team does not compete. Every day 06:00-07:00 Berlin time `desk/study.py` tests about 1,200 lessons (one or two filters, target, stop, number of trades) for all four teams: found on the earlier half, checked on the later half, then tested for luck and on shaken prices. Mostly nothing passes, and that is right: never loosen a test to get a lesson through.
+- `desk/history/` holds older gold candles for the study only (one more block a day, up to 400 days); the desk itself keeps using `desk/spot/`.
+- `research.handed` lists each team's lessons with the time they were handed over; a session plays the newest one from before its open (`session_desk` in `desk/europe.py`). The live app plays the same lesson (`research.m` in the session block, `MTH` in `page/index.html`) and waits for the desk's first run of the session before it takes signals of a team with a lesson (`lessonDue`).
 - Screens: `#league` in `page/index.html` (`drawLeague`, `raceSvg`), the league panel and a briefing part in `jarvis/jarvis.js`, `league` in the bridge (`jarvis/build.py`). Team colours are fixed in `LGC`, written as `rgb()` so the Jarvis recolouring leaves them alone.
-- Telegram: new leader, weekly cup, champion and season start (`race_news` in `desk/notify.py`).
+- Telegram: new leader, milestones, winner, round start and new lessons (`race`, `race_news` in `desk/notify.py`).
 - George's league lines: `python3 -I desk/george.py pack jarvis/dist/george league`.

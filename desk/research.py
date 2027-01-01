@@ -1,7 +1,8 @@
-"""The research team (P H D): on weekdays it studies new ideas for the three gold teams (practice only).
+"""The research team (P H D): it finds, learns, tests and teaches (practice only). It does not trade or compete.
 
-P studies for Tokyo, H for London, D for New York. Each team already plays its own method (desk/lab.py);
-the researchers try ideas on top of it that the method lab does not cover:
+Research hour: every day 06:00-07:00 Berlin time (desk/study.py). P studies for Tokyo and the Weekend team, H for
+London, D for New York. A lesson is one or two filters, and maybe another target, stop or number of trades, on top
+of the method the team already plays (desk/lab.py):
 
   trend    only trade in the direction the session before went (the hand-off)
   counter  only trade against that direction
@@ -9,19 +10,16 @@ the researchers try ideas on top of it that the method lab does not cover:
   wild     only trade days whose opening range is wider than usual
   early    only take signals in the first half of the entry window
   htf      only trade the side of the newest 1h/4h FVG/iFVG zone (made or flipped) before the open:
-           the bias from the user's TradingView FVG/iFVG zones (desk/zones.py)
+           the bias from the user's TradingView FVG/iFVG zones (desk/zones.py; gold only)
+  t1 t1.5 t2 t3   the target in multiples of the risk
+  mid far         the stop at the middle or at the far side of the range
+  one             only the first signal of a session
 
-Every idea is replayed on the team's past days and compared with the team's plain method, after the
-spread. The days are split in two: the earlier half to find what helps, the later half to check it on
-days the idea was not picked on. An idea is handed to the team only if, on the later half, it has at
-least MIN_TRADES trades, beats the plain method by MIN_GAIN R a trade, makes at least MIN_AVG R a trade
-with t at least MIN_T, and also helped on the earlier half. With 15 tries a day some will look good
-by luck; these bars are there so that luck alone rarely passes. At most one idea per team.
-
-The study runs once per weekday, on the first desk run of the day (the result is kept in
-page/trading.json and reused for the rest of the day, so a team's rules do not change mid-session).
-On Saturdays and Sundays the team rests and the last study stays in place. None of this predicts
-the future. Standard library only.
+A study id joins them with "+", for example "calm+early+t1.5". How a lesson has to prove itself is written down in
+desk/study.py. A team starts a lesson at its next session's open, never in the middle of one, and keeps it until a
+later research hour drops or replaces it. If a research hour fails, the next desk run after 07:10 makes the short
+study below (`quick`): the six single filters on the later half of the past days. None of this predicts the future.
+Standard library only.
 """
 
 import datetime
@@ -41,7 +39,15 @@ MIN_TRADES = 12
 MIN_GAIN = 0.10
 MIN_AVG = 0.05
 MIN_T = 1.65
-AGENTS = {"Tokyo": "P", "London": "H", "New York": "D"}
+AGENTS = {"Tokyo": "P", "London": "H", "New York": "D", "Weekend": "P"}
+RULES = {"t1": ("target_r", 1.0, "target 1R"), "t1.5": ("target_r", 1.5, "target 1.5R"), "t2": ("target_r", 2.0, "target 2R"), "t3": ("target_r", 3.0, "target 3R"),
+         "mid": ("stop_rule", "or-mid", "stop at the middle of the range"), "far": ("stop_rule", "or-low", "stop at the far side of the range"),
+         "one": ("max", 1, "only the first signal of a session")}
+
+
+def label(study):
+    """A lesson in words."""
+    return ", ".join(STUDIES[x] if x in STUDIES else RULES[x][2] for x in str(study).split("+") if x in STUDIES or x in RULES) or str(study)
 
 
 def _width(D, orb):
@@ -50,6 +56,18 @@ def _width(D, orb):
 
 def adjust(study, D, day, S, m, dirs, order, past_d):
     """How a study changes one session: (S, m, skip reason or None)."""
+    for part in str(study).split("+"):
+        if part in RULES:
+            if m.get("mode") in ("breakout", "fade"):
+                m = dict(m, **{RULES[part][0]: RULES[part][1]})
+            continue
+        S, m, skip = _filter(part, D, day, S, m, dirs, order, past_d)
+        if skip:
+            return S, m, skip
+    return S, m, None
+
+
+def _filter(study, D, day, S, m, dirs, order, past_d):
     import europe as E
     orb = m.get("range", E.OR_BARS)
     if study in ("trend", "counter"):
@@ -130,85 +148,39 @@ def study_team(E, S, st, now, bars):
             "plain": {"find": b1, "check": b2}, "studies": out, "adopted": best["id"] if best else None}
 
 
+def hand_over(prev, teams, at):
+    """Who plays which lesson from when: the last three hand-overs of each team, newest last. A session uses the
+    newest one from before its open, so a new lesson never changes a session that is already running."""
+    old = {k: list(v) for k, v in ((prev or {}).get("handed") or {}).items()}
+    for t in teams:
+        L = old.setdefault(t["team"], [])
+        if (L[-1]["id"] if L else None) != t["adopted"]:
+            L.append({"id": t["adopted"], "at": at})
+        old[t["team"]] = L[-3:]
+    return old
+
+
 def run(st, bars, now, prev=None):
-    """The research block for page/trading.json. `prev`: the last published one (reused the same day
-    and on weekends)."""
+    """The research block for page/trading.json. The research hour (desk/study.py) writes it; here it is only carried
+    on, except when the hour gave nothing today: then the short study runs."""
     import europe as E
-    from spot import holiday
-    utc = datetime.datetime.fromtimestamp(now, datetime.timezone.utc)
-    day = utc.date().isoformat()
-    if utc.weekday() > 4 or holiday(utc.date()):
-        keep = dict(prev or {}, status="resting")
-        keep["reason"] = "the research team works Monday to Friday" if utc.weekday() > 4 else "market holiday"
-        return keep
-    if prev and prev.get("day") == day and prev.get("status") == "done" and prev.get("source") == E.SOURCE["name"]:
+    from zoneinfo import ZoneInfo
+    b = datetime.datetime.fromtimestamp(now, ZoneInfo("Europe/Berlin"))
+    day = b.date().isoformat()
+    if prev and "handed" in prev and (prev.get("day") == day or b.hour * 60 + b.minute < 430):
         return prev
     teams = [study_team(E, S, st, now, bars) for S in (E.TOKYO, E.LONDON, E.NEW_YORK)]
-    tried = sum(len(t["studies"]) for t in teams)
-    return {"day": day, "status": "done", "team": "Research", "agents": "PHD", "tried": tried,
-            "adopted": {t["team"]: t["adopted"] for t in teams if t["adopted"]},
+    return {"day": day, "status": "done", "kind": "quick", "team": "Research", "agents": "PHD", "tried": sum(len(t["studies"]) for t in teams),
+            "adopted": {t["team"]: t["adopted"] for t in teams if t["adopted"]}, "handed": hand_over(prev, teams, now),
             "teams": teams, "rule": {"min_trades": MIN_TRADES, "min_gain_R": MIN_GAIN, "min_avg_R": MIN_AVG, "min_t": MIN_T},
-            "studied_at": utc.isoformat(timespec="seconds"), "source": E.SOURCE["name"]}
-
-
-def pick(rb):
-    """The idea the research team itself plays in the league today (desk/league.py): the best check in today's
-    study among the ideas that were not handed over. None on a day without a study."""
-    if not rb or rb.get("status") != "done":
-        return None
-    c = [(x["check"]["avg_R"], t["team"], x) for t in rb.get("teams") or [] for x in t["studies"]
-         if not x.get("adopted") and x["check"]["n"] >= MIN_TRADES]
-    if not c:
-        return None
-    avg, team, x = max(c, key=lambda v: v[0])
-    return {"day": rb["day"], "team": team, "agent": AGENTS[team], "study": x["id"], "label": x["label"], "past_avg_R": avg}
-
-
-def field(st, bars, now, p, rules=None):
-    """The finished signals of a pick on its own day: the gold team's rule of that day with the idea on top."""
-    import europe as E
-    S = {"Tokyo": E.TOKYO, "London": E.LONDON, "New York": E.NEW_YORK}[p["team"]]
-    T, dirs = E._team(S, st, now, bars), {}
-    for X in (E.TOKYO, E.LONDON, E.NEW_YORK):
-        dirs.update(E._team(X, st, now, bars)["dirs"])
-    D = T["days"].get(p["day"]) or []
-    n = next((i for i, b in enumerate(D) if b is None), len(D))
-    rules = rules or {}
-    m = dict(rules.get("m") or T["m"])
-    if n < m.get("range", E.OR_BARS):
-        return []
-    D = E.filled(D, n)
-    past = [(d, f) for d, f in T["past_d"] if d < p["day"]]
-    S2, m2, skip = adjust(p["study"], D, p["day"], S, m, dirs, E.ORDER.get(S["name"], 0), past)
-    if skip:
-        return []
-    if rules.get("be"):
-        st = dict(st, be=rules["be"], be_kind=rules.get("kind") or "entry", rebreak=bool(rules.get("re")))
-    r = E.run_rule(D, st, S2, m=m2)
-    return [{"n": x["n"], "side": x["side"], "R": x["R"], "outcome": x["status"]} for x in r["signals"]]
+            "studied_at": datetime.datetime.fromtimestamp(now, datetime.timezone.utc).isoformat(timespec="seconds"), "source": E.SOURCE["name"]}
 
 
 def crew_lines(rb):
     """One line per researcher for the app."""
-    if not rb:
-        return {"P": "no study yet", "H": "no study yet", "D": "no study yet"}
-    out = {}
-    by = {t["team"]: t for t in rb.get("teams") or []}
-    for name, k in AGENTS.items():
-        t = by.get(name)
-        if not t:
-            out[k] = "no study yet"
-            continue
-        a = t.get("adopted")
-        pr = [x for x in t["studies"] if x["verdict"] == "promising"]
-        line = "%s: tested %d ideas · " % (name, len(t["studies"]))
-        if a:
-            line += "handed over: " + STUDIES[a]
-        elif pr:
-            line += "promising, not proven: " + pr[0]["label"]
-        else:
-            line += "none beat the plain method"
-        if rb.get("status") == "resting":
-            line += " · resting today (market holiday)" if rb.get("reason") == "market holiday" else " · resting until Monday"
-        out[k] = line
-    return out
+    out = {"P": [], "H": [], "D": []}
+    for t in (rb or {}).get("teams") or []:
+        a, pr = t.get("adopted"), [x for x in t["studies"] if x["verdict"] == "promising"]
+        out[AGENTS[t["team"]]].append("%s: tested %d ideas · " % (t["team"], t.get("tried") or len(t["studies"])) + (
+            "teaches: " + label(a) if a else "promising, not proven: " + pr[0]["label"] if pr else "none good enough to teach"))
+    return {k: " | ".join(v) or "no study yet" for k, v in out.items()}

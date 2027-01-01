@@ -334,8 +334,8 @@ def keep_newer(row, path):
 
 
 def run_research(st, bars, now, path):
-    """The research team (P H D, weekdays): studies ideas on top of each gold team's method and hands
-    over what passes (desk/research.py). Never lets a failure stop the gold desk."""
+    """The research team (P H D, daily 06:00-07:00 Berlin): finds, tests and teaches
+    what passes (desk/study.py, desk/research.py). Never lets a failure stop the gold desk."""
     prev = None
     try:
         with open(path) as fh:
@@ -348,13 +348,11 @@ def run_research(st, bars, now, path):
         rb = research.run(st, bars, now, prev)
     except Exception as e:
         return dict(prev or {}, status="error", reason=str(e)[:120])
-    if rb.get("status") == "done":
-        at = datetime.datetime.fromisoformat(rb["studied_at"]).timestamp()
-        RESEARCH.update({k: {"id": v, "at": at} for k, v in (rb.get("adopted") or {}).items()})
+    RESEARCH.update(rb.get("handed") or {})
     return rb
 
 
-def run_league(st, bars, now, path, gold, weekend, rb):
+def run_league(now, path, gold, weekend):
     """The race between the teams (desk/league.py). It only keeps score and never stops the desk."""
     prev = None
     try:
@@ -364,18 +362,7 @@ def run_league(st, bars, now, path, gold, weekend, rb):
         pass
     try:
         blocks = [(name, (weekend or {}).get("session") if k == "weekend" else gold.get(k)) for k, name in league.BLOCKS]
-        picks, sig = list((prev or {}).get("picks") or []), []
-        new = research.pick(rb)
-        if new and all(p["day"] != new["day"] for p in picks):
-            picks = (picks + [new])[-3:]
-        for p in picks if bars else []:
-            s = next((b for name, b in blocks if name == p["team"]), None) or {}
-            if s.get("day") == p["day"]:  # the gold team's session of that day is still on the desk: same rules, same day
-                try:
-                    sig.append((p, research.field(st, bars, now, p, s.get("day_rules"))))
-                except Exception as e:
-                    print("research field test:", str(e)[:120])
-        out = league.update(prev, blocks, now, {"picks": picks, "signals": sig})
+        out = league.update(prev, blocks, now)
         print("league:", league.line(out))
         return out
     except Exception as e:
@@ -410,7 +397,7 @@ def main():
     st = load_settings()
     cfg = dict(RULES, budget=st["budget"], max_loss_per_trade_usd=st["max_loss"])
     base = tempfile.mkdtemp(prefix="crew-desk-")
-    research_block, bars, gold = None, None, {}
+    research_block, gold = None, {}
     rows = [check_symbol(s, base, a.now, st, cfg) for s in st["watch"]]
     for r in rows:
         if r["sym"] == "GLD":
@@ -585,7 +572,7 @@ def main():
                   "trades_per_day": RULES["max_trades_per_day"]},
         "crew": crew, "desk": desk, "names": {r["sym"]: NAMES.get(r["sym"], r["sym"]) for r in rows},
         "watch": rows, "headlines": heads, "weekend": crypto_block, "research": research_block,
-        "league": None if a.now else run_league(st, bars, datetime.datetime.now(datetime.timezone.utc).timestamp(), a.out, gold, crypto_block, research_block),
+        "league": None if a.now else run_league(datetime.datetime.now(datetime.timezone.utc).timestamp(), a.out, gold, crypto_block),
         "market": {"phase": next((r.get("phase") for r in rows if r.get("phase")), None),
                    "data_time": max((r.get("data_time") or "" for r in rows), default="") or None,
                    "next_open": next((r.get("next_open") for r in rows if r.get("next_open")), None)},
