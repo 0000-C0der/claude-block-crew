@@ -1,7 +1,7 @@
 /* What you can stand on and bump into, and the robot playtester that makes sure a game can be won. */
 import * as THREE from './lib/three.module.min.js';
 import { geometry, places, clean, SHAPES, PROPS, flatten } from './kit.js';
-import { roadLine, nearRoad } from './road.js';
+import { roadLine, nearRoad, roadWalls } from './road.js';
 import { special, spots } from './gamekit.js';
 const V = THREE.Vector3, M4 = THREE.Matrix4, CELL = 6;
 export const G = 196.2, RADIUS = .9, LEVELS = [.9, 2.5, 4.1]; // Roblox gravity, a player 5 studs tall
@@ -32,8 +32,8 @@ export function pose(b, t, pos, rot) {
   const r = Math.PI / 180 * t; o.spin ? rot.set(o.spin[0] * r % 6.283185, o.spin[1] * r % 6.283185, o.spin[2] * r % 6.283185) : rot.set(0, 0, 0);
 }
 export class Solid {
-  constructor(parts, h, water) {
-    this.h = h; this.water = water; this.bodies = []; const T = []; let i = 0;
+  constructor(parts, h, water, car) {
+    if (car) parts = [...parts, ...parts.filter(o => o.p === 'road' && !o.done && o.solid !== false).flatMap(o => roadWalls(o, clean))]; this.h = h; this.water = water; this.bodies = []; const T = []; let i = 0;
     for (const o of flatten(parts)) { if (o.solid === false) continue; if (trunk[o.p]) { const [w, tall] = trunk[o.p], s = o.s || 1; for (const m of places(o)) triangles({ p: 'cyl', size: [w * s, tall * s, w * s] }, m.multiply(new M4().makeTranslation(0, tall * s / 2, 0)), T); continue; } if (!SHAPES.includes(o.p)) continue;
       const moves = special(o); places(o).forEach((m, k) => { if (!moves) return triangles(o, m, T); const home = o.pivot ? new V(...o.pivot) : new V().setFromMatrixPosition(m), L = []; triangles(o, new M4().makeTranslation(-home.x, -home.y, -home.z).multiply(m), L); let far = 0; for (let j = 0; j < L.length; j += 3) far = Math.max(far, Math.hypot(L[j], L[j + 1], L[j + 2])); this.bodies.push({ o, k, i: i++, home, T: new Float32Array(L), far, pos: home.clone(), was: new M4(), mat: new M4(), inv: new M4(), on: !o.hidden, drop: 0 }); }); }
     this.T = new Float32Array(T); this.grid = new Map(); const t = this.T;
@@ -82,7 +82,7 @@ const cp2 = new V();
 const turnTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 export class Car {
   constructor(solid, h, water, g) { Object.assign(this, { solid, h, water, g, car: 1 }); this.p = new V(); this.v = new V(); this.touch = []; this.fast = this.high = 1; this.far = 1e9; this.road = false; this.put(0, 0, 0, 0); }
-  put(x, y, z, yaw = this.yaw || 0) { this.p.set(x, y, z); this.v.set(0, 0, 0); Object.assign(this, { yaw, turn: 0, slide: false, slip: 0, pitch: 0, roll: 0, lean: 0, dive: 0, gas: 0, steer: 0, hand: false, x: 0, z: 0, ground: false, on: null, ease: 0, air: 0, bump: 0, speed: 0, off: false, wheel: 0, rolled: 0 }); }
+  put(x, y, z, yaw = this.yaw || 0) { this.p.set(x, y, z); this.v.set(0, 0, 0); Object.assign(this, { yaw, feet: null, turn: 0, slide: false, slip: 0, pitch: 0, roll: 0, lean: 0, dive: 0, gas: 0, steer: 0, hand: false, x: 0, z: 0, ground: false, on: null, ease: 0, air: 0, bump: 0, speed: 0, off: false, wheel: 0, rolled: 0 }); }
   jump() {} ride() { const b = this.on; if (b && b.on && !b.o.bounce) this.p.applyMatrix4(b.was.clone().invert().premultiply(b.mat)); }
   high3(x, z, top = 1.6) { const g = this.h(x, z), [y, b] = this.solid.under(x, this.p.y + top, z, this.p.y - 3.4); return y > g - .05 ? [y, b, 0] : [g > this.water - .6 ? g : -1e9, null, 1]; }
   step(dt) {
@@ -100,11 +100,11 @@ export class Car {
     } else { this.yaw += this.turn * dt * .6; this.slide = false; }
     v.y -= 105 * dt; const was = this.ground, oldY = p.y; p.x += v.x * dt; p.z += v.z * dt; p.y += v.y * dt;
     // the four wheels look for the floor
-    sy = Math.sin(this.yaw); cy = Math.cos(this.yaw); const q = [[1.8, 2.9], [-1.8, 2.9], [1.8, -2.9], [-1.8, -2.9]].map(([a, b]) => this.high3(p.x + cy * a + sy * b, p.z - sy * a + cy * b)), ys = q.map(r => r[0]), ok = ys.filter(y => y > -1e8); this.on = null; this.off = this.road && q.filter(r => r[2]).length > 2; const mid = ok.length ? ok.reduce((a, b) => a + b) / ok.length : -1e9, stick = was ? .5 + Math.hypot(v.x, v.z) * dt * .5 : .06;
-    if (ok.length > 1 && p.y <= mid + (v.y > 12 ? 0 : stick) && v.y < 40) { const rise = (mid - oldY) / dt; p.y = mid; v.y = was ? Math.max(-30, Math.min(34, rise)) : 0; if (v.y < 0) v.y = 0; this.ground = true; this.air = 0; this.on = q.find(r => r[1])?.[1] || null; const u = ys.map(y => y > -1e8 ? y : mid), fr = (u[0] + u[1]) / 2, ba = (u[2] + u[3]) / 2; const k = Math.min(1, dt * 14); this.pitch += (-Math.atan2(fr - ba, 5.8) - this.pitch) * k; this.roll += (Math.atan2((u[0] + u[2] - u[1] - u[3]) / 2, 3.6) - this.roll) * k; } else { this.ground = false; this.air += dt; this.pitch += (Math.max(-.3, Math.min(.3, -v.y * .006)) - this.pitch) * Math.min(1, dt * 3); }
+    sy = Math.sin(this.yaw); cy = Math.cos(this.yaw); const q = [[1.8, 2.9], [-1.8, 2.9], [1.8, -2.9], [-1.8, -2.9]].map(([a, b]) => this.high3(p.x + cy * a + sy * b, p.z - sy * a + cy * b)) , ys = q.map(r => r[0]); if (was && this.feet) for (let i = 0; i < 4; i++) if (ys[i] - this.feet[i] > .75) ys[i] = this.feet[i]; this.feet = ys.map(y => y > -1e8 ? y : p.y); const ok = ys.filter(y => y > -1e8); this.on = null; this.off = this.road && q.filter(r => r[2]).length > 2; const mid = ok.length ? ok.reduce((a, b) => a + b) / ok.length : -1e9, stick = was ? .5 + Math.hypot(v.x, v.z) * dt * .5 : .06;
+    if (ok.length > 1 && p.y <= mid + stick && v.y < 40) { p.y = mid;  this.ground = true; this.air = 0; this.on = q.find(r => r[1])?.[1] || null; const u = ys.map(y => y > -1e8 ? y : mid), fr = (u[0] + u[1]) / 2, ba = (u[2] + u[3]) / 2; const k = Math.min(1, dt * 14); this.pitch += (-Math.atan2(fr - ba, 5.8) - this.pitch) * k; this.roll += (Math.atan2((u[0] + u[2] - u[1] - u[3]) / 2, 3.6) - this.roll) * k; const f = v.x * sy + v.z * cy; v.y = was && Math.abs(this.pitch) > .07 ? Math.max(0, Math.min(34, -Math.tan(this.pitch) * f)) : 0; } else { this.ground = false; this.air += dt; this.pitch += (Math.max(-.3, Math.min(.3, -v.y * .006)) - this.pitch) * Math.min(1, dt * 3); }
     for (const r of q) if (r[1] && !this.touch.includes(r[1])) this.touch.push(r[1]);
     // the body against walls
-    const c = new V(), old = new V(), n = new V(); for (const z of [3.1, 0, -3.1]) { c.set(p.x + sy * z, p.y + 2.15 - Math.sin(this.pitch) * z, p.z + cy * z); old.copy(c); let wall = false; n.set(0, 0, 0); this.solid.push(c, 1.75, (m, b) => { if (b && !this.touch.includes(b)) this.touch.push(b); if (Math.abs(m.y) < .62) { wall = true; n.add(m); } }); if (!wall) continue; n.y = 0; if (n.lengthSq() < 1e-4) continue; n.normalize(); p.x += c.x - old.x; p.z += c.z - old.z; const into = v.x * n.x + v.z * n.z; if (into < 0) { v.x -= n.x * into * 1.28; v.z -= n.z * into * 1.28; this.bump = Math.max(this.bump, -into); this.turn += Math.max(-1.6, Math.min(1.6, (cy * n.x - sy * n.z) * z * -into * .012)); } }
+    const c = new V(), old = new V(), n = new V(); for (const z of [3.1, 0, -3.1]) { c.set(p.x + sy * z, p.y + 2.15 - Math.sin(this.pitch) * z, p.z + cy * z); old.copy(c); let wall = false; n.set(0, 0, 0); this.solid.push(c, 1.75, (m, b) => { if (b && !this.touch.includes(b)) this.touch.push(b); if (Math.abs(m.y) < .8) { wall = true; n.add(m); } }); if (!wall) continue; n.y = 0; if (n.lengthSq() < 1e-4) continue; n.normalize(); p.x += c.x - old.x; p.z += c.z - old.z; const into = v.x * n.x + v.z * n.z; if (into < 0) { v.x -= n.x * into * 1.28; v.z -= n.z * into * 1.28; this.bump = Math.max(this.bump, -into); this.turn += Math.max(-1.6, Math.min(1.6, (cy * n.x - sy * n.z) * z * -into * .012)); } }
     const r = Math.hypot(p.x, p.z); if (r > this.far) { p.x *= this.far / r; p.z *= this.far / r; v.x *= .5; v.z *= .5; } this.speed = Math.hypot(v.x, v.z);
   }
 }
@@ -117,7 +117,7 @@ export function drivetest(spec, h, water) {
     for (const m of M) { const inv = m.clone().invert(), q = new V(); let on = false; for (const p of L.pts) { for (const s of [0, .55, -.55]) { q.set(p.x + p.lx * s * L.wide / 2, p.y + 1.4, p.z + p.lz * s * L.wide / 2).applyMatrix4(inv); if (Math.abs(q.x) < half[0] + .8 && Math.abs(q.y) < half[1] + 1.25 && Math.abs(q.z) < half[2] + .8) { on = true; break; } } if (on) break; } if (on) { const box = new THREE.Box3(new V(-half[0], -half[1], -half[2]), new V(half[0], half[1], half[2])).applyMatrix4(m), y = nearRoad(L, (box.min.x + box.max.x) / 2, (box.min.z + box.max.z) / 2)[0].y; if (box.max.y <= y + .11 && !o.hurt) on = false; } if (on) hit++; else keep.push(m); }
     if (!hit) continue; list.splice(list.indexOf(o), 1); cleared += hit; if (!keep.length) continue; for (const m of keep) { const p = new V().setFromMatrixPosition(m), e = new THREE.Euler().setFromRotationMatrix(m), { n, step, radius, sweep, start, mirror, ...one } = o; list.push({ ...one, at: p.toArray(), rot: m.determinant() < 0 ? o.rot : [e.x, e.y, e.z].map(a => a * 180 / Math.PI) }); } }
   if (cleared) log.push(`cleared ${cleared} thing${cleared > 1 ? 's' : ''} off the road`);
-  const solid = new Solid(all(), h, water), ground = (x, z, near = 0) => { const t = h(x, z), [y] = solid.under(x, near + 3.5, z, near - 6); return Math.max(y, t > water + .1 ? t : -1e9); }, free = (x, y, z, r = 2.2) => !solid.blocked(new V(x, y + r + .45, z), r);
+  const solid = new Solid(all(), h, water, true), ground = (x, z, near = 0) => { const t = h(x, z), [y] = solid.under(x, near + 3.5, z, near - 6); return Math.max(y, t > water + .1 ? t : -1e9); }, free = (x, y, z, r = 2.2) => !solid.blocked(new V(x, y + r + .45, z), r);
   const S = 2, W = new Map(), id = (i, k) => i * 4096 + k, R = Math.ceil((g.size + 30) / S); // a flood over every place a car fits
   const cell = (i, k, y) => { const a = id(i, k); if (W.has(a)) return null; const t = ground(i * S, k * S, y); if (t < -1e8 || Math.abs(t - y) > 1.3 || !free(i * S, t, k * S)) return null; const c = { i, k, x: i * S, z: k * S, y: t }; W.set(a, c); return c; };
   const sy = L ? nearRoad(L, g.start[0], g.start[2])[0].y : g.start[1]; let first = null; if (L) { const [n, d] = nearRoad(L, g.start[0], g.start[2]); if (d > L.wide * .3 || !free(n.x, n.y + .1, n.z)) log.push('put the start on the road'); const near = L.pts.slice().sort((a, b) => Math.hypot(a.x - n.x, a.z - n.z) - Math.hypot(b.x - n.x, b.z - n.z)).find(p => free(p.x, p.y + .1, p.z)) || n; g.start = [near.x, near.y + .15, near.z]; const a = face(near), turned = Math.abs(turnTo(a * Math.PI / 180, g.face * Math.PI / 180)) > Math.PI / 2; g.face = L.shut && !turned || !turned ? a : a + 180; }

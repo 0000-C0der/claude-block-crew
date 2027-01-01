@@ -116,7 +116,7 @@ function drawRow(m, agent) {
     if (live && (m.s === 'err' || m.s === 'stop')) e.append(el('p', { className: 'who', textContent: m.why || 'Stopped.' })); // still being saved, asking again works in a moment
     else if (stuck(m) || m.s === 'err' || m.s === 'stop') { e.append(el('p', { className: 'who', textContent: m.why || (m.s === 'stop' ? 'Stopped.' : 'This answer was cut off.') }), el('div', { className: 'acts' }, el('button', { type: 'button', textContent: 'Ask again', onclick: () => answer(agent, m.id) }))); }
     else if (m.s === 'think') { const t = el('div', { className: 'think' }, el('i'), el('span', { textContent: live?.parts ? `${agent === 'reef' ? 'Making the game' : 'Building'}, ${live.parts} pieces so far` : live?.text ? 'Writing' : `${AGENTS[agent].name} is thinking` + (m.by !== S.me ? ` about what ${nameOf(m.by)} asked` : '') })); t.style.setProperty('--c', AGENTS[agent].color); e.append(t); if (live?.ctl) e.append(el('div', { className: 'acts' }, el('button', { type: 'button', textContent: 'Stop', onclick: () => live.ctl.abort() }))); }
-    else if (m.x) e.append(el('div', { className: 'acts' }, m.brief && !handed(m) ? el('button', { type: 'button', textContent: 'Hand it to Fern', onclick: () => next(agent, m) }) : null, agent === 'fern' && m.k && S.sketches.some(s => s.id === m.k) ? el('button', { type: 'button', textContent: 'Make it a game', onclick: () => toGame(m.k) }) : null, el('button', { type: 'button', textContent: 'Keep as note', onclick: ev => { ev.target.disabled = true; put('notes/' + uid(), { x: `${AGENTS[agent].name}: ${m.x}`.slice(0, 2000), by: S.me, t: Date.now() }).then(ok => ok && toast('Saved to your notes')); } })));
+    else if (m.x) e.append(el('div', { className: 'acts' }, m.brief && !handed(m) ? el('button', { type: 'button', textContent: m.to === 'reef' ? 'Hand it to Reef' : 'Hand it to Fern', onclick: () => next(agent, m) }) : null, agent === 'fern' && m.k && S.sketches.some(s => s.id === m.k) ? el('button', { type: 'button', textContent: 'Make it a game', onclick: () => toGame(m.k) }) : null, el('button', { type: 'button', textContent: 'Keep as note', onclick: ev => { ev.target.disabled = true; put('notes/' + uid(), { x: `${AGENTS[agent].name}: ${m.x}`.slice(0, 2000), by: S.me, t: Date.now() }).then(ok => ok && toast('Saved to your notes')); } })));
   }
   rows.set(m.id, { e, sig }); return e;
 }
@@ -143,11 +143,11 @@ async function drawUse() {
   const own = sum(list.filter(d => d.by === S.me && d.day === today)); $('use-now').textContent = own ? `You asked for ${own} answer${own > 1 ? 's' : ''} today.` : 'No answers on your plan today.';
   $('use-rows').replaceChildren(...who.map(w => { const l = list.filter(d => d.by === w && week.has(d.day)), n = sum(l), r = el('div', { className: 'use' }), bar = el('i'); bar.append(...CREW.map(c => { const s = el('b'); s.style.width = l.reduce((a, d) => a + (+d[c] || 0), 0) / top * 100 + '%'; s.style.background = AGENTS[c].color; return s; })); r.append(el('span', { textContent: w === S.me ? 'You' : nameOf(w) }), el('span', { textContent: `${n} in 7 days` }), bar, el('small', { textContent: CREW.map(c => `${AGENTS[c].name} ${l.reduce((a, d) => a + (+d[c] || 0), 0)}`).join(', ') })); return r; }));
 }
-const OPENS = { fern: /```(?:sketch|json)?\s*\n?\s*\{/, reef: /```(?:game|json)?\s*\n?\s*\{/ }, HAND = /\n?\s*[*_#> ]*HANDOFF\s*:?[*_]*:?\s*/;
+const OPENS = { fern: /```(?:sketch|json)?\s*\n?\s*\{/, reef: /```(?:game|json)?\s*\n?\s*\{/ }, HAND = /\n?\s*[*_#> ]*(?:HANDOFF|REEFTASK)\s*:?[*_]*:?\s*/;
 function reader(id, live) { // turns the answer so far into text and parts, for the one who asked and for everyone watching
   const sk = live.sk = { scene: null, parts: [], things: [], use: false }; let seen = 0;
   return (full, done) => { // text first, then the build, one part per line as it is written
-    if (id === 'sol') { const h = full.search(HAND); if (h < 0) { live.text = full.replace(/\n[*_#> ]*H(A(N(D(O(F)?)?)?)?)?$/, ''); return; } live.text = full.slice(0, h).trim(); live.brief = full.slice(h).replace(HAND, '').trim() || ' '; return; }
+    if (id === 'sol') { const h = full.search(HAND); if (h < 0) { live.text = full.replace(/\n[*_#> ]*(?:H(A(N(D(O(F)?)?)?)?)?|R(E(E(F(T(A(S)?)?)?)?)?)?)$/, ''); return; } live.text = full.slice(0, h).trim(); live.to = /REEFTASK/.test(full.slice(h, h + 24)) ? 'reef' : 'fern'; live.brief = full.slice(h).replace(HAND, '').trim() || ' '; return; }
     const at = full.search(OPENS[id]); live.text = (at < 0 ? full.replace(/```\w*$/, '') : full.slice(0, at)).trim(); if (at < 0) return;
     const lines = full.slice(full.indexOf('{', at)).split('\n'), n = done ? lines.length : lines.length - 1, start = scene => { sk.scene = scene; if (live.watch) watch(live, 1); }, show = live.watch ? world : null;
     for (; seen < n; seen++) {
@@ -184,7 +184,7 @@ async function answer(id, again) {
     const turns = prompt(id, { log, other, asked: id === 'reef' ? await askedAll() : [], plan: S.chat.sol.filter(m => m.brief).at(-1)?.x, notes: S.notes, sketches: S.sketches, open, nameOf });
     const { text, truncated } = await ask(turns, { cache: false, ...THINK[mem.get('think', 'normal')]?.[id] || { modelTier: AGENTS[id].tier }, signal: live.ctl.signal, onText: u => { world?.mood(id, 'talk'); link?.feed(u.text); eat(u.text); draw(); } });
     countUse(id); if (!await saved) throw { code: 'nosave' }; link?.feed(text); eat(text, true); if (job && !made()) throw { code: 'nothing' };
-    const end = { x: live.text || (made() ? 'Here it is.' : live.brief ? 'On it.' : ''), s: 'ok' }; if (truncated) end.x += '\n\n(I ran out of room there. Ask me to go on.)'; if (live.brief?.trim()) { end.brief = live.brief.slice(0, 4000); end.job = live.job = live.id; }
+    const end = { x: live.text || (made() ? 'Here it is.' : live.brief ? 'On it.' : ''), s: 'ok' }; if (truncated) end.x += '\n\n(I ran out of room there. Ask me to go on.)'; if (live.brief?.trim()) { end.brief = live.brief.slice(0, 4000); end.job = live.job = live.id; end.to = live.to; }
     if (made()) { const k = kept = await keep(sk, live.sketch); if (k) end.k = k; if (sk.fixed?.length) end.x += `\n\nI played it through first and ${sk.fixed.join(', ')}.`; }
     if (await put(path, { ...doc, ...end })) then = { ...doc, ...end, id: live.id };
   } catch (e) {
@@ -194,12 +194,12 @@ async function answer(id, again) {
   if (then) next(id, then).catch(e => console.warn('next', e));
 }
 /* ---------- the crew: Sol plans, Fern builds, Reef makes it playable ---------- */
-const handed = m => S.chat.fern.some(f => f.job === m.job && f.r === 'u');
+const handed = m => S.chat[m.to === 'reef' ? 'reef' : 'fern'].some(f => f.job === m.job && f.r === 'u');
 async function pass(to, msg) { // the next one gets the work, as soon as they are free
   const t = Date.now(); S.pass = { to }; crew(); try { while (S.live[to] && Date.now() - t < 6e5) await new Promise(r => setTimeout(r, 400)); if (S.live[to]) return; if (!await put(`chat-${to}/${uid()}`, { r: 'u', t: Date.now(), s: 'ok', ...msg })) return; } finally { S.pass = null; crew(); }
   if (CREW.includes(S.view) && !document.body.classList.contains('typing')) go(to); answer(to);
 }
-async function next(id, m) { if (id === 'sol' && m.brief && m.job) await pass('fern', { by: 'sol', x: m.brief, job: m.job }); else if (id === 'fern' && m.job && m.k) await pass('reef', { by: 'fern', x: `The world is ready: "${S.open?.name || 'my newest build'}". Make it playable.`, k: m.k, job: m.job }); else if (id === 'reef' && m.k && S.open?.id === m.k) { if (narrow()) aside(); toast(`${S.open.name} is ready.`, 'Play', () => play(m.k)); } }
+async function next(id, m) { if (id === 'sol' && m.brief && m.job && m.to === 'reef') await pass('reef', { by: 'sol', x: m.brief, job: m.job }); else if (id === 'sol' && m.brief && m.job) await pass('fern', { by: 'sol', x: m.brief, job: m.job }); else if (id === 'fern' && m.job && m.k) await pass('reef', { by: 'fern', x: `The world is ready: "${S.open?.name || 'my newest build'}". Make it playable.`, k: m.k, job: m.job }); else if (id === 'reef' && m.k && S.open?.id === m.k) { if (narrow()) aside(); toast(`${S.open.name} is ready.`, 'Play', () => play(m.k)); } }
 async function toGame(k) { if (!await whoFirst()) return; const s = S.sketches.find(x => x.id === k); if (S.live.reef) return toast('Reef is still busy. One moment.'); go('reef'); await put('chat-reef/' + uid(), { r: 'u', by: S.me, x: `Make "${s?.name || 'this build'}" into a game.`, k, t: Date.now(), s: 'ok' }); answer('reef'); }
 function crew() { // who has the work right now
   const at = CREW.slice().reverse().find(id => { const l = S.live[id]; return l && (l.brief || l.job || S.chat[id].find(m => m.id === l.id)?.job); }), now = S.pass?.to || at, e = $('crew'); e.hidden = !now || !!S.playing; if (!now) return; const i = CREW.indexOf(now), key = now + !!S.live[now]?.ctl; if (e.dataset.key === key) return; e.dataset.key = key;

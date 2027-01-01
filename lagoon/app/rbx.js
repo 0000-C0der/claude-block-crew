@@ -1,7 +1,7 @@
 /* A whole game as one script for the Command Bar in Roblox Studio: ground, parts, and a server script with the rules. */
 import { clean, rows } from './kit.js';
 import { LOOKS, special, spots } from './gamekit.js';
-import { carParts } from './road.js';
+import { carParts, roadWalls } from './road.js';
 const str = s => '"' + String(s ?? '').replace(/[\\"]/g, '\\$&').replace(/[\r\n]+/g, ' ').replace(/[\[\]]/g, '') + '"', f = x => String(+(+x).toFixed(3)), v3 = a => `Vector3.new(${a.map(f)})`;
 const lua = o => o == null ? 'nil' : Array.isArray(o) ? `{${o.map(lua).join(',')}}` : typeof o === 'object' ? `{${Object.entries(o).filter(([, v]) => v != null).map(([k, v]) => `${k}=${lua(v)}`).join(',')}}` : typeof o === 'string' ? str(o) : typeof o === 'number' ? f(o) : String(o);
 const SERVER = `--[[ The rules of the game. Change the numbers in G and T as you like. ]]
@@ -191,12 +191,12 @@ Players.PlayerAdded:Connect(join) Players.PlayerRemoving:Connect(function(p) if 
 for _,p in ipairs(Players:GetPlayers()) do task.spawn(join,p) end
 `;
 const CLIENT = `--[[ Drives your own car: engine, grip, handbrake and the two cameras. Change the three numbers as you like. ]]
-local SPEED,GRIP,top=--SPEED--,--GRIP--,--TOP--
+local SPEED,GRIP,view=--SPEED--,--GRIP--,--TOP--
 local Players=game:GetService("Players") local Run=game:GetService("RunService") local Act=game:GetService("ContextActionService")
 local me=Players.LocalPlayer local hand,turn,wheel,rolled,slide=false,0,0,0,false
 Act:BindAction("Drift",function(_,st) hand=st==Enum.UserInputState.Begin return Enum.ContextActionResult.Sink end,true,Enum.KeyCode.Space,Enum.KeyCode.ButtonB)
 Act:SetTitle("Drift","Drift") Act:SetPosition("Drift",UDim2.new(1,-130,1,-150))
-Act:BindAction("CarView",function(_,st) if st==Enum.UserInputState.Begin then top=not top end end,true,Enum.KeyCode.C,Enum.KeyCode.ButtonY)
+Act:BindAction("CarView",function(_,st) if st==Enum.UserInputState.Begin then view=view=="tilt" and "top" or view=="top" and "chase" or "tilt" end end,true,Enum.KeyCode.C,Enum.KeyCode.ButtonY)
 Act:SetTitle("CarView","View") Act:SetPosition("CarView",UDim2.new(1,-90,1,-230))
 local look=nil
 Run.RenderStepped:Connect(function(dt)
@@ -223,7 +223,7 @@ Run.RenderStepped:Connect(function(dt)
 	end
 	rolled=rolled+f*dt
 	for _,w in ipairs(car:GetDescendants()) do if w.Name=="Wheel" and w:IsA("Weld") then w.C0=w:GetAttribute("Hub")*CFrame.Angles(0,w:GetAttribute("Front") and -wheel*.5 or 0,0)*CFrame.Angles(rolled,0,0)*w:GetAttribute("Rel") end end
-	if top then cam.CameraType=Enum.CameraType.Scriptable local at=b.Position+Vector3.new(v.X,0,v.Z)*.28 look=look and look:Lerp(at,1-math.exp(-dt*4.5)) or at cam.FieldOfView=48 cam.CFrame=CFrame.lookAt(look+Vector3.new(0,74,8),look,Vector3.new(0,0,-1))
+	if view~="chase" then cam.CameraType=Enum.CameraType.Scriptable local at=b.Position+Vector3.new(v.X,0,v.Z)*.28 look=look and look:Lerp(at,1-math.exp(-dt*4.5)) or at cam.FieldOfView=48 cam.CFrame=CFrame.lookAt(look+(view=="top" and Vector3.new(0,74,8) or Vector3.new(0,49,38)),look,Vector3.new(0,0,-1))
 	else look=nil cam.FieldOfView=70 if cam.CameraType==Enum.CameraType.Scriptable then cam.CameraType=Enum.CameraType.Custom end end
 end)
 `;
@@ -243,7 +243,7 @@ fx("BloomEffect",{Intensity=${f(.6 * (g.bloom ?? 1))},Size=28,Threshold=1.6}) fx
 }
 export function gameLuau(spec) {
   const g = spec.game, car = g.ride === 'car', swarms = [], all = [...spec.base, ...spec.parts, ...spec.things.filter(t => t.t === 'gate' || t.t === 'zone').flatMap(t => turned(LOOKS[t.t]({ ...t, first: t === spec.things.find(x => x.t === 'gate') }), t))].filter(o => o.p !== 'swarm' || (swarms.push(o), false)), K = o => { const a = []; if (o.id) a.push(`Id=${str(o.id)}`); if (o.hidden) a.push('Off=true'); if (o.solid === false) a.push('Solid=false'); if (o.hurt) a.push('Hurt=true'); if (o.fall) a.push('Fall=true'); if (o.bounce) a.push(`Bounce=${f(o.bounce)}`); if (o.move) a.push(`Move=${v3(o.move.to)},Time=${f(o.move.time)}`); if (o.spin) a.push(`Spin=${v3(o.spin)}`); if (o.bob) a.push(`Bob=${f(o.bob)}`); return a; };
-  const list = rows(all, (o, k) => { if (!special(o) && o.solid !== false) return ''; const a = K(o); if (o.spin) a.push(`Home=${v3(o.pivot || spots(o)[k] || o.at)}`); return `,{${a}}`; }).slice(0, 3000);
+  const list = rows(all, (o, k) => { if (!special(o) && o.solid !== false) return ''; const a = K(o); if (o.spin) a.push(`Home=${v3(o.pivot || spots(o)[k] || o.at)}`); return `,{${a}}`; }).slice(0, 3000); if (car) for (const o of all) if (o.p === 'road' && o.solid !== false) list.push(...rows(roadWalls(o, clean)).map(r => r.replace(/,[\d.]+\}$/, ',1}'))); // unseen walls, so nobody hops the barriers
   const T = spec.things.map(({ n, step, radius, sweep, start, ...t }) => { const o = Object.entries(t).filter(([k, v]) => v != null && !['at', 'to'].includes(k)).map(([k, v]) => `${k}=${lua(k === 'color' ? v.slice(1) : v)}`); o.push(t.t === 'coin' ? `spots={${spots({ n, step, radius, sweep, start, ...t }).map(v3)}}` : `at=${v3(t.at)}`); if (t.to) o.push(`to=${v3(t.to)}`); return `\t{${o}}`; });
   const wet = !['meadow', 'canyon', 'snow'].includes(g.stage), lvl = g.stage === 'sea' ? 0 : -.9, land = { island: 'Grass', meadow: 'Grass', canyon: 'Sandstone', snow: 'Snow' }[g.stage], safe = g.name.replace(/[^\w \-]/g, '').trim() || 'Game';
   const code = SERVER.replace('--G--', () => `{car=${car},goal=${str(g.goal)},start=${v3(g.start)},face=${f(g.face)},speed=${f(g.speed)},jump=${f(g.jump)},lives=${g.lives},seconds=${g.seconds},water=${wet ? f(lvl - .2) : -60},shop=${spec.things.some(t => t.t === 'shop')},win=${lua(g.win)}}`).replace('--T--', () => `{\n${T.join(',\n')}\n}`).replace('--C--', () => car ? `{\n${carRows(g.car).join(',\n')}\n}` : '{}');
@@ -276,7 +276,7 @@ ${code}]==]
 rules.Parent=model
 ${car ? `local old=game:GetService("StarterPlayer").StarterPlayerScripts:FindFirstChild("CarDriver") if old then old:Destroy() end
 local drive=Instance.new("LocalScript") drive.Name="CarDriver" drive.Source=[==[
-${CLIENT.replace('--TOP--', String(g.view === 'top')).replace('--SPEED--', f(g.speed)).replace('--GRIP--', f(g.car.grip))}]==]
+${CLIENT.replace('--TOP--', `"${g.view}"`).replace('--SPEED--', f(g.speed)).replace('--GRIP--', f(g.car.grip))}]==]
 drive.Parent=game:GetService("StarterPlayer").StarterPlayerScripts
 ` : ''}${air(g, swarms)}model.Parent=workspace
 game:GetService("Selection"):Set({model})
