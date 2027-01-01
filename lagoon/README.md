@@ -24,3 +24,5 @@ A shared 3D studio for planning Roblox games and skins: three agents (Sol plans,
 | `world.js`, `nature.js`, `glsl.js`, `home.js` | Rendering: sea, sky, terrain, plants, stages |
 | `export.js` | 3D file (GLB) export |
 | `lib/` | three.js 0.188 (MIT licence, included) |
+
+`tools/think.mjs` is not part of the app: a scheduled task uses it to let Kolibri live through the day and have one deeper thought while nobody has the app open.
