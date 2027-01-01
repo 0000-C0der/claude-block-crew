@@ -1,5 +1,6 @@
 /* Shared shader code: noise, domain warping, sky, Gerstner waves, water light. */
 /* Phones get the PHONE versions below: the same look from far fewer sums per pixel. */
+import { TEX } from './tex.js';
 export const tier = { phone: false }, defs = () => tier.phone ? { PHONE: '' } : {};
 export const COMMON = /* glsl */`
 uniform float uTime, uFog, uWater, uCaust, uNight, uCloud, uWave;
@@ -50,9 +51,9 @@ vec3 atmos(vec3 c,vec3 w){
     float deep=uWater-w.y, path=min(deep/max(-d.y,.18),dist);
     vec3 tr=exp(-uAbsorb*(path+deep*.7));
     c=c*tr+uScatter*(1.-exp(-uAbsorb.b*2.2*path)); }
-  float f=(1.-exp(-pow(dist*uFog,1.5)))*exp(-max(w.y,0.)*.012);
+  float f=(1.-exp(-pow(max(dist-26.,0.)*uFog,1.5)))*exp(-max(w.y,0.)*.012);
   vec3 hz=skyBase(normalize(vec3(d.x,max(d.y,0.)*.4+.03,d.z)));
-  return mix(c,hz,clamp(f,0.,.97)); }
+  return mix(c,hz,clamp(f,0.,.86)); }
 `;
 /* Gerstner waves: points move in circles, so crests get sharp and troughs wide */
 export const GERSTNER = /* glsl */`
@@ -66,9 +67,9 @@ vec3 sea(vec2 p,float amp,out vec3 N){ vec3 T=vec3(1,0,0),B=vec3(0,0,1),o=vec3(0
   N=normalize(cross(B,T)); return o; }
 `;
 /* Surface looks, worked out in each part's own space, so nothing needs image files. */
-export const SURF = /* glsl */`
+export const SURF = TEX + /* glsl */`
 float tri(vec3 p,float s){ vec3 n=abs(normalize(cross(dFdx(p),dFdy(p)))+1e-4); n/=n.x+n.y+n.z; return vnoise(p.yz*s)*n.x+vnoise(p.xz*s)*n.y+vnoise(p.xy*s)*n.z; }
 float groove(float x,float gap,float w){ float d=abs(fract(x/gap+.5)-.5)*gap; float a=fwidth(x)*.9; return (1.-smoothstep(max(w*.4-a,0.),w+a,d))*min(1.,w/(a+1e-4)); }
 vec3 bumpN(vec3 N,vec3 P,float h){ vec3 sx=dFdx(P),sy=dFdy(P),r1=cross(sy,N),r2=cross(N,sx); float det=dot(sx,r1);
-  vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2); return normalize(abs(det)*N-g); }
+  vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2); if(!(abs(det)>1e-14)) return N; float m=length(g)/abs(det); g*=.55/(.55+m); return normalize(abs(det)*N-g); }
 `;

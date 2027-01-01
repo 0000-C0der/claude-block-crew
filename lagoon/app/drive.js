@@ -1,7 +1,7 @@
 /* What a car game adds to the picture: cars with turning wheels, tyre smoke, skid marks, drift points and laps. */
 import * as THREE from './lib/three.module.min.js';
 import { COMMON, defs } from './glsl.js';
-import { carParts } from './road.js';
+import { carParts, roadLine } from './road.js';
 const V = THREE.Vector3, PUFFS = 150, MARKS = 900;
 const shared = new WeakMap(); // looks are kept between games, so the graphics chip prepares them once
 function looks(U) {
@@ -20,6 +20,10 @@ export class Drive {
   car(color) {
     const g = this.g, c = g.g.car, P = carParts(c.style, color, c.trim), root = new THREE.Group(), body = new THREE.Group(), key = 'car' + c.style + color; body.add(g.copy(key, P.body)); root.add(body); const wheels = P.at.map(([x, y, z]) => { const hub = new THREE.Group(), w = g.copy(key + 'w', P.wheel); hub.position.set(x, y, z); hub.add(w); root.add(hub); return { hub, w, front: z > 0 }; }); return { g: root, body, wheels, r: P.r, back: P.back, x: P.at[0][0], spin: 0, last: [null, null], color };
   }
+  /* other cars: where they are depends only on the clock, so every phone sees the same traffic */
+  traffic(level) { for (const c of this.cars || []) this.g.root.remove(c.h.g); this.cars = []; this.level = level; const road = [...this.g.spec.base, ...this.g.spec.parts].find(o => o.p === 'road'); if (!level || !road) return; const L = this.line = roadLine(road), n = Math.max(3, Math.min(level === 'high' ? 16 : 7, Math.round(L.len / (level === 'high' ? 38 : 85)))), C = ['#8d9499', '#2f4a63', '#7c2b28', '#d8d4ca', '#3b4a3a', '#1f2224', '#a98a4a']; for (let i = 0; i < n; i++) { const way = i % 2 ? -1 : 1, was = this.g.g.car; this.g.g.car = { ...was, style: ['coupe', 'hatch', 'pickup', 'muscle'][i * 7 % 4], trim: '#16212a' }; const h = this.car(C[i % 7]); this.g.g.car = was; this.g.root.add(h.g); this.cars.push({ h, way, s: i / n * L.len, v: way > 0 ? 27 : 31, x: 0, z: 0 }); } this.g.w.warm?.(); }
+  flow(dt, t) { const L = this.line, m = this.g.me; for (const c of this.cars || []) { let s = (c.s + c.way * c.v * t) % L.len; if (s < 0) s += L.len; let a = 0, b = L.pts.length - 1; while (a < b) { const q = (a + b + 1) >> 1; L.pts[q].d <= s ? a = q : b = q - 1; } const p = L.pts[a], q = L.pts[a + 1] || (L.shut ? L.pts[0] : p), f = q === p ? 0 : Math.min(1, (s - p.d) / Math.max(.01, Math.hypot(q.x - p.x, q.z - p.z))), lane = -c.way * L.wide * .24, mix = k => p[k] + (q[k] - p[k]) * f, tx = mix('tx'), tz = mix('tz'), x = mix('x') + mix('lx') * lane, z = mix('z') + mix('lz') * lane, y = mix('y') + .12; c.x = x; c.z = z; this.pose(c.h, { x, y, z, yaw: Math.atan2(tx * c.way, tz * c.way), spin: t * c.v / c.h.r % 6.283 }); const end = L.shut ? 1 : Math.min(1, s / 12, (L.len - s) / 12); c.h.g.scale.setScalar(Math.max(.01, end));
+      if (!this.g.playing || this.g.over || end < .9) continue; const dx = m.p.x - x, dz = m.p.z - z, d = Math.hypot(dx, dz); if (d < 5 && d > .01 && Math.abs(m.p.y - y) < 3) { const nx = dx / d, nz = dz / d, rel = (m.v.x - tx * c.way * c.v) * nx + (m.v.z - tz * c.way * c.v) * nz; m.p.x = x + nx * 5; m.p.z = z + nz * 5; if (rel < 0) { m.v.x -= nx * rel * 1.35; m.v.z -= nz * rel * 1.35; if (rel < -14 && !(this.bang > 0)) { this.bang = .8; if (this.chain > 200) this.g.hear('crash', Math.round(this.chain)); else this.g.hear('bump'); this.chain = 0; } } } } this.bang = (this.bang || 0) - dt; }
   pose(h, o) { h.g.position.set(o.x, o.y, o.z); h.g.rotation.set(o.pitch || 0, o.yaw, o.roll || 0, 'YXZ'); h.body.rotation.set(o.dive || 0, 0, o.lean || 0); h.spin = o.spin; for (const w of h.wheels) { if (w.front) w.hub.rotation.y = -(o.steer || 0) * .5; w.w.rotation.x = h.spin; } }
   /* ---------- smoke and rubber ---------- */
   slide(h, yaw, y, amount, black) { // from both back wheels

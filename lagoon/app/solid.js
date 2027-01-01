@@ -2,6 +2,7 @@
 import * as THREE from './lib/three.module.min.js';
 import { geometry, places, clean, SHAPES, PROPS, flatten } from './kit.js';
 import { roadLine, nearRoad, roadWalls } from './road.js';
+import { sculpt } from './sculpt.js';
 import { special, spots } from './gamekit.js';
 const V = THREE.Vector3, M4 = THREE.Matrix4, CELL = 6;
 export const G = 196.2, RADIUS = .9, LEVELS = [.9, 2.5, 4.1]; // Roblox gravity, a player 5 studs tall
@@ -10,10 +11,10 @@ function rough(o) { // the same shape with few triangles
   const [w, h, d] = o.size; let g;
   switch (o.p) { case 'box': g = new THREE.BoxGeometry(w, h, d); break; case 'cyl': g = new THREE.CylinderGeometry(w / 2, w / 2, h, w > 8 ? 28 : 12); g.scale(1, 1, d / w); break; case 'cone': g = new THREE.CylinderGeometry(Math.min(o.r || .01, w / 2), w / 2, h, 12); g.scale(1, 1, d / w); break; case 'ball': g = new THREE.SphereGeometry(.5, 12, 8); g.scale(w, h, d); break;
     case 'ring': { const t = o.r || .15; g = new THREE.TorusGeometry(Math.max(.05, w / 2 - t), t, 6, w > 8 ? 36 : 18, (o.arc || 360) * Math.PI / 180); g.rotateX(-Math.PI / 2); g.scale(1, h > 1.01 || h < .99 ? Math.min(h / (2 * t), 40) : 1, d / w); break; }
-    case 'lathe': g = new THREE.LatheGeometry(o.profile.map(q => new THREE.Vector2(...q)), 16); break; default: g = geometry(o); } return g;
+    case 'sculpt': g = sculpt(o, .4); break; case 'lathe': g = new THREE.LatheGeometry(o.profile.map(q => new THREE.Vector2(...q)), 16); break; default: g = geometry(o); } return g;
 }
 function triangles(o, m, out) { const g = rough(o); if (!g) return; const n = g.index ? g.toNonIndexed() : g, a = n.attributes.position, v = new V(); for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i).applyMatrix4(m); out.push(v.x, v.y, v.z); } if (m.determinant() < 0) for (let i = out.length - a.count * 3; i < out.length; i += 9) for (let k = 0; k < 3; k++) { const t = out[i + 3 + k]; out[i + 3 + k] = out[i + 6 + k]; out[i + 6 + k] = t; } g.dispose(); n.dispose(); }
-const trunk = { tree: [.5, 3.4], palm: [.5, 4.4], lamp: [.3, 2.8], rock: [1.5, .9], crystal: [.8, 1.7] };
+const trunk = { tree: [.5, 3.4], palm: [.5, 4.4], lamp: [.3, 2.8], rock: [1.5, .9], crystal: [.8, 1.7], pine: [.8, 4], jungletree: [1.9, 17], log: [1.3, 1.1], treefern: [.4, 3], banana: [.5, 2] };
 
 const ab = new V(), ac = new V(), ap = new V(), bp = new V(), cp = new V(), out = new V();
 function closest(T, i, p) { // nearest point on a triangle
@@ -69,7 +70,7 @@ export class Walker {
   step(dt) {
     const { p, v, g, solid, h } = this, was = this.ground, max = g.speed * this.fast, k = Math.min(1, dt * (was ? 15 : 8)), old = p.clone(); v.x += (this.x * max - v.x) * k; v.z += (this.z * max - v.z) * k;
     this.want -= dt; this.air = was ? 0 : this.air + dt; let sprung = false; if (this.want > 0 && this.air < .1) { v.y = Math.sqrt(2 * G * g.jump * this.high); this.want = 0; this.air = 9; sprung = this.jumped = true; }
-    v.y = Math.max(-105, v.y - G * dt); p.addScaledVector(v, dt); this.ground = false; this.on = null; const c = new V(), a = new V();
+    if (g.hero?.fly && this.wing && !was) v.y += (13 - v.y) * Math.min(1, dt * 7) + G * dt; v.y = Math.max(g.hero?.fly ? -11 : -105, v.y - G * dt); p.addScaledVector(v, dt); this.ground = false; this.on = null; const c = new V(), a = new V();
     for (let n = 0; n < 2; n++) for (let i = 0; i < 3; i++) { c.set(p.x, p.y + LEVELS[i], p.z); a.copy(c); if (!solid.push(c, RADIUS, (q, b) => { if (b && !this.touch.includes(b)) this.touch.push(b); if (i === 0 && q.y > .55 && v.y <= 1) { this.ground = true; if (b) this.on = b; } if (i === 2 && q.y < -.5 && v.y > 0) v.y = 0; })) continue; p.add(c.sub(a)); }
     const wish = Math.hypot(v.x, v.z) * dt; if (was && !sprung && wish > .02 && (this.x || this.z)) { const dx = v.x * dt / wish, dz = v.z * dt / wish, got = (p.x - old.x) * dx + (p.z - old.z) * dz; if (got < wish * .5) { const q = new V(old.x + dx * .5, old.y + 1.3, old.z + dz * .5); if (!this.hits(q, .84)) { let d = 0; while (d < 1.25 && !solid.blocked(cp2.set(q.x, q.y - d + LEVELS[0], q.z), .86)) d += .08; q.y -= d - .06; if (q.y > old.y + .12 && d < 1.25) { this.ease += p.y - q.y; p.copy(q); this.ground = true; } } } }
     let y = h(p.x, p.z); if (p.y < y) { const run = Math.hypot(p.x - old.x, p.z - old.z); if (y - p.y > .25 && y - h(old.x, old.z) > run * 2.2) { p.x = old.x; p.z = old.z; y = h(p.x, p.z); } if (p.y < y) p.y = y; if (v.y < 0) v.y = 0; this.ground = true; } else if (was && !sprung && v.y <= 0 && !this.on && p.y - y < .45) { p.y = y; this.ground = true; }

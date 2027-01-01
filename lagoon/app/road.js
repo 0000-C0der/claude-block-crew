@@ -1,4 +1,5 @@
 /* Roads and cars. Agents write one short line, {"p":"road",…} or {"p":"car",…}, and this turns it into smooth, drivable things. */
+import { LAYER, glMean } from './tex.js';
 import * as THREE from './lib/three.module.min.js';
 const V = THREE.Vector3, D = Math.PI / 180, seen = new WeakMap(), rolled = new WeakMap();
 
@@ -21,8 +22,8 @@ export function roadShape(o) {
 }
 const glsl = c => { const q = new THREE.Color(c); return `vec3(${q.r.toFixed(3)},${q.g.toFixed(3)},${q.b.toFixed(3)})`; };
 export const roadPaint = o => `{ float x=vO.x,hw=vO.y,s=vO.z,ax=abs(x),aa=fwidth(x)+.004,as=fwidth(s)+.004,fine=1.-smoothstep(.03,.3,max(aa,as)); vec2 q=vec2(x,s);
- float g1=vnoise(q*7.),g2=vnoise(q*27.),pat=vnoise(q*vec2(.5,.14)); vec3 base=diffuseColor.rgb*1.5*(.86+.2*pat+(.16*g1+.22*g2-.19)*fine);
- base*=1.-.2*exp(-pow((ax-hw*.36)/1.25,2.))*(.6+.6*pat); roughnessFactor=.9-.16*pat+.08*g2*fine; bumpH=(g2*.006+g1*.004)*fine;
+ float g1=vnoise(q*7.),g2=vnoise(q*27.),pat=vnoise(q*vec2(.5,.14)); vec4 tar=texture(uTex,vec3(q/5.,${LAYER.asphalt}.)); vec3 base=diffuseColor.rgb*1.6*(.93+.12*pat)*mix(vec3(1.),tar.rgb/${glMean('asphalt')},.75);
+ base*=1.-.2*exp(-pow((ax-hw*.36)/1.25,2.))*(.6+.6*pat); roughnessFactor=.9-.16*pat+.08*g2*fine; bumpH=tar.a*.012*fine;
  float wear=.8+.2*vnoise(q*vec2(3.,1.3)), m=0.; vec3 pc=vec3(1.2);
  ${o.lines ? `m=(1.-smoothstep(.16,.16+aa,abs(ax-hw+${o.kerb ? '1.75' : '.7'})))*wear; m=max(m,(1.-smoothstep(.15,.15+aa,ax))*(1.-smoothstep(1.9,1.9+as,abs(fract(s/8.)*8.-4.)))*wear);` : ''}
  base=mix(base,pc,m*.92); roughnessFactor=mix(roughnessFactor,.55,m*.6);
