@@ -4,6 +4,8 @@ import { COMMON, GERSTNER, tier, defs } from './glsl.js';
 import { makeMats, buildParts, move, clean, cleanScene, dress, places } from './kit.js';
 import { heightOf, ground, Garden, rng, forget } from './nature.js';
 import { HOME, robotParts, avatarParts } from './home.js';
+import { Game } from './game.js';
+import { reopen, special, LOOKS, PERSON, spots } from './gamekit.js';
 const V = THREE.Vector3, C = h => new THREE.Color(h), D = Math.PI / 180;
 
 const LIGHT = { // sun direction (azimuth, height), colours, strength
@@ -64,7 +66,7 @@ export class World {
     this.sun.color.set(L.sun); this.sun.intensity = L.pow; this.scene.environmentIntensity = L.env;
     const tmp = new THREE.Scene(), dome = this.sky.clone(); dome.material.uniforms.uDisc.value = 0; tmp.add(dome); this.envRT?.dispose(); this.envRT = this.pm.fromScene(tmp, .02, .1, 1000); this.scene.environment = this.envRT.texture; dome.material.uniforms.uDisc.value = 1;
   }
-  clear() { this.n = 0; this.near = null; this.lamp.intensity = 0; this.stage.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry) o.geometry.dispose(); }); this.stage.clear(); this.moving = []; this.pops = []; this.bots = {}; this.mini = null; }
+  clear() { this.game = null; this.cam.fov = 38; this.n = 0; this.near = null; this.lamp.intensity = 0; this.stage.traverse(o => { if (o.isInstancedMesh) o.dispose(); if (o.geometry) o.geometry.dispose(); }); this.stage.clear(); this.moving = []; this.pops = []; this.bots = {}; this.mini = null; }
   base(scene, feet) {
     const { stage, size: R } = scene, wet = !['meadow', 'canyon', 'snow'].includes(stage), h = heightOf(stage, R); this.h = h; this.R = R; this.sceneInfo = scene;
     const lvl = !wet ? -999 : stage === 'sea' ? 0 : -.9; this.U.uWater.value = lvl; this.U.uCaust.value = wet ? this.causticPower : 0; this.U.uWave.value = .12 + scene.waves * 1.25;
@@ -84,17 +86,22 @@ export class World {
   showHome(time = 'morning') { for (const _ of this.homeSteps(time)); this.hold(); }
   *homeSteps(time) {
     this.mode = 'home'; this.clear(); this.light(time); yield; const sc = cleanScene({ ...HOME.scene, time }), parts = HOME.parts.map(clean).filter(Boolean); yield* this.fullSteps(sc, parts);
-    for (const id of ['sol', 'fern']) { const bot = this.robot(id); this.bots[id] = bot; this.stage.add(bot.g); }
+    for (const id of ['sol', 'fern', 'reef']) { const bot = this.robot(id); this.bots[id] = bot; this.stage.add(bot.g); }
     this.lamp.intensity = this.L.night || time === 'sunset' ? 26 : 0;
     if (this.miniParts) this.setMini(this.miniParts); this.frame([0, 1.75, 0], HOME.view.dist, HOME.view.yaw, HOME.view.pitch, true);
   }
   showSketch(sk) {
     this.mode = 'sketch'; this.clear(); const sc = cleanScene(sk.scene), parts = (sk.parts || []).map(clean).filter(Boolean); this.light(sc.time, sc.stage); const b = this.full(sc, parts); this.fit(b.box, sc, true); this.hold();
   }
+  showGame(saved) { // a game, standing still until somebody presses Play
+    this.mode = 'game'; this.clear(); const sp = reopen(saved), g = sp.game, still = [...sp.base, ...sp.parts].filter(o => !special(o)); this.light(g.time, g.stage); const b = this.full(g, still); this.game = new Game(this, sp); const box = b.box.clone(); for (const u of this.game.units) box.expandByPoint(u.home); if (box.isEmpty()) box.set(new V(-8, 0, -8), new V(8, 4, 8)); this.fit(box, g, true); this.hold(); return this.game;
+  }
   begin(scene) { this.mode = 'live'; this.clear(); const sc = cleanScene(scene); this.light(sc.time, sc.stage); this.base(sc); if (sc.stage === 'avatar') this.stage.add(buildParts(avatarParts().map(clean), this.mats).root); this.liveBox = new THREE.Box3(); this.liveScene = sc; this.frame([0, 1.5, 0], sc.stage === 'avatar' ? 13 : sc.size * 1.9, .6, .3, true); this.hold(); }
-  addPart(o) { // a part drops in while Fern is still talking
-    if (this.mode !== 'live') return; const list = [o, ...this.extras([o])], b = buildParts(list, this.mats, { merge: false });
-    if (!b.root.children.length) { const g = new Garden(this.U, this.detail * .6), keep = this.garden; this.garden = g; this.props([o]); b.root.add(g.finish()); this.garden = keep; }
+  addThing(t) { const l = t.t === 'npc' ? [...PERSON(t.color).torso, ...PERSON(t.color).head.map(q => ({ ...q, at: [q.at[0], q.at[1] + 4, q.at[2]] }))] : LOOKS[t.t](t); this.addMany(spots(t).flatMap(p => l.map(q => clean({ ...q, at: [q.at[0] + p[0], q.at[1] + p[1], q.at[2] + p[2]] })))); }
+  addPart(o) { this.addMany([o]); }
+  addMany(some) { // parts drop in while Fern or Reef is still talking
+    if (this.mode !== 'live' || !some.length) return; const list = [...some, ...this.extras(some)], b = buildParts(list, this.mats, { merge: some.length > 1 });
+    if (!b.root.children.length || some.length > 1) { const g = new Garden(this.U, this.detail * .6), keep = this.garden; this.garden = g; this.props(some); b.root.add(g.finish()); this.garden = keep; }
     this.stage.add(b.root); this.moving.push(...b.moving); b.root.visible = false; this.warm().then(() => { b.root.visible = true; if (b.root.parent === this.stage && this.mode === 'live') this.pops.push({ g: b.root, t: 0 }); }); if (!b.box.isEmpty()) { this.liveBox.union(b.box); this.fit(this.liveBox, this.liveScene); }
   }
   fit(box, sc, snap) { let c = new V(0, 1.5, 0), rad = 5; if (box && !box.isEmpty()) { box.getCenter(c); rad = Math.max(2, box.getSize(new V()).length() / 2); } if (sc.stage === 'avatar') { c.set(0, 2.9, 0); rad = Math.max(3.1, Math.min(rad * .72, 9)); } this.frame([c.x, c.y, c.z], Math.min(120, rad / Math.sin(this.cam.fov / 2 * D) * .95 * Math.max(1, .8 / Math.min(1.3, this.cam.aspect))), snap ? .62 : this.goal.yaw, snap ? .24 : this.goal.pitch, snap); }
@@ -107,7 +114,7 @@ export class World {
     const { still, head, eyes, at, face } = robotParts(id), g = new THREE.Group(), body = new THREE.Group(), hd = new THREE.Group(); const mk = l => buildParts(l.map(clean).filter(Boolean), this.mats).root;
     body.add(mk(still)); hd.add(mk(head)); const ey = mk(eyes); hd.add(ey); hd.position.y = 1.5; body.add(hd); g.add(body); g.position.set(...at); g.rotation.y = face; g.userData.bot = id;
     if (id === 'fern') { const gd = new Garden(this.U, 1), R = rng('sprout'); for (const [a, l, u] of [[.5, .55, .7], [2.7, .5, .75], [4.4, .36, 1.05]]) gd.put('big', new V(0, .62, 0), gd.q(-u, a, 0), l, gd.tint('#63bb52', R)); gd.limb(new V(0, .45, 0), new V(0, .64, 0), .025, C('#5c9447')); hd.add(gd.finish()); }
-    return { g, body, hd, ey, face, ph: id === 'sol' ? 0 : 2.1, mood: 'idle', yaw: 0 };
+    return { g, body, hd, ey, face, ph: { sol: 0, fern: 2.1, reef: 4 }[id], mood: 'idle', yaw: 0 };
   }
   mood(id, m) { if (this.bots[id]) this.bots[id].mood = m; }
   /* ---------- water ---------- */
@@ -186,7 +193,7 @@ void main(){ vec3 c=texture2D(tC,uv0).rgb; float ao=0.; for(int i=0;i<2;i++) for
   /* ---------- camera ---------- */
   frame(at, dist, yaw, pitch, snap) { Object.assign(this.goal, { dist, yaw, pitch }); this.goal.at.set(...at); if (snap) { Object.assign(this.view, { dist: dist * 1.12, yaw: yaw + .14, pitch }); this.view.at.copy(this.goal.at); } this.lastTouch = 0; this.rush = performance.now() + 1500; this.dirty = 1; }
   look(yaw, pitch, dist) { Object.assign(this.goal, { yaw, pitch: Math.min(1.35, Math.max(-.02, pitch)), dist: Math.min(150, Math.max(3, dist)) }); this.lastTouch = this.rush = performance.now(); this.rush += 1500; this.dirty = 1; } // somebody else is steering
-  focus(id) { if (this.mode !== 'home') return; const b = this.bots[id]; if (this.near === (b ? id : null)) return; this.near = b ? id : null; if (b) { const p = b.g.position; this.frame([p.x, 1.5, p.z], 6.4, id === 'sol' ? .8 : -.12, .1); } else this.frame([0, 1.75, 0], HOME.view.dist, HOME.view.yaw, HOME.view.pitch); } // glide over to whoever you talk to
+  focus(id) { if (this.mode !== 'home') return; const b = this.bots[id]; if (this.near === (b ? id : null)) return; this.near = b ? id : null; if (b) { const p = b.g.position; this.frame([p.x, 1.5, p.z], 6.4, { sol: .8, fern: -.12, reef: .1 }[id], .1); } else this.frame([0, 1.75, 0], HOME.view.dist, HOME.view.yaw, HOME.view.pitch); } // glide over to whoever you talk to
   input() {
     const c = this.canvas, on = new Map(); let gap = 0, moved = 0, start = 0; c.style.touchAction = 'none';
     c.addEventListener('pointerdown', e => { on.set(e.pointerId, [e.clientX, e.clientY]); try { c.setPointerCapture(e.pointerId); } catch {} moved = 0; start = performance.now(); gap = 0; });
@@ -200,15 +207,15 @@ void main(){ vec3 c=texture2D(tC,uv0).rgb; float ao=0.; for(int i=0;i<2;i++) for
   spot(id) { const b = this.bots[id]; if (!b) return null; const p = new V(0, 2.75, 0).applyMatrix4(b.g.matrixWorld).project(this.cam); return p.z < 1 ? [(p.x + 1) / 2 * this.w, (1 - p.y) / 2 * this.h0] : null; }
   /* ---------- one picture ---------- */
   render(dt) {
-    this.resize(); if (!this.still) this.t += dt; const t = this.t, U = this.U, v = this.view, g = this.goal, k = this.still ? 1 : 1 - Math.exp(-dt * 5); U.uTime.value = t;
-    if (!this.still && performance.now() - this.lastTouch > 4000) { if (this.mode === 'home') g.yaw += Math.sin(t * .12) * dt * .012; else g.yaw += dt * .05; }
+    this.resize(); this.game?.frame(dt); if (!this.still) this.t += dt; const t = this.t, U = this.U, v = this.view, g = this.goal, k = this.still ? 1 : 1 - Math.exp(-dt * 5); U.uTime.value = t;
+    if (!this.still && !this.game?.playing && performance.now() - this.lastTouch > 4000) { if (this.mode === 'home') g.yaw += Math.sin(t * .12) * dt * .012; else g.yaw += dt * .05; }
     v.yaw += (g.yaw - v.yaw) * k; v.pitch += (g.pitch - v.pitch) * k; v.dist += (g.dist - v.dist) * k; v.at.lerp(g.at, k); for (const q of ['r', 'b']) this.insetNow[q] += (this.inset[q] - this.insetNow[q]) * k;
-    const c = this.cam, asp = this.w / this.h0, fw = this.w - this.insetNow.r, fh = this.h0 - this.insetNow.b, tall = Math.max(1, .92 / (fw / fh)); let d = v.dist * (this.mode === 'home' ? Math.min(1.95, tall) : tall ** .5) * Math.min(1.7, Math.sqrt(this.h0 / Math.max(fh, 1)));
+    const c = this.cam, asp = this.w / this.h0, fw = this.w - this.insetNow.r, fh = this.h0 - this.insetNow.b, tall = Math.max(1, .92 / (fw / fh)); let d = v.dist * (this.mode === 'home' ? Math.min(1.95, tall) : tall ** .5) * Math.min(1.7, Math.sqrt(this.h0 / Math.max(fh, 1))); if (this.game?.playing) d = this.game.clip(v.at, new V(Math.sin(v.yaw) * Math.cos(v.pitch), Math.sin(v.pitch), Math.cos(v.yaw) * Math.cos(v.pitch)), d);
     c.aspect = asp; c.position.set(v.at.x + Math.sin(v.yaw) * Math.cos(v.pitch) * d, v.at.y + Math.sin(v.pitch) * d, v.at.z + Math.cos(v.yaw) * Math.cos(v.pitch) * d); const floor = Math.max(this.h ? this.h(c.position.x, c.position.z) : -99, U.uWater.value) + .5; c.position.y = Math.max(c.position.y, floor); c.lookAt(v.at);
     c.setViewOffset(this.w, this.h0, this.insetNow.r / 2, this.insetNow.b / 2, this.w, this.h0); c.updateProjectionMatrix(); c.updateMatrixWorld(); this.sky.position.copy(c.position);
     move(this.moving, t); if (this.mini) this.mini.rotation.y = t * .35; for (const p of this.pops) { p.t = Math.min(1, p.t + dt * 2.4); const e = 1 - Math.pow(1 - p.t, 3) * Math.cos(p.t * 7); p.g.position.y = (1 - Math.min(1, p.t * 1.6)) * 1.6; p.g.scale.setScalar(Math.max(.01, Math.min(1.06, e))); } this.pops = this.pops.filter(p => p.t < 1 || (p.g.position.y = 0, p.g.scale.setScalar(1), 0));
     for (const b of Object.values(this.bots)) { const s = t + b.ph, busy = b.mood === 'think', talk = b.mood === 'talk'; b.body.position.y = .32 + Math.sin(s * (busy ? 3.2 : 1.5)) * .07; b.hd.rotation.z = Math.sin(s * .7) * .05 + (busy ? Math.sin(s * 2.2) * .1 : 0); const want = Math.atan2(c.position.x - b.g.position.x, c.position.z - b.g.position.z) - b.face, y = Math.max(-.9, Math.min(.9, Math.atan2(Math.sin(want), Math.cos(want)))); b.yaw += (y - b.yaw) * Math.min(1, dt * 2.5); b.hd.rotation.y = b.yaw * .85; b.body.rotation.y = b.yaw * .35; b.hd.rotation.x = talk ? Math.sin(s * 9) * .04 : 0; const bl = s * .31 % 1; b.ey.scale.y = bl > .965 ? .12 : talk ? .85 + .15 * Math.sin(s * 14) : 1; }
-    const r = this.r; this.n = (this.n || 0) + 1; r.shadowMap.needsUpdate = false; const rare = this.n < 5 || this.still; if (this.water?.visible && (rare || this.n % (this.saver > 1 ? 4 : this.phone ? 2 : 1) === 0)) this.drawMirror(); r.shadowMap.needsUpdate = rare || this.n % (this.saver > 1 ? 12 : this.phone ? 4 : 2) === 0; // shadows and mirror may lag a frame, eyes don't notice
+    const r = this.r; this.n = (this.n || 0) + 1; r.shadowMap.needsUpdate = false; const rare = this.n < 5 || this.still; if (this.water?.visible && (rare || this.n % (this.saver > 1 ? 4 : this.phone ? 2 : 1) === 0)) this.drawMirror(); r.shadowMap.needsUpdate = rare || this.n % (this.saver > 1 ? (this.game ? 5 : 12) : this.phone && !this.game ? 4 : 2) === 0; // shadows and mirror may lag a frame, eyes don't notice
     r.setRenderTarget(this.main); r.setClearColor(0, 1); r.clear(); r.render(this.scene, c);
     const [W, H] = this.size, u = this.pAO.uniforms; u.px.value.set(2 / W, 2 / H); if (!this.saver) this.run(this.pAO, this.ao); else if (this.aoOff !== this.saver + this.dpr) { this.aoOff = this.saver + this.dpr; r.setRenderTarget(this.ao); r.setClearColor('#fff', 1); r.clear(); }
     let src = this.main.texture, w = W, h = H; this.pDown.uniforms.cut.value = 1; for (const m of this.mips) { this.pDown.uniforms.tC.value = src; this.pDown.uniforms.px.value.set(1 / w, 1 / h); this.run(this.pDown, m); this.pDown.uniforms.cut.value = 0; src = m.texture; w = m.width; h = m.height; }
@@ -227,7 +234,7 @@ void main(){ vec3 c=texture2D(tC,uv0).rgb; float ao=0.; for(int i=0;i<2;i++) for
     };
     this.top = this.scale; const loop = now => {
       this.raf = requestAnimationFrame(loop); if (document.hidden || this.paused || this.held || this.lost) { last = now; n = 0; return; }
-      const slow = now > (this.rush || 0) && (this.lazy || (this.phone && this.mode !== 'live' && now - Math.max(this.lastTouch, born) > 20000)); if (slow && now - last < 30) return; // nobody is touching it: spare the battery
+      const slow = !this.game?.playing && now > (this.rush || 0) && (this.lazy || (this.phone && this.mode !== 'live' && now - Math.max(this.lastTouch, born) > 20000)); if (slow && now - last < 30) return; // nobody is touching it: spare the battery
       if (this.still && !this.dirty && this.w === this.canvas.clientWidth && now - last < 400) return; const ms = now - last; last = now; this.render(Math.min(.1, ms / 1000)); this.dirty = 0; if (!slow && !this.still) tune(Math.min(ms, 200)); else n = 0;
     }; this.raf = requestAnimationFrame(loop);
   }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Lagoon Studio</title>
-<meta name="claude:search" content="A shared studio for two people making a Roblox game or avatar add-ons. Chat with two robot agents, one that plans and one that builds 3D sketches live, leave notes for each other, and copy sketches into Roblox Studio. It looks like a bright white deck on a tropical lagoon with plants, waves and reflections. Also: game design workspace, 3D builder, team chat, notice board.">
+<meta name="claude:search" content="A shared studio for two people making a Roblox game or avatar add-ons. Tell a robot crew what game to make: one plans it, one builds the 3D world, one makes it playable right in the app, for two players at once. Leave notes for each other, and copy everything into Roblox Studio. It looks like a bright white deck on a tropical lagoon with plants, waves and reflections. Also: game design workspace, 3D builder, team chat, notice board.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b8c9e">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -12,9 +12,9 @@
 </head>
 <body data-view="home">
 <img id="poster" alt="">
-<canvas id="view" aria-label="3D lagoon with a studio deck and two robots, Sol and Fern"></canvas>
+<canvas id="view" aria-label="3D lagoon with a studio deck and three robots, Sol, Fern and Reef"></canvas>
 <canvas id="still" aria-hidden="true"></canvas>
-<div id="tags"><button class="tag" id="tag-sol" data-go="sol"><b>Sol</b><span>Plans the game</span></button><button class="tag" id="tag-fern" data-go="fern"><b>Fern</b><span>Builds in 3D</span></button></div>
+<div id="tags"><button class="tag" id="tag-sol" data-go="sol"><b>Sol</b><span>Plans the game</span></button><button class="tag" id="tag-fern" data-go="fern"><b>Fern</b><span>Builds in 3D</span></button><button class="tag" id="tag-reef" data-go="reef"><b>Reef</b><span>Makes it playable</span></button></div>
 <header>
   <h1><button id="brand" data-go="home">Lagoon Studio</button></h1>
   <div id="here" aria-live="polite"></div>
@@ -24,7 +24,14 @@
 </header>
 <section id="sketchbar" hidden>
   <div><h2 id="sk-name"></h2><p id="sk-info"></p></div>
-  <button id="sk-change">Change it</button><button id="sk-copy" class="main">Copy for Roblox</button><button id="sk-save" hidden>Save 3D file</button><button id="sk-close" class="round" aria-label="Close sketch"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <button id="sk-play" class="main">Play</button><button id="sk-change">Change it</button><button id="sk-copy">Copy for Roblox</button><button id="sk-save" hidden>Save 3D file</button><button id="sk-close" class="round" aria-label="Close sketch"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+</section>
+<div id="crew" role="status" hidden></div>
+<section id="hud" aria-label="Game" hidden>
+  <div class="hud-top"><button class="round" id="hud-exit" aria-label="Leave the game"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><h2 id="hud-name"></h2><div id="hud-stats"></div><button class="round" id="hud-sound" aria-label="Turn sound off"><svg viewBox="0 0 24 24"><path d="M4.500 9.500v5H8l4.500 4v-13L8 9.500z"/><path class="wave" d="M16 9a4.500 4.500 0 0 1 0 6M18.500 6.500a8 8 0 0 1 0 11"/><path class="cross" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button></div>
+  <p id="hud-say" role="status"></p><div id="hud-tags" aria-hidden="true"></div>
+  <div id="stick" aria-hidden="true"><i></i></div><button id="jump" aria-label="Jump"><svg viewBox="0 0 24 24"><path d="M12 19V5M5.500 11.500L12 5l6.500 6.500"/></svg></button><p class="keys">WASD or arrows to run, Space to jump, drag to look</p>
+  <div id="hud-end" role="dialog" aria-label="Result" hidden></div>
 </section>
 <main id="panel" aria-live="off">
   <div class="top"><i id="face"></i><div><h2 id="title"></h2><p id="sub"></p></div><button class="round" id="shut" data-go="home" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>

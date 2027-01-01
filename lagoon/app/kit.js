@@ -232,7 +232,7 @@ function blocks(o) { // [Roblox shape, size, own matrix]; curves become rows of 
   }
   return out;
 }
-const PROP_BLOCKS = { // plants and props as small sets of kit parts
+export const PROP_BLOCKS = { // plants and props as small sets of kit parts
   tree: s => [{ p: 'cyl', size: [.5 * s, 3 * s, .5 * s], at: [0, 1.5 * s, 0], mat: 'wood', color: '#7a5a3e' }, ...[[0, 3.9, 0, 2.8], [1, 3.4, .3, 2], [-.9, 3.6, -.4, 2.1]].map(([x, y, z, r]) => ({ p: 'ball', size: [r * s, r * s, r * s], at: [x * s, y * s, z * s], mat: 'leaf', color: '#5fae4d' }))],
   palm: s => [{ p: 'tube', path: [[0, 0, 0], [.3 * s, 2.2 * s, 0], [.9 * s, 4.2 * s, 0]], r: .18 * s, mat: 'wood', color: '#9a7a55' }, ...[0, 60, 120, 180, 240, 300].map(a => ({ p: 'box', size: [.5 * s, .08 * s, 2.4 * s], at: [(.9 + Math.sin(a * D) * 1.1) * s, 4 * s, Math.cos(a * D) * 1.1 * s], rot: [18, a, 0], mat: 'leaf', color: '#4f9d4a' }))],
   bush: s => [[0, .5, 0, 1.3], [.6, .4, .2, .9], [-.5, .4, -.2, 1]].map(([x, y, z, r]) => ({ p: 'ball', size: [r * s, r * s, r * s], at: [x * s, y * s, z * s], mat: 'leaf', color: '#63b356' })),
@@ -244,22 +244,25 @@ const PROP_BLOCKS = { // plants and props as small sets of kit parts
   crystal: s => [{ p: 'box', size: [.4 * s, 1.8 * s, .4 * s], at: [0, .8 * s, 0], rot: [6, 45, 8], mat: 'neon', color: '#7fe3d4' }],
   lamp: s => [{ p: 'cyl', size: [.16 * s, 2.6 * s, .16 * s], at: [0, 1.3 * s, 0], mat: 'metal', color: '#dfe5e2' }, { p: 'ball', size: [.6 * s, .6 * s, .6 * s], at: [0, 2.8 * s, 0], mat: 'neon', color: '#ffe2ae' }],
 };
-export function luau(name, parts) {
-  const rows = [], f = x => String(+x.toFixed(3)), used = new Set();
+export function rows(parts, extra) { // Roblox parts as table rows; extra(part, place number) adds to the end of a row
+  const out = [], f = x => String(+x.toFixed(3));
   for (const o of parts) {
     const list = SHAPES.includes(o.p) ? [o] : (PROP_BLOCKS[o.p]?.(o.s || 1) || []).map(q => ({ ...clean({ ...q, color: o.color && q.mat !== 'wood' && q.mat !== 'metal' ? o.color : q.color }), under: 1 }));
-    for (const q of list) for (const m of places(o)) {
-      const own = q.under ? m.clone().multiply(places(q)[0]) : m, bl = blocks(q);
-      for (const [shape, size, l] of bl) {
+    for (const q of list) places(o).forEach((m, k) => {
+      const own = q.under ? m.clone().multiply(places(q)[0]) : m;
+      for (const [shape, size, l] of blocks(q)) {
         const w = own.clone().multiply(l), e = w.elements;
         if (w.determinant() < 0) for (let i = 0; i < 3; i++) e[i] *= -1; // these shapes look the same mirrored
-        const kit = MATS[q.mat] || MATS.paint, c = new THREE.Color(q.color || kit.color || '#f2f4f3').getHexString(); used.add(shape);
-        rows.push(`{"${shape}","${kit.rbx}","${c}",${size.map(f)},${[e[12], e[13], e[14], e[0], e[4], e[8], e[1], e[5], e[9], e[2], e[6], e[10]].map(f)},${kit.glass ? (kit.glass === 1 ? .6 : .2) : 0}}`);
+        const kit = MATS[q.mat] || MATS.paint, c = new THREE.Color(q.color || kit.color || '#f2f4f3').getHexString();
+        out.push(`{"${shape}","${kit.rbx}","${c}",${size.map(f)},${[e[12], e[13], e[14], e[0], e[4], e[8], e[1], e[5], e[9], e[2], e[6], e[10]].map(f)},${kit.glass ? (kit.glass === 1 ? .6 : .2) : 0}${extra ? extra(o, k) : ''}}`);
       }
-    }
+    });
   }
+  return out;
+}
+export function luau(name, parts) {
   const safe = name.replace(/[^\w \-]/g, '').trim() || 'Sketch';
-  const all = rows.slice(0, 2500);
+  const all = rows(parts).slice(0, 2500);
   return `--[[ ${safe}: ${all.length} parts. In Roblox Studio: View > Command Bar, paste, Enter. Undo with Ctrl+Z. ]]
 local P={
 ${all.join(',\n')}

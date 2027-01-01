@@ -1,6 +1,6 @@
 # Lagoon Studio
 
-A shared 3D studio for planning Roblox games and skins: two agents (Sol plans, Fern builds), notes, and a sketch gallery.
+A shared 3D studio for planning Roblox games and skins: three agents (Sol plans, Fern builds, Reef makes it playable), notes, and a gallery. Tell Sol to make a game and the three pass it along by themselves; the result is played in the app, alone or together.
 
 - `app/` is the page itself, hosted as a Claude artifact: https://claude.ai/artifact/Uh1pCN674i8bzXCUcpvKh1. Chat, notes and sketches live in the artifact's database, not here. No build step.
 - `index.html`, `manifest.json` and the icons are the home-screen launcher. Its first visit shows the steps to add it; after that the icon goes straight to the page.
@@ -9,7 +9,11 @@ A shared 3D studio for planning Roblox games and skins: two agents (Sol plans, F
 | --- | --- |
 | `app.js` | Chat, notes, gallery, saving |
 | `link.js` | The live line: messages, typing and answers sent straight between open screens |
-| `agents.js` | What Sol and Fern are told |
+| `agents.js` | What Sol, Fern and Reef are told |
+| `gamekit.js` | The game language Reef writes, and how coins, enemies and players look |
+| `solid.js` | Collision, running and jumping, and the playtester that makes sure a game can be won |
+| `game.js`, `play.js` | A running game: rules and moving things; controls, score, sounds and the other player |
+| `rbx.js` | The whole game as one script for Roblox Studio |
 | `kit.js` | The part language Fern writes, and the Luau export for Roblox Studio |
 | `world.js`, `nature.js`, `glsl.js`, `home.js` | Rendering: sea, sky, terrain, plants, stages |
 | `export.js` | 3D file (GLB) export |

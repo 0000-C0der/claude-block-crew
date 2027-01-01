@@ -30,7 +30,7 @@ export class Link {
   end(k) { const o = this.out; if (!o) return; clearInterval(o.timer); for (let i = 0; i < 40 && o.sent < o.text.length; i++) this.pump(); this.out = null; this.send('say', { i: o.i, a: o.a, o: o.sent, x: '', end: 1, k: k || null }); }
   /* hearing one */
   hear(d, m) {
-    if ((d.a !== 'sol' && d.a !== 'fern') || typeof d.i !== 'string' || typeof d.x !== 'string' || !(d.o >= 0)) return; let s = this.in[d.a];
+    if (!['sol', 'fern', 'reef'].includes(d.a) || typeof d.i !== 'string' || typeof d.x !== 'string' || !(d.o >= 0)) return; let s = this.in[d.a];
     if (!s || s.i !== d.i) { if (d.end) return; if (s) this.drop(d.a); s = this.in[d.a] = { i: d.i, text: '', peer: m.peer, by: m.by, asked: 0 }; } else if (s.peer !== m.peer) return;
     s.at = Date.now(); const have = s.text.length;
     if (d.o > have) { if (Date.now() - s.asked > 400) { s.asked = Date.now(); this.send('need', { i: d.i, o: have }); } if (!d.end) return; }

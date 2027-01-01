@@ -1,5 +1,5 @@
 /* The home scene: a white studio deck on the lagoon. Written in the same part language Fern uses. */
-const W = '#f4f5f2', T = '#b98a5e', G = '#6fbf5a', S = '#ff8a5c', M = '#cfd6d4';
+const W = '#f4f5f2', T = '#b98a5e', G = '#6fbf5a', S = '#ff8a5c', M = '#cfd6d4', B = '#3f9be8';
 const pot = (x, z, w, d, h = .7) => [{ p: 'box', at: [x, h / 2, z], size: [w, h, d], bevel: .12, color: W }, { p: 'box', at: [x, h - .02, z], size: [w - .24, .1, d - .24], bevel: .02, mat: 'dirt', color: '#5a4334' }];
 export const HOME = {
   view: { dist: 15.5, yaw: .3, pitch: .17 },
@@ -45,9 +45,9 @@ export const HOME = {
 HOME.parts = HOME.parts.filter(p => !(p.step && p.step.every(x => x === 0)));
 
 export function robotParts(id) {
-  const c = id === 'sol' ? S : G, eye = id === 'sol' ? '#ffd9a0' : '#a9ffd6', dark = '#16211f';
+  const c = { sol: S, fern: G, reef: B }[id], eye = { sol: '#ffd9a0', fern: '#a9ffd6', reef: '#a8dcff' }[id], dark = '#16211f';
   return {
-    at: id === 'sol' ? [-2.75, .05, 1.9] : [2.75, .05, 1.9], face: id === 'sol' ? .42 : -.05,
+    at: { sol: [-3, .05, 1.1], fern: [3.3, .05, 1.1], reef: [.75, .05, 3.7] }[id], face: { sol: .42, fern: -.05, reef: .2 }[id],
     still: [
       { p: 'box', at: [0, .84, 0], size: [1.02, .92, .78], bevel: .24, color: W, panels: false }, { p: 'box', at: [0, .8, .37], size: [.62, .5, .1], bevel: .045, color: c }, { p: 'cyl', at: [0, .83, .425], size: [.2, .04, .2], rot: [90, 0, 0], mat: 'neon', color: eye },
       { p: 'cyl', at: [0, 1.34, 0], size: [.42, .2, .42], mat: 'rubber', color: dark }, { p: 'lathe', at: [0, .06, 0], profile: [[0, 0], [.2, 0], [.3, .08], [.36, .34], [0, .36]], mat: 'metal', color: '#8b9796' }, { p: 'ring', at: [0, .1, 0], size: [.62, 1, .62], r: .045, mat: 'neon', color: eye },
@@ -57,7 +57,9 @@ export function robotParts(id) {
     head: [
       { p: 'box', at: [0, .02, 0], size: [1.36, 1, 1.02], bevel: .3, color: W }, { p: 'box', at: [0, 0, .4], size: [1.12, .7, .28], bevel: .135, mat: 'marble', color: dark },
       { p: 'cyl', at: [.71, 0, 0], size: [.42, .14, .42], rot: [0, 0, 90], color: c, mirror: 'x' }, { p: 'cyl', at: [.79, 0, 0], size: [.2, .06, .2], rot: [0, 0, 90], mat: 'neon', color: eye, mirror: 'x' },
-      ...(id === 'sol' ? [{ p: 'cyl', at: [0, .62, 0], size: [.05, .34, .05], mat: 'metal', color: '#9aa6a5' }, { p: 'ball', at: [0, .86, 0], size: [.24, .24, .24], mat: 'neon', color: '#ffc069' }, { p: 'ring', at: [0, .86, 0], size: [.5, 1, .5], r: .022, rot: [18, 0, 12], mat: 'gold' }] : [{ p: 'cyl', at: [0, .52, 0], size: [.5, .1, .5], bevel: .04, color: c }]),
+      ...(id === 'sol' ? [{ p: 'cyl', at: [0, .62, 0], size: [.05, .34, .05], mat: 'metal', color: '#9aa6a5' }, { p: 'ball', at: [0, .86, 0], size: [.24, .24, .24], mat: 'neon', color: '#ffc069' }, { p: 'ring', at: [0, .86, 0], size: [.5, 1, .5], r: .022, rot: [18, 0, 12], mat: 'gold' }] : id === 'reef' ? [ // a game pad for a hat
+        { p: 'box', at: [0, .58, 0], size: [1.02, .2, .56], bevel: .09, color: c }, { p: 'cyl', at: [.27, .71, 0], size: [.2, .1, .2], mat: 'rubber', color: dark, mirror: 'x' }, { p: 'cyl', at: [.27, .82, 0], size: [.1, .16, .1], mat: 'metal', color: '#9aa6a5', mirror: 'x' }, { p: 'ball', at: [.27, .93, 0], size: [.2, .2, .2], mat: 'neon', color: '#ffc069', mirror: 'x' },
+      ] : [{ p: 'cyl', at: [0, .52, 0], size: [.5, .1, .5], bevel: .04, color: c }]),
     ],
     eyes: [{ p: 'capsule', at: [.23, .02, .545], size: [.15, .27, .05], mat: 'neon', color: eye, mirror: 'x' }],
   };
