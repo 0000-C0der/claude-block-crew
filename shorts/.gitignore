@@ -1,0 +1,11 @@
+node_modules/
+models/
+v/
+s/
+f_*/
+*.wav
+*.mp4
+*.jpg
+/*.json
+!package.json
+!lines.json
