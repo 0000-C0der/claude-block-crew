@@ -23,7 +23,7 @@ export function swarm(o, U, detail) {
   const kind = SWARMS[o.kind] ? o.kind : 'birds', [flap, size, tint, glow, way] = SWARMS[kind], n = Math.max(3, Math.round(o.count * (kind === 'rain' ? 2.4 : 1) * Math.min(1, .45 + detail * .55))), g = shape(kind), R = rng(kind + o.at.join()), A = new Float32Array(n * 4), B = new Float32Array(n * 4);
   for (let i = 0; i < n; i++) { A.set([Math.floor(R() * 3) * 2.1, R(), R(), R()], i * 4); B.set([o.radius, o.speed, size * (o.s || 1) * (.75 + R() * .5), R()], i * 4); } g.setAttribute('aS', new THREE.InstancedBufferAttribute(A, 4)); g.setAttribute('aT', new THREE.InstancedBufferAttribute(B, 4));
   let mine = looks.get(U); if (!mine) looks.set(U, mine = new Map()); let m = mine.get(kind); if (!m) mine.set(kind, m = new THREE.ShaderMaterial({ defines: { ...defs(), WAY: way, FLAP: flap.toFixed(1), FISH: kind === 'fish' ? 1 : 0, BFLY: kind === 'butterflies' ? 1 : 0 }, side: THREE.DoubleSide, ...(way === 4 ? { transparent: true, depthWrite: false } : {}), uniforms: { ...U, uGlow: { value: glow }, tZ: { value: null }, uCan: { value: new THREE.Vector2(1, 1) } },
-    vertexShader: `uniform float uTime; uniform vec2 uLean; attribute float wing; attribute vec4 aS,aT; varying vec3 vW,vN,vC; varying float vB; varying vec3 vP;
+    vertexShader: `uniform float uTime; uniform vec2 uLean; uniform vec4 uRoof; attribute float wing; attribute vec4 aS,aT; varying vec3 vW,vN,vC; varying float vB; varying vec3 vP;
 vec3 way(float t){ vec3 q=aS.yzw*6.2832; 
 #if WAY==4
  vec3 C=cameraPosition,S=vec3(16.,11.,16.),s=vec3(aS.z,aS.w,fract(aS.y*17.31+aS.z*5.7)); s.y-=t*(1.25+.3*aS.y); { vec3 q=(fract(s-C/S)-.5)*S; q.xz-=uLean*q.y; return C+q-instanceMatrix[3].xyz; } /* always round the eye: a few hundred drops are enough for a whole forest */
@@ -47,7 +47,7 @@ void main(){ float t=(uTime+40.)*aT.y; vec3 c=way(t),f=way(t+.06)-c;
 #endif
  mat3 m=mat3(r,u,f);
 #if WAY==4
- { vec3 o=(instanceMatrix*vec4(c,1.)).xyz-cameraPosition; m=mat3(normalize(vec3(-o.z,0.,o.x)+1e-4),vec3(0.,1.,0.),vec3(0.,0.,1.)); p=position*vec3(.055*length(o),.62,1.); p.xz-=uLean*p.y; }
+ { vec3 o=(instanceMatrix*vec4(c,1.)).xyz-cameraPosition; m=mat3(normalize(vec3(-o.z,0.,o.x)+1e-4),vec3(0.,1.,0.),vec3(0.,0.,1.)); p=position*vec3(.055*length(o),.62,1.); p.xz-=uLean*p.y; vec3 w=cameraPosition+o; if(w.y<uRoof.y&&distance(w.xz,uRoof.xz)<uRoof.w) p*=0.; }
 #endif
 
 #if WAY==4

@@ -1,0 +1,36 @@
+/* A lawn of real blades. Only the piece in front of the eye exists; it slides along with you, but every blade stays rooted to its spot in the world. */
+import * as THREE from './lib/three.module.min.js';
+import { dress } from './kit.js';
+import { noise, warp, ss, rng } from './nature.js';
+const LAWN = { jungle: ['vec3(.018,.036,.008)', 'vec3(.10,.235,.03)', 'vec3(.20,.25,.055)'], meadow: ['vec3(.035,.06,.01)', 'vec3(.21,.34,.05)', 'vec3(.36,.32,.10)'], island: ['vec3(.035,.06,.01)', 'vec3(.2,.32,.055)', 'vec3(.36,.32,.11)'] };
+const blank = () => { const t = new THREE.DataTexture(new Uint8Array(4), 1, 1); t.needsUpdate = true; return t; };
+export const lawnUniforms = () => ({ uLawn: { value: blank() }, uLawnR: { value: 1 } });
+function clump() { // seven blades of three pieces each, every one bent its own way
+  const R = rng('blades'), p = [], n = [], ix = []; for (let i = 0; i < 7; i++) { const a = i * 2.4 + R(), d = .12 + .55 * Math.sqrt(R()), x = Math.cos(a) * d, z = Math.sin(a) * d, f = R() * 6.28, L = .6 + R() * .5, bend = .18 + R() * .5, w = .028 + R() * .02, cx = Math.cos(f), cz = Math.sin(f), b = p.length / 3; for (let j = 0; j <= 3; j++) { const t = j / 3, out = bend * t * t, y = L * (t - .18 * bend * t * t), k = w * (1 - t * t * .96); for (const s of j < 3 ? [-1, 1] : [0]) { p.push(x + cz * out + cx * k * s, y, z - cx * out + cz * k * s); n.push(cz, .5, -cx); } } ix.push(b, b + 1, b + 2, b + 1, b + 3, b + 2, b + 2, b + 3, b + 4, b + 3, b + 5, b + 4, b + 4, b + 5, b + 6); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setIndex(ix); return g;
+}
+let old = null;
+export function lawn({ stage, h, R, water, feet, woods, plants, U, detail }) {
+  old?.dispose(); old = null; U.uLawn.value = blank(); U.uLawnR.value = 1; const look = LAWN[stage]; if (!look || plants < .05) return null;
+  const n = detail > .8 ? 256 : 192, L = Math.min(110, R + 26), A = new Float32Array(n * n), H = new Float32Array(n * n), cell = 2 * L / n, at = i => (i + .5) * cell - L, ix = x => Math.floor((x + L) / cell);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) H[j * n + i] = h(at(i), at(j));
+  for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++) { const q = j * n + i, x = at(i), z = at(j), y = H[q], steep = (Math.abs(H[q + 1] - H[q - 1]) + Math.abs(H[q + n] - H[q - n])) / (2 * cell); let d = stage === 'jungle' ? .22 + .78 * ss(.38, .5, warp(x * .13, z * .13)) : .45 + .55 * ss(.25, .5, warp(x * .16, z * .16)); d *= ss(.75, .4, steep) * ss(L, L - 8, Math.hypot(x, z)) * ss(.9, 1.7, y - water); A[q] = d * Math.min(1, .5 + plants * .6); }
+  // nothing grows through floors, roads, water and trunks
+  const clear = (x, z) => { const i = ix(x), j = ix(z); if (i >= 0 && j >= 0 && i < n && j < n) A[j * n + i] = 0; };
+  for (const b of feet) { if (b.min.y > 1.2) continue; const g = b.tris; if (!g) { for (let x = b.min.x - .3; x <= b.max.x + .3; x += cell * .7) for (let z = b.min.z - .3; z <= b.max.z + .3; z += cell * .7) clear(x, z); continue; }
+    const P = g.attributes.position, I = g.index, c = I ? I.count : P.count, v = k => I ? I.getX(k) : k; for (let k = 0; k < c; k += 3) { const a = v(k), e = v(k + 1), f = v(k + 2), y = Math.min(P.getY(a), P.getY(e), P.getY(f)); if (y > 1.2) continue; const ax = P.getX(a), az = P.getZ(a), ux = P.getX(e) - ax, uz = P.getZ(e) - az, wx = P.getX(f) - ax, wz = P.getZ(f) - az, m = Math.min(300, Math.ceil(Math.max(Math.hypot(ux, uz), Math.hypot(wx, wz), Math.hypot(ux - wx, uz - wz)) / (cell * .7))); for (let s = 0; s <= m; s++) for (let t = 0; t <= m - s; t++) clear(ax + (ux * s + wx * t) / (m || 1), az + (uz * s + wz * t) / (m || 1)); } }
+  for (const [ax, ay, az, bx, by, bz, ra, rb] of woods?.all || []) { const l = Math.hypot(bx - ax, bz - az), flat = l > Math.abs(by - ay), m = flat ? Math.ceil(l / (cell * .6)) : 0; if (Math.min(ay, by) > h(ax, az) + 1) continue; for (let s = 0; s <= m; s++) { const t = m ? s / m : 0, x = ax + (bx - ax) * t, z = az + (bz - az) * t, r = ra * (flat ? .7 : 1); for (let u = -r; u <= r; u += cell * .6) for (let w = -r; w <= r; w += cell * .6) if (u * u + w * w <= r * r) clear(x + u, z + w); } }
+  const D = new Uint16Array(n * n * 4), half = THREE.DataUtils.toHalfFloat; for (let q = 0; q < n * n; q++) { D[q * 4] = half(H[q]); D[q * 4 + 1] = half(A[q]); D[q * 4 + 2] = half(noise(at(q % n) * .21 + 31, at(q / n | 0) * .21 + 7)); D[q * 4 + 3] = half(1); }
+  const tex = old = new THREE.DataTexture(D, n, n, THREE.RGBAFormat, THREE.HalfFloatType); tex.minFilter = tex.magFilter = THREE.LinearFilter; tex.needsUpdate = true; U.uLawn.value = tex; U.uLawnR.value = L;
+  const reach = detail > .8 ? 20 : detail > .4 ? 12.5 : 9, count = Math.round((detail > .8 ? 24000 : detail > .4 ? 9500 : 4200)), S = reach * 2, G = rng('lawn'), mat = look.mat ||= dress(new THREE.MeshStandardMaterial({ color: '#fff', roughness: .62, side: 2 }), U, {
+    vhead: `uniform sampler2D uLawn; uniform float uLawnR; attribute vec3 rnd; varying vec3 vG;`,
+    vbody: `{ const float S=${S.toFixed(1)}; vec3 fw=-vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]); vec2 c=cameraPosition.xz+fw.xz*S*.36, o=instanceMatrix[3].xz, p=o+S*floor((c-o)/S+.5); vec4 m=texture2D(uLawn,p/uLawnR*.5+.5); if(abs(p.x)>uLawnR||abs(p.y)>uLawnR) m.g=0.;
+ float q=length(p-c)/(S*.5), d=distance(vec3(p.x,m.r+.3,p.y),cameraPosition), keep=step(rnd.x,m.g)*(1.-smoothstep(.72,.98,q+.12*(rnd.y-.5)))*smoothstep(.5,1.5,d), tall=(.24+.34*rnd.y*rnd.y+.2*m.b)*(.6+.5*m.g)*${stage === 'jungle' ? '1.' : '1.15'};
+ float a=rnd.z*6.2832, ca=cos(a), sa=sin(a); mat2 rt=mat2(ca,sa,-sa,ca); vec3 l=position; l.xz=rt*l.xz; float y=l.y*tall, k=l.y*l.y; l.xz*=vec2(.34+tall*.5);
+ float roll=sin(dot(p,vec2(.32,.19))-uTime*1.7)*.5+.5, g=sin(uTime*2.6+p.x*.9+p.y*1.3+rnd.y*6.)*.35; vec2 push=vec2(1.,.55)*(roll*.8+g)*uWind*k*tall*.34; l.xz+=push;
+ transformed=vec3(p.x+l.x*keep,m.r-.04+(y-length(push)*.35)*keep,p.y+l.z*keep)-instanceMatrix[3].xyz; if(keep<.01) transformed=vec3(0.,-9999.,0.);
+ vec2 nr=rt*normal.xz; vec3 nn=normalize(vec3(nr.x*.5,1.,nr.y*.5)); vNormal=normalize((viewMatrix*vec4(nn,0.)).xyz); vG=vec3(position.y,m.b,rnd.y); }`,
+    fhead: 'varying vec3 vG;', color: `{ float t=clamp(vG.x,0.,1.); vec3 tip=mix(${look[1]},${look[2]},smoothstep(.62,1.05,vG.y*.6+vG.z*.5)*.7); diffuseColor.rgb=mix(${look[0]},tip,smoothstep(.02,.85,t))*(.8+.4*vG.z); roughnessFactor=mix(.95,.55,t); }`,
+    normal: 'normal=normalize(vNormal);', light: 'vec3 vv=normalize(vViewPosition),sl=(viewMatrix*vec4(uSun,0.)).xyz; reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(1.2,1.1,.4)*uSunCol*(pow(max(dot(-vv,sl),0.),3.)*.9+.2)*smoothstep(.1,.9,vG.x)*.25; reflectedLight.indirectDiffuse*=.35+.65*smoothstep(0.,.5,vG.x); reflectedLight.directSpecular*=.5*smoothstep(.3,1.,vG.x);' });
+  const g = clump(), rnd = new Float32Array(count * 3), me = new THREE.InstancedMesh(g, mat, count), M = new THREE.Matrix4(); for (let i = 0; i < count; i++) { rnd.set([G(), G(), G()], i * 3); me.setMatrixAt(i, M.makeTranslation(G() * S, 0, G() * S)); } g.setAttribute('rnd', new THREE.InstancedBufferAttribute(rnd, 3)); me.frustumCulled = false; me.receiveShadow = true; me.layers.set(1); me.userData.full = count; me.userData.lawn = 1; return me;
+}

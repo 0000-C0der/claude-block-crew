@@ -278,7 +278,7 @@ export function buildParts(parts, mats, { merge = true } = {}) {
         const me = new THREE.Mesh(baked(g, rel), mat); me.position.copy(pivot); shade(me, o); root.add(me);
         if (o.spin || o.bob) moving.push({ me, y: pivot.y, spin: o.spin, bob: o.bob || 0, ph: count });
         box.expandByObject(me);
-      } else { if (!still.has(mat)) still.set(mat, []); const b = baked(g, m); b.computeBoundingBox(); box.union(b.boundingBox); if (o.p === 'road') for (const q of roadLine(o).pts) feet.push(new THREE.Box3().setFromCenterAndSize(new V(q.x, q.y, q.z), new V(o.wide * 1.5 + 4, 1, o.wide * 1.5 + 4))); else feet.push(b.boundingBox); still.get(mat).push(b); }
+      } else { if (!still.has(mat)) still.set(mat, []); const b = baked(g, m); b.computeBoundingBox(); box.union(b.boundingBox); if (o.p === 'road') for (const q of roadLine(o).pts) feet.push(new THREE.Box3().setFromCenterAndSize(new V(q.x, q.y, q.z), new V(o.wide * 1.5 + 4, 1, o.wide * 1.5 + 4))); else { b.boundingBox.tris = b; feet.push(b.boundingBox); } still.get(mat).push(b); }
     }
     g.dispose();
   }
