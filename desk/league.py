@@ -78,9 +78,10 @@ def rank(tot):
 
 
 def first(tot):
-    """The one team clearly in front, or None. A team that has not traded cannot lead."""
-    a = [t for t in rank(tot) if tot[t][1]]
-    return None if not a or len(a) > 1 and tot[a[0]][0] == tot[a[1]][0] else a[0]
+    """The one team clearly in front, or None. A team that has not traded cannot lead, and a loss does not lead
+    over a team still at zero."""
+    a = rank(tot)
+    return a[0] if tot[a[0]][1] and tot[a[0]][0] > tot[a[1]][0] else None
 
 
 def _form(rows, t):

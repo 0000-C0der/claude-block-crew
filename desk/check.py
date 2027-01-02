@@ -72,9 +72,10 @@ while not (b and b['titles']):
     bl=[('Tokyo',S(k,2,-1)),('London',S(k,-1))]
     b=L.update(b,bl,T(k));b=L.update(b,bl,T(k));k+=1
 print(k,b['titles'][0]['team'],b['titles'][0]['money'],b['titles'][0]['table'][-1],b['round']['n'],[t['money'] for t in b['teams']],len(b['hist']))
-b=L.update(b,[('London',S(k,2))],T(k));print(b['leader'],b['teams'][0]['money'],max(x[1] for x in L.seed())<L.START)"""
+b=L.update(b,[('London',S(k,2))],T(k));print(b['leader'],b['teams'][0]['money'],max(x[1] for x in L.seed())<L.START)
+b=L.update(None,[('Weekend',S(0,-1))],T(0));print(b['leader'],b['teams'][-1]['team'],[e['kind'] for e in b['events']].count('lead'))"""
         rc, s, e = run([sys.executable, "-I", "-c", code], c)
-        return line(ok and s.strip() == "100 Tokyo 10000 ['London', -10000] 2 [0, 0, 0, 0] 0\nLondon 200 True", what, e or s)
+        return line(ok and s.strip() == "100 Tokyo 10000 ['London', -10000] 2 [0, 0, 0, 0] 0\nLondon 200 True\nNone Weekend 0", what, e or s)
     except Exception as x:
         return line(False, what, repr(x))
 
