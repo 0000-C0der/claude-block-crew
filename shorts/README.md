@@ -3,7 +3,7 @@
 Makes the 3D "You're so high, you go to ..." Shorts. Free tools only, no paid service.
 
 ## Made so far (never repeat a place or a joke)
-store, gym, drive, plane (airport), dentist, sofa (furniture store). Add each new one here.
+store, gym, drive, plane (airport), dentist, sofa (furniture store), zoo. Add each new one here.
 
 ## Make an episode
 1. `bash setup.sh` once per machine.

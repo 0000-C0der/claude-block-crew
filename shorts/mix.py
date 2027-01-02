@@ -1,8 +1,8 @@
 import json,subprocess,sys,numpy as np,wave
 R=44100;FPS=24;ep=sys.argv[1];L=json.load(open('lines.json'))[ep];rng=np.random.default_rng(3)
 FX={'N':(1,''),'M':(.97,''),'K':(1.06,',highpass=f=350,lowpass=f=3400,acrusher=bits=8:mode=log:aa=1'),'S':(1,',highpass=f=450,lowpass=f=2800,acrusher=bits=7:mode=log:aa=1'),'B':(.82,',bass=g=4:f=110'),'G':(.95,''),'W':(1.1,''),'A':(.9,''),'E':(1.02,''),'Z':(1.5,'')}
-BOOM={'store':[5,9,16],'gym':[2,7,15],'drive':[1,6,17],'plane':[5,14,16],'dentist':[5,9,15],'sofa':[7,10,18]}.get(ep,[])
-GAP={'store':{5:.5,8:.35,9:.35,16:1.5},'gym':{2:.45,7:.7,15:1.4},'drive':{1:.4,6:.7,7:.35,17:1.2},'plane':{2:.25,5:.35,9:.3,14:.4,16:1.4},'dentist':{4:.3,5:.7,9:.5,16:1.3},'sofa':{5:.3,7:.45,10:.7,18:1.5}}.get(ep,{})
+BOOM={'store':[5,9,16],'gym':[2,7,15],'drive':[1,6,17],'plane':[5,14,16],'dentist':[5,9,15],'sofa':[7,10,18],'zoo':[7,10,16,18]}.get(ep,[])
+GAP={'store':{5:.5,8:.35,9:.35,16:1.5},'gym':{2:.45,7:.7,15:1.4},'drive':{1:.4,6:.7,7:.35,17:1.2},'plane':{2:.25,5:.35,9:.3,14:.4,16:1.4},'dentist':{4:.3,5:.7,9:.5,16:1.3},'sofa':{5:.3,7:.45,10:.7,18:1.5},'zoo':{3:.25,7:.5,10:.3,12:.4,16:.6,18:1.6}}.get(ep,{})
 def rd(i,j,w):
     p,x=FX[w];f=f'silenceremove=start_periods=1:start_threshold=-42dB,areverse,silenceremove=start_periods=1:start_threshold=-42dB,areverse,aresample={R},asetrate={int(R*p)},aresample={R},atempo={1/p:.4f}{x}'
     b=subprocess.run(['ffmpeg','-v','error','-i',f'v/{ep}_{i}_{j}.wav','-af',f,'-ac','1','-f','s16le','-'],capture_output=True,check=True).stdout
