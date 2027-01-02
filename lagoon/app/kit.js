@@ -78,8 +78,8 @@ ${o.wind ? `{ vec3 ip=(modelMatrix*instanceMatrix*vec4(0,0,0,1)).xyz; float k=${
 #endif
  vW=(modelMatrix*wp).xyz; }`);
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec3 vO; varying vec3 vNo;\n' + COMMON + SURF + (o.fx ? FX_HEAD : '') + (o.fhead || ''))
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nfloat bumpH=0.;\n' + (o.color || '') + (o.fx ? FX_COLOR : '') + '\nif(uWet>.01&&vW.y>uWater){ float wu=uWet*(.4+.6*abs(inverseTransformDirection(normalize(vNormal),viewMatrix).y)); diffuseColor.rgb*=1.-.3*wu; roughnessFactor*=1.-.5*wu; }\n')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec3 vO; varying vec3 vNo;\n' + COMMON + SURF + (o.fx ? FX_HEAD : '') + (o.wind || o.see ? 'uniform vec4 uSee;\n' : '') + (o.fhead || ''))
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nfloat bumpH=0.;\n' + (o.wind || o.see ? OPEN : '') + (o.color || '') + (o.fx ? FX_COLOR : '') + '\nif(uWet>.01&&vW.y>uWater){ float wu=uWet*(.4+.6*abs(inverseTransformDirection(normalize(vNormal),viewMatrix).y)); diffuseColor.rgb*=1.-.3*wu; roughnessFactor*=1.-.5*wu; }\n')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=bumpN(normal,-vViewPosition,bumpH);\n' + (o.normal || ''))
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
 if(vW.y<uWater){ float dp=uWater-vW.y; reflectedLight.directDiffuse*=1.+(causticRGB(vW.xz+uSun.xz*dp)*2.6-.35)*uCaust*smoothstep(0.,.5,dp)*exp(-dp*.16); reflectedLight.directSpecular*=.15; }
@@ -94,6 +94,8 @@ ${o.light || ''}${o.fx ? FX_LIGHT : ''}`)
 }
 
 /* per part extras: procedural noise, normal detail, light inside the material, a Fresnel rim, flat mirrors */
+const OPEN = `if(uSee.w>0.){ vec3 sa=uSee.xyz-cameraPosition,sb=vW-cameraPosition; float sl=length(sa),sd=length(sb),al=dot(sb,sa)/sl,off=length(sb-sa/sl*al)/max(al,.05); float go=max(1.-smoothstep(1.,2.4,sd),al>0.&&al<sl-.9?1.-smoothstep(.13,.24,off):0.); if(go>hash(gl_FragCoord.xy+mod(floor(uTime*60.),16.)*7.3)) discard; }
+`; // leaves right before the eye, or between it and the one you watch, make way
 const FX_HEAD = 'uniform vec4 uFxA; uniform vec4 uFxRim; uniform float uFxMir,uMirY,uMirOn; uniform sampler2D uMir2; uniform mat4 uMir2M;\n';
 const FX_COLOR = `if(uFxA.w>0.){ float w=warp(vO.xz*.45+vO.y*.37,0.),w2=tri(vO,3.4); diffuseColor.rgb*=mix(1.,.42+.95*w+.25*w2,uFxA.w); roughnessFactor=clamp(roughnessFactor*mix(1.,.45+.9*w2+.3*w,uFxA.w),.04,1.); }
 if(uFxA.x>0.) bumpH=bumpH*(1.+uFxA.x)+(tri(vO,2.3)*.07+tri(vO,7.)*.03+tri(vO,23.)*.006)*uFxA.x;`;

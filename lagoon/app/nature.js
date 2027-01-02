@@ -117,7 +117,7 @@ export class Garden {
       bloom: [bloomShape, () => leafMat('.06', '{ float pr=length(vO.xz),pa=atan(vO.z,vO.x)*5.; diffuseColor.rgb*=(.72+.5*smoothstep(.02,.15,pr))*(1.-.16*smoothstep(.55,1.,abs(sin(pa*4.)))*smoothstep(.16,.05,pr)); diffuseColor.rgb=mix(vec3(1.,.66,.12),diffuseColor.rgb,smoothstep(.016,.034,pr)); }'), 0],
       rock: [() => rockShape(1), () => dress(new THREE.MeshStandardMaterial({ color: '#fff', roughness: .9 }), U, { color: `{ vec4 t=tx3n(vO*.42,${LAYER.mossrock}.,vNo); diffuseColor.rgb*=t.rgb*4.6*(.6+.7*t.a); bumpH=t.a*.09; }` }), 1],
       rock2: [() => rockShape(4), null, 1],
-      stem: [() => { const g = new THREE.CylinderGeometry(.4, .5, 1, 9, 1, true); g.translate(0, .5, 0); g.deleteAttribute('uv'); return g; }, () => dress(new THREE.MeshStandardMaterial({ color: '#fff', roughness: .85 }), U, { color: 'float bk=vnoise(vW.xy*vec2(9.,3.)+vW.z*9.); diffuseColor.rgb*=.7+.5*bk; bumpH=bk*.02;' }), 1],
+      stem: [() => { const g = new THREE.CylinderGeometry(.4, .5, 1, 9, 1, true); g.translate(0, .5, 0); g.deleteAttribute('uv'); return g; }, () => dress(new THREE.MeshStandardMaterial({ color: '#fff', roughness: .85 }), U, { see: 1, color: 'float bk=vnoise(vW.xy*vec2(9.,3.)+vW.z*9.); diffuseColor.rgb*=.7+.5*bk; bumpH=bk*.02;' }), 1],
     };
     this.kinds.rock2[1] = this.kinds.rock[1]; this.kinds.pebble = [() => { const g = new THREE.IcosahedronGeometry(1, 1); g.deleteAttribute('uv'); return g; }, this.kinds.rock[1], 0];
     const card = i => [cardShape, () => cardMat(U, i), 1]; for (let i = 0; i < 4; i++) this.kinds['card' + i] = card(i);

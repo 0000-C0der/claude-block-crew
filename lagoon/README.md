@@ -18,8 +18,9 @@ A shared 3D studio for planning Roblox games and skins: three agents (Sol plans,
 | `trees.js` | Trees that branch, and where their leaves go |
 | `app/grass.js` | The lawn: thousands of real blades around the camera, rooted in the world, moved by the wind |
 | `swarm.js` | Birds, fish, fireflies, petals, snow, rain: hundreds of little lives on the graphics chip |
-| `life.js`, `watch.js` | A creature that lives by itself: its body and everyday mind; the window you watch it through. Claude is its mind: it plans its next minutes, keeps opinions, goals and what it knows of people. It may not build anything without a yes: a wish (`M.wish`) shows as a ghost and a card, only the owner can answer, and an allowed one is built piece by piece (`done` counts the pieces) |
+| `life.js`, `watch.js` | A creature that lives by itself: its body and everyday mind; the window you watch it through. Claude is its mind, and nothing it says with a mind is written by us (the lines in `SAY` are only for when Claude cannot be reached): it plans its next minutes, keeps opinions, goals and what it knows of people. It may not build anything without a yes: a wish (`M.wish`) shows as a ghost and a card, only the owner can answer, and an allowed one is built piece by piece (`done` counts the pieces) |
 | `soul.js` | The part of it that is saved, and the life it leads while nobody watches: when the app opens, the time that passed is lived through in quarter hours, with the same result on every phone |
+| `kin.js`, `flock.js` | Others of its kind. Company and a family are wishes that need a yes too. A partner has a mind of its own, asked in a call of its own, and may say no; they are a couple only if both say so. `flock.js` is their bodies: where they are follows from the clock, so every screen shows the same |
 | `sound.js`, `sound/` | Everything you hear: recordings placed in the world (CC0, see `sound/CREDITS.txt`), loaded only when a scene needs them |
 | `fauna.js` | Animals: fur, feathers, scales, and how they move |
 | `rbx.js` | The whole game as one script for Roblox Studio |
